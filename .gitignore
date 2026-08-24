@@ -151,3 +151,11 @@ data/
 # Rollout videos and wandb logs
 rollouts/
 wandb/
+
+# Local databases
+*.db
+*.sqlite3-journal
+
+# Generated videos / images
+*.mp4
+*.gif
