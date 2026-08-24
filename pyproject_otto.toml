@@ -1,0 +1,25 @@
+# Otto Humanoid AI - Project Configuration
+
+[project]
+name = "otto-humanoid-ai"
+version = "0.1.0"
+description = "AI-powered humanoid robot using OpenVLA"
+requires-python = ">=3.10"
+
+[project.dependencies]
+# Simulation
+mujoco>=3.0.0
+stable-baselines3>=2.0.0
+gymnasium>=0.29.0
+
+# ML
+torch>=2.2.0
+transformers>=4.40.0
+numpy>=1.24.0
+
+# Hardware
+pyserial>=3.5
+opencv-python>=4.8.0
+
+[project.optional-dependencies]
+dev = ["pytest", "black", "ruff"]

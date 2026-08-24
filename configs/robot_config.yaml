@@ -1,0 +1,177 @@
+# OTTO Humanoid Robot Configuration
+# All settings in one place
+
+# =============================================================================
+# AI Settings
+# =============================================================================
+
+ai:
+  # OpenVLA Model
+  model:
+    path: "openvla/openvla-7b"
+    device: "cuda"  # cuda or cpu
+    use_flash_attention: true
+  
+  # Inference settings
+  inference:
+    frequency: 10  # Hz (how often to run AI)
+    horizon: 5     # action chunking
+    temperature: 0.0  # 0.0 = deterministic
+  
+  # Memory
+  memory:
+    episodic_db: "memory/episodic.db"
+    semantic_db: "memory/semantic.db"
+    retention_days: 30
+
+# =============================================================================
+# Hardware Settings
+# =============================================================================
+
+hardware:
+  # ESP32 Connection
+  esp32:
+    ip: "192.168.4.1"
+    port: 8080
+    timeout: 5.0
+    reconnect_delay: 1.0
+  
+  # Servo Controller
+  servos:
+    frequency: 50  # Hz (PCA9685 PWM frequency)
+    max_speed: 2.0  # rad/s
+    smoothing: 0.3  # 0.0=instant, 1.0=smooth
+  
+  # IMU
+  imu:
+    sample_rate: 100  # Hz
+    calibration_samples: 100
+    gyro_range: 500  # deg/s
+    accel_range: 4  # g
+  
+  # Encoders
+  encoders:
+    count: 16
+    sample_rate: 100  # Hz
+    i2c_mux_address: 0x70
+  
+  # Battery
+  battery:
+    adc_pin: 34
+    voltage_divider: 2.0
+    min_voltage: 6.0  # 2S LiPo empty
+    max_voltage: 8.4  # 2S LiPo full
+
+# =============================================================================
+# Robot Physical Properties
+# =============================================================================
+
+robot:
+  # Dimensions
+  height: 0.50  # meters
+  width: 0.12   # meters (shoulder to shoulder)
+  mass: 3.02    # kg total
+  
+  # Joint limits (radians)
+  joints:
+    neck: [-0.5, 0.5]
+    head_tilt: [-0.5, 0.5]
+    
+    left_shoulder_pitch: [-1.5, 1.5]
+    left_elbow_pitch: [0.0, 2.5]
+    left_gripper_finger: [0.0, 0.8]
+    
+    right_shoulder_pitch: [-1.5, 1.5]
+    right_elbow_pitch: [0.0, 2.5]
+    right_gripper_finger: [0.0, 0.8]
+    
+    left_hip_pitch: [-1.5, 0.5]
+    left_hip_roll: [-0.5, 0.5]
+    left_knee_pitch: [-2.5, 0.0]
+    left_ankle_pitch: [-0.5, 0.5]
+    
+    right_hip_pitch: [-1.5, 0.5]
+    right_hip_roll: [-0.5, 0.5]
+    right_knee_pitch: [-2.5, 0.0]
+    right_ankle_pitch: [-0.5, 0.5]
+  
+  # Home position (standing)
+  home_position:
+    neck: 0.0
+    head_tilt: 0.0
+    left_shoulder_pitch: 0.0
+    left_elbow_pitch: 0.0
+    left_gripper_finger: 0.0
+    right_shoulder_pitch: 0.0
+    right_elbow_pitch: 0.0
+    right_gripper_finger: 0.0
+    left_hip_pitch: 0.0
+    left_hip_roll: 0.0
+    left_knee_pitch: 0.0
+    left_ankle_pitch: 0.0
+    right_hip_pitch: 0.0
+    right_hip_roll: 0.0
+    right_knee_pitch: 0.0
+    right_ankle_pitch: 0.0
+
+# =============================================================================
+# Training Settings
+# =============================================================================
+
+training:
+  # RL Training
+  rl:
+    algorithm: "PPO"
+    total_timesteps: 1000000
+    learning_rate: 0.0003
+    batch_size: 256
+    gamma: 0.99
+    gae_lambda: 0.95
+    clip_range: 0.2
+    
+    # Reward weights
+    rewards:
+      forward: 1.0
+      upright: 0.5
+      energy: -0.01
+      alive: 0.1
+    
+    # Environment
+    env:
+      max_episode_steps: 1000
+      terminate_on_fall: true
+      fall_threshold: 0.5  # radians from upright
+  
+  # OpenVLA Fine-tuning
+  openvla:
+    dataset: "robot_data"
+    epochs: 10
+    batch_size: 4
+    learning_rate: 2e-5
+    max_length: 256
+
+# =============================================================================
+# Simulation Settings
+# =============================================================================
+
+simulation:
+  # MuJoCo
+  model_path: "models/otto_humanoid.xml"
+  render: true
+  width: 1280
+  height: 720
+  
+  # Physics
+  timestep: 0.002  # 500 Hz
+  gravity: [0, 0, -9.81]
+
+# =============================================================================
+# Logging
+# =============================================================================
+
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+  save_dir: "logs"
+  save_interval: 100  # steps
+  video_dir: "logs/videos"
+  video_fps: 30

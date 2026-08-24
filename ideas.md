@@ -14,63 +14,63 @@ Xây dựng robot humanoid có khả năng:
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────────────┐
-│                           OpenVLA-Humanoid System Architecture                       │
+│                           OpenVLA-Humanoid System Architecture                      │
 │                                                                                     │
 │  ┌─────────────────────────────────────────────────────────────────────────────┐    │
-│  │                         REAL-TIME LAYER (100-200 Hz)                       │    │
-│  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐   │    │
-│  │  │  Locomotion  │  │  Motor Ctrl  │  │  IMU/Encoder │  │   Safety     │   │    │
-│  │  │  RL Policy   │→│  PID Loop    │←│   Sensors    │  │   Monitor    │   │    │
-│  │  │  (Gemma 2B)  │  │  (ESP32)     │  │  (1kHz)      │  │   (kill sw)  │   │    │
-│  │  └──────────────┘  └──────────────┘  └──────────────┘  └──────────────┘   │    │
+│  │                         REAL-TIME LAYER (100-200 Hz)                        │    │
+│  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐     │    │
+│  │  │  Locomotion  │  │  Motor Ctrl  │  │  IMU/Encoder │  │   Safety     │     │    │
+│  │  │  RL Policy   │→ │  PID Loop    │← │   Sensors    │  │   Monitor    │     │    │
+│  │  │  (Gemma 2B)  │  │  (ESP32)     │  │  (1kHz)      │  │   (kill sw)  │     │    │
+│  │  └──────────────┘  └──────────────┘  └──────────────┘  └──────────────┘     │    │
 │  └─────────────────────────────────────────────────────────────────────────────┘    │
-│                                          │                                         │
+│                                          │                                          │
 │  ┌───────────────────────────────────────┼─────────────────────────────────────┐    │
 │  │                       MIDDLEWARE LAYER (50-100 Hz)                          │    │
-│  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐   │    │
-│  │  │   State      │  │  Event Bus   │  │  Task Queue  │  │  Resource    │   │    │
-│  │  │  Manager     │←→│  (Redis)     │←→│  (Priority)  │→│  Manager     │   │    │
-│  │  └──────────────┘  └──────────────┘  └──────────────┘  └──────────────┘   │    │
+│  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐     │    │
+│  │  │   State      │  │  Event Bus   │  │  Task Queue  │  │  Resource    │     │    │
+│  │  │  Manager     │←→│  (Redis)     │←→│  (Priority)  │→ │  Manager     │     │    │
+│  │  └──────────────┘  └──────────────┘  └──────────────┘  └──────────────┘     │    │
 │  └─────────────────────────────────────────────────────────────────────────────┘    │
-│                                          │                                         │
+│                                          │                                          │
 │  ┌───────────────────────────────────────┼─────────────────────────────────────┐    │
 │  │                    INTELLIGENCE LAYER (1-50 Hz)                             │    │
-│  │                                                                              │    │
+│  │                                                                             │    │
 │  │  ┌─────────────────────────────────────────────────────────────────────┐    │    │
 │  │  │                    VISION-LANGUAGE-ACTION PIPELINE                  │    │    │
-│  │  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐             │    │    │
-│  │  │  │  Perception  │  │  OpenVLA     │  │   Action     │             │    │    │
-│  │  │  │  (Camera)    │→│  (Gemma 2B)  │→│   Decoder    │             │    │    │
-│  │  │  │              │  │  + Frozen    │  │              │             │    │    │
-│  │  │  └──────────────┘  └──────────────┘  └──────────────┘             │    │    │
+│  │  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐               │    │    │
+│  │  │  │  Perception  │  │  OpenVLA     │  │   Action     │               │    │    │
+│  │  │  │  (Camera)    │→ │  (Gemma 2B)  │→ │   Decoder    │               │    │    │
+│  │  │  │              │  │  + Frozen    │  │              │               │    │    │
+│  │  │  └──────────────┘  └──────────────┘  └──────────────┘               │    │    │
 │  │  └─────────────────────────────────────────────────────────────────────┘    │    │
-│  │                                                                              │    │
+│  │                                                                             │    │
 │  │  ┌─────────────────────────────────────────────────────────────────────┐    │    │
-│  │  │                    LANGUAGE PROCESSING PIPELINE                    │    │    │
-│  │  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐             │    │    │
-│  │  │  │  ASR (STT)   │→│  LLM (Chat)  │→│   TTS        │             │    │    │
-│  │  │  │  Whisper     │  │  Gemma 7B    │  │   Bark/VITS  │             │    │    │
-│  │  │  │  (FROZEN)    │  │  (FROZEN)    │  │   (FROZEN)   │             │    │    │
-│  │  │  └──────────────┘  └──────────────┘  └──────────────┘             │    │    │
+│  │  │                    LANGUAGE PROCESSING PIPELINE                     │    │    │
+│  │  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐               │    │    │
+│  │  │  │  ASR (STT)   │→ │  LLM (Chat)  │→ │   TTS        │               │    │    │
+│  │  │  │  Whisper     │  │  Gemma 7B    │  │   Bark/VITS  │               │    │    │
+│  │  │  │  (FROZEN)    │  │  (FROZEN)    │  │   (FROZEN)   │               │    │    │
+│  │  │  └──────────────┘  └──────────────┘  └──────────────┘               │    │    │
 │  │  └─────────────────────────────────────────────────────────────────────┘    │    │
 │  └─────────────────────────────────────────────────────────────────────────────┘    │
-│                                          │                                         │
+│                                          │                                          │
 │  ┌───────────────────────────────────────┼─────────────────────────────────────┐    │
 │  │                       MEMORY LAYER (Background)                             │    │
-│  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐   │    │
-│  │  │  Episodic    │  │  Semantic    │  │  Procedural  │  │  Vector DB   │   │    │
-│  │  │  Memory      │  │  Memory      │  │  Memory      │  │  (Chroma)    │   │    │
-│  │  │  (Events)    │  │  (Facts)     │  │  (Skills)    │  │              │   │    │
-│  │  └──────────────┘  └──────────────┘  └──────────────┘  └──────────────┘   │    │
+│  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐     │    │
+│  │  │  Episodic    │  │  Semantic    │  │  Procedural  │  │  Vector DB   │     │    │
+│  │  │  Memory      │  │  Memory      │  │  Memory      │  │  (Chroma)    │     │    │
+│  │  │  (Events)    │  │  (Facts)     │  │  (Skills)    │  │              │     │    │
+│  │  └──────────────┘  └──────────────┘  └──────────────┘  └──────────────┘     │    │
 │  └─────────────────────────────────────────────────────────────────────────────┘    │
 │                                                                                     │
 │  ┌─────────────────────────────────────────────────────────────────────────────┐    │
 │  │                       SLEEP MODE (Charging/Offline Learning)                │    │
-│  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐   │    │
-│  │  │  Experience  │  │  Model       │  │  Knowledge   │  │  System      │   │    │
-│  │  │  Replay      │→│  Fine-tune   │→│  Consolidate │→│  Maintenance │   │    │
-│  │  │  Buffer      │  │  (LoRA)      │  │              │  │  (Updates)   │   │    │
-│  │  └──────────────┘  └──────────────┘  └──────────────┘  └──────────────┘   │    │
+│  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐     │    │
+│  │  │  Experience  │  │  Model       │  │  Knowledge   │  │  System      │     │    │
+│  │  │  Replay      │→ │  Fine-tune   │→ │  Consolidate │→ │  Maintenance │     │    │
+│  │  │  Buffer      │  │  (LoRA)      │  │              │  │  (Updates)   │     │    │
+│  │  └──────────────┘  └──────────────┘  └──────────────┘  └──────────────┘     │    │
 │  └─────────────────────────────────────────────────────────────────────────────┘    │
 │                                                                                     │
 └─────────────────────────────────────────────────────────────────────────────────────┘
@@ -90,17 +90,17 @@ Xây dựng robot humanoid có khả năng:
 │       │                                                         │
 │       ▼                                                         │
 │   ┌─────────────────────────────────────────────────────────┐   │
-│   │  ASR (Automatic Speech Recognition)                    │   │
-│   │  Model: Whisper Small (244M params)                    │   │
-│   │  Status: FROZEN (pre-trained, no fine-tune)            │   │
-│   │  Output: Text transcript                               │   │
+│   │  ASR (Automatic Speech Recognition)                     │   │
+│   │  Model: Whisper Small (244M params)                     │   │
+│   │  Status: FROZEN (pre-trained, no fine-tune)             │   │
+│   │  Output: Text transcript                                │   │
 │   └─────────────────────────────────────────────────────────┘   │
 │       │                                                         │
 │       ▼                                                         │
 │   ┌─────────────────────────────────────────────────────────┐   │
-│   │  Dialogue Management + LLM                             │   │
-│   │  Model: Gemma 7B (or custom fine-tuned)                │   │
-│   │  Status: FROZEN for RL, fine-tuned for conversation    │   │
+│   │  Dialogue Management + LLM                              │   │
+│   │  Model: Gemma 7B (or custom fine-tuned)                 │   │
+│   │  Status: FROZEN for RL, fine-tuned for conversation     │   │
 │   │  Functions:                                             │   │
 │   │  ├── Intent recognition                                 │   │
 │   │  ├── Context understanding                              │   │
@@ -109,18 +109,18 @@ Xây dựng robot humanoid có khả năng:
 │   │  Output: Response text + action commands                │   │
 │   └─────────────────────────────────────────────────────────┘   │
 │       │                                                         │
-│       ├──→ Action Commands ──→ Task Queue                      │
+│       ├──→ Action Commands ──→ Task Queue                       │
 │       │                                                         │
 │       ▼                                                         │
 │   ┌─────────────────────────────────────────────────────────┐   │
-│   │  TTS (Text-to-Speech)                                  │   │
-│   │  Model: Bark / VITS / Coqui TTS                        │   │
-│   │  Status: FROZEN                                        │   │
-│   │  Output: Audio waveform                                │   │
+│   │  TTS (Text-to-Speech)                                   │   │
+│   │  Model: Bark / VITS / Coqui TTS                         │   │
+│   │  Status: FROZEN                                         │   │
+│   │  Output: Audio waveform                                 │   │
 │   └─────────────────────────────────────────────────────────┘   │
 │       │                                                         │
 │       ▼                                                         │
-│   Speaker                                                      │
+│   Speaker                                                       │
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -137,31 +137,31 @@ Xây dựng robot humanoid có khả năng:
 ┌─────────────────────────────────────────────────────────────────┐
 │                       MEMORY ARCHITECTURE                       │
 │                                                                 │
-│  ┌─────────────────────────────────────────────────────────┐   │
-│  │  EPISODIC MEMORY (What happened?)                       │   │
-│  │  ├── Store: Timestamped events, conversations          │   │
-│  │  ├── DB: SQLite + Vector embeddings                    │   │
-│  │  ├── Retention: 30 days (configurable)                 │   │
-│  │  └── Use case: "What did you say yesterday?"           │   │
-│  └─────────────────────────────────────────────────────────┘   │
+│  ┌─────────────────────────────────────────────────────────┐    │
+│  │  EPISODIC MEMORY (What happened?)                       │    │
+│  │  ├── Store: Timestamped events, conversations           │    │
+│  │  ├── DB: SQLite + Vector embeddings                     │    │
+│  │  ├── Retention: 30 days (configurable)                  │    │
+│  │  └── Use case: "What did you say yesterday?"            │    │
+│  └─────────────────────────────────────────────────────────┘    │
 │                                                                 │
-│  ┌─────────────────────────────────────────────────────────┐   │
-│  │  SEMANTIC MEMORY (What do I know?)                      │   │
-│  │  ├── Store: Facts, knowledge, user preferences         │   │
-│  │  ├── DB: Knowledge Graph (Neo4j) + Vector DB          │   │
-│  │  ├── Structure: Entity-Relationship triples            │   │
-│  │  └── Use case: "What's your favorite color?"           │   │
-│  └─────────────────────────────────────────────────────────┘   │
+│  ┌─────────────────────────────────────────────────────────┐    │
+│  │  SEMANTIC MEMORY (What do I know?)                      │    │
+│  │  ├── Store: Facts, knowledge, user preferences          │    │
+│  │  ├── DB: Knowledge Graph (Neo4j) + Vector DB            │    │
+│  │  ├── Structure: Entity-Relationship triples             │    │
+│  │  └── Use case: "What's your favorite color?"            │    │
+│  └─────────────────────────────────────────────────────────┘    │
 │                                                                 │
-│  ┌─────────────────────────────────────────────────────────┐   │
-│  │  PROCEDURAL MEMORY (How to do things?)                  │   │
-│  │  ├── Store: Skills, motor patterns, task sequences     │   │
-│  │  ├── Format: Policy networks, action primitives        │   │
-│  │  ├── Updated: During sleep mode (offline learning)     │   │
-│  │  └── Use case: "Get me water"                          │   │
-│  └─────────────────────────────────────────────────────────┘   │
+│  ┌─────────────────────────────────────────────────────────┐    │
+│  │  PROCEDURAL MEMORY (How to do things?)                  │    │
+│  │  ├── Store: Skills, motor patterns, task sequences      │    │
+│  │  ├── Format: Policy networks, action primitives         │    │
+│  │  ├── Updated: During sleep mode (offline learning)      │    │
+│  │  └── Use case: "Get me water"                           │    │
+│  └─────────────────────────────────────────────────────────┘    │
 │                                                                 │
-│  ┌─────────────────────────────────────────────────────────┐   │
+│  ┌─────────────────────────────────────────────────────────┐    │
 │  │  WORKING MEMORY (What's happening now?)                 │   │
 │  │  ├── Store: Current context, active task               │   │
 │  │  ├── Format: Fixed-size buffer (last 10 interactions)  │   │
