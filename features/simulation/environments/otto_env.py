@@ -14,6 +14,10 @@ Observation space: Joint positions + velocities + IMU + root position (40 dims)
 import numpy as np
 import mujoco
 from gymnasium import spaces, Env
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+MODEL_XML = str(REPO_ROOT / "models" / "otto_humanoid.xml")
 
 
 class OttoHumanoidEnv(Env):
@@ -21,8 +25,7 @@ class OttoHumanoidEnv(Env):
 
     def __init__(self, render=False):
         super().__init__()
-
-        self.model = mujoco.MjModel.from_xml_path("models/otto_humanoid.xml")
+        self.model = mujoco.MjModel.from_xml_path(MODEL_XML)
         self.data = mujoco.MjData(self.model)
 
         self.render_mode = render

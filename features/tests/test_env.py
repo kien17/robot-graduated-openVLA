@@ -1,6 +1,6 @@
 import sys
 sys.path.insert(0, '.')
-from simulation.environments.otto_env import OttoHumanoidEnv
+from features.simulation.environments.otto_env import OttoHumanoidEnv
 
 env = OttoHumanoidEnv(render=False)
 obs, _ = env.reset()

@@ -16,13 +16,13 @@ import json
 import numpy as np
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from stable_baselines3 import PPO
 from stable_baselines3.common.callbacks import CheckpointCallback, EvalCallback, BaseCallback
 from stable_baselines3.common.vec_env import DummyVecEnv, SubprocVecEnv
 from stable_baselines3.common.monitor import Monitor
-from simulation.environments.otto_env import OttoHumanoidEnv
+from features.simulation.environments.otto_env import OttoHumanoidEnv
 
 
 class WalkingMetricsCallback(BaseCallback):

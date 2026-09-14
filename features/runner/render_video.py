@@ -1,12 +1,12 @@
 """Render robot walking video from simulation."""
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import numpy as np
 import mujoco
 from stable_baselines3 import PPO
-from simulation.environments.otto_env import OttoHumanoidEnv
+from features.simulation.environments.otto_env import OttoHumanoidEnv
 
 WIDTH, HEIGHT = 640, 480
 FPS = 30

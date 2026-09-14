@@ -9,10 +9,17 @@ Handles:
 - Safety limits
 """
 
+import json
 import time
+from pathlib import Path
 import numpy as np
 from typing import Dict, List, Optional, Tuple
 from dataclasses import dataclass
+
+_SERVO_CTRL_DIR = Path(__file__).resolve().parent
+_REPO_ROOT = _SERVO_CTRL_DIR.parents[3]
+_YAML_PATH = _REPO_ROOT / "features" / "configs" / "robot_config.yaml"
+_JSON_PATH = _REPO_ROOT / "features" / "configs" / "robot17_joints.json"
 
 
 @dataclass
@@ -27,34 +34,70 @@ class JointConfig:
     offset: float = 0.0   # Calibration offset (radians)
 
 
-# Joint definitions for humanoid robot (15 DOF)
-JOINT_CONFIGS: List[JointConfig] = [
-    # Head
-    JointConfig("neck", 0, -0.5, 0.5, 0.0),
-    JointConfig("head_tilt", 1, -0.5, 0.5, 0.0),
-    
-    # Left arm
-    JointConfig("left_shoulder_pitch", 2, -1.5, 1.5, 0.0),
-    JointConfig("left_elbow_pitch", 3, 0.0, 2.5, 0.0),
-    JointConfig("left_gripper_finger", 4, 0.0, 0.8, 0.0),
-    
-    # Right arm
-    JointConfig("right_shoulder_pitch", 5, -1.5, 1.5, 0.0),
-    JointConfig("right_elbow_pitch", 6, 0.0, 2.5, 0.0),
-    JointConfig("right_gripper_finger", 7, 0.0, 0.8, 0.0),
-    
-    # Left leg
-    JointConfig("left_hip_pitch", 8, -1.5, 0.5, 0.0),
-    JointConfig("left_hip_roll", 9, -0.5, 0.5, 0.0),
-    JointConfig("left_knee_pitch", 10, -2.5, 0.0, 0.0),
-    JointConfig("left_ankle_pitch", 11, -0.5, 0.5, 0.0),
-    
-    # Right leg
-    JointConfig("right_hip_pitch", 12, -1.5, 0.5, 0.0),
-    JointConfig("right_hip_roll", 13, -0.5, 0.5, 0.0),
-    JointConfig("right_knee_pitch", 14, -2.5, 0.0, 0.0),
-    JointConfig("right_ankle_pitch", 15, -0.5, 0.5, 0.0),
+# Fallback: 17 DOF (nguon duy nhat la features/configs/robot_config.yaml).
+_FALLBACK_JOINTS: List[List] = [
+    # name, channel, min, max, home (channel 0-15 tren board1, neck tren board2)
+    ["left_ankle_pitch",    0, -0.5,  0.5,  0.0],
+    ["right_ankle_pitch",   1, -0.5,  0.5,  0.0],
+    ["left_knee_pitch",     2, -2.5,  0.0,  0.0],
+    ["right_knee_pitch",    3, -2.5,  0.0,  0.0],
+    ["left_hip_pitch",      4, -1.5,  0.5,  0.0],
+    ["right_hip_pitch",     5, -1.5,  0.5,  0.0],
+    ["left_hip_roll",       6, -0.5,  0.5,  0.0],
+    ["right_hip_roll",      7, -0.5,  0.5,  0.0],
+    ["left_shoulder_pitch", 8, -1.5,  1.5,  0.0],
+    ["right_shoulder_pitch", 9, -1.5,  1.5,  0.0],
+    ["left_elbow_pitch",    10, 0.0,  2.5,  0.0],
+    ["right_elbow_pitch",   11, 0.0,  2.5,  0.0],
+    ["left_wrist_pitch",    12, -0.8,  0.8,  0.0],
+    ["right_wrist_pitch",   13, -0.8,  0.8,  0.0],
+    ["left_hip_yaw",        14, -0.5,  0.5,  0.0],
+    ["right_hip_yaw",       15, -0.5,  0.5,  0.0],
+    ["neck_yaw",            0,  -0.5,  0.5,  0.0],
 ]
+
+
+def _load_joint_configs() -> List[JointConfig]:
+    """Doc tu features/configs/robot_config.yaml (nguon duy nhat); fallback JSON/hardcode."""
+    joints = None
+    try:
+        import yaml
+        if _YAML_PATH.exists():
+            with open(_YAML_PATH, "r", encoding="utf-8") as f:
+                cfg = yaml.safe_load(f)
+            joints = cfg["hardware"]["servos"]["joints"]
+    except Exception:
+        joints = None
+
+    if joints is None and _JSON_PATH.exists():
+        try:
+            with open(_JSON_PATH, "r", encoding="utf-8") as f:
+                joints = json.load(f)["joints"]
+        except Exception:
+            joints = None
+
+    if joints is None:
+        return [
+            JointConfig(name, ch, mn, mx, h)
+            for name, ch, mn, mx, h in _FALLBACK_JOINTS
+        ]
+
+    out = []
+    for i, j in enumerate(joints):
+        out.append(JointConfig(
+            name=j["name"],
+            channel=i if "channel" not in j else int(j["channel"]),
+            min_angle=float(j["min"]),
+            max_angle=float(j["max"]),
+            home_angle=float(j["home"]),
+            direction=int(j.get("direction", 1)),
+            offset=float(j.get("offset", 0.0)),
+        ))
+    return out
+
+
+# Joint definitions for humanoid robot (17 DOF — sinh tu features/configs/robot_config.yaml)
+JOINT_CONFIGS: List[JointConfig] = _load_joint_configs()
 
 
 class ServoController:

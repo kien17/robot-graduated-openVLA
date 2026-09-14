@@ -14,7 +14,7 @@ print("=" * 60)
 # 1. Simulation
 print("\n[1/15] Simulation...")
 try:
-    from simulation.environments.otto_env import OttoHumanoidEnv
+    from features.simulation.environments.otto_env import OttoHumanoidEnv
     env = OttoHumanoidEnv(render=False)
     obs, _ = env.reset()
     r = sum(env.step(env.action_space.sample())[1] for _ in range(100))
@@ -27,7 +27,7 @@ print("  " + results["simulation"])
 # 2. Servo
 print("[2/15] Servo...")
 try:
-    from hardware.esp32.servo_ctrl import MockServoController
+    from features.hardware.esp32.servo_ctrl import MockServoController
     c = MockServoController(); c.initialize()
     c.set_target("left_hip_pitch", -0.5)
     for _ in range(10): c.update(0.01)
@@ -44,7 +44,7 @@ print("  " + results["servo"])
 # 3. IMU
 print("[3/15] IMU...")
 try:
-    from hardware.esp32.sensors import IMU
+    from features.hardware.esp32.sensors import IMU
     imu = IMU(); imu.initialize(); imu.calibrate()
     d = imu.read()
     assert 0.99 < np.linalg.norm(d.orientation) < 1.01
@@ -56,7 +56,7 @@ print("  " + results["imu"])
 # 4. Encoders
 print("[4/15] Encoders...")
 try:
-    from hardware.esp32.sensors import EncoderArray
+    from features.hardware.esp32.sensors import EncoderArray
     enc = EncoderArray(16); enc.initialize()
     d = enc.read()
     assert len(d.positions) == 16 and len(d.velocities) == 16
@@ -68,7 +68,7 @@ print("  " + results["encoders"])
 # 5. Battery
 print("[5/15] Battery...")
 try:
-    from hardware.esp32.sensors import BatteryMonitor
+    from features.hardware.esp32.sensors import BatteryMonitor
     bat = BatteryMonitor()
     v = bat.read_voltage()
     p = bat.get_battery_percent()
@@ -81,11 +81,11 @@ print("  " + results["battery"])
 # 6. ESP32 Bridge
 print("[6/15] ESP32 Bridge...")
 try:
-    from hardware.esp32.bridge import MockESP32Bridge, ActionCommand
+    from features.hardware.esp32.bridge import MockESP32Bridge, ActionCommand
     b = MockESP32Bridge(); b.connect()
     sd = b.receive_sensor_data()
-    assert isinstance(sd.joint_positions, list) and len(sd.joint_positions) == 15
-    cmd = ActionCommand(timestamp=time.time(), joint_positions=[0.1]*15, joint_velocities=[0.0]*15)
+    assert isinstance(sd.joint_positions, list) and len(sd.joint_positions) == 17
+    cmd = ActionCommand(timestamp=time.time(), joint_positions=[0.1]*17, joint_velocities=[0.0]*17)
     assert b.send_action(cmd)
     results["bridge"] = "OK"
 except Exception as e:
@@ -95,7 +95,7 @@ print("  " + results["bridge"])
 # 7. OpenVLA
 print("[7/15] OpenVLA...")
 try:
-    from ai.models.openvla_wrapper import OpenVLAWrapper
+    from features.ai.models.openvla_wrapper import OpenVLAWrapper
     from PIL import Image
     vla = OpenVLAWrapper(); vla.load_model()
     a = vla.predict_action(Image.new("RGB", (224, 224)), "test")
@@ -110,7 +110,7 @@ print("  " + results["openvla"])
 # 8. Episodic Memory
 print("[8/15] Episodic Memory...")
 try:
-    from ai.memory.episodic import EpisodicMemory
+    from features.ai.memory.episodic import EpisodicMemory
     m = EpisodicMemory(db_path="test_int_ep.db")
     m.store_conversation("hello", "hi")
     m.store_conversation("pick cup", "okay")
@@ -129,7 +129,7 @@ print("  " + results["episodic"])
 # 9. Semantic Memory
 print("[9/15] Semantic Memory...")
 try:
-    from ai.memory.semantic import SemanticMemory
+    from features.ai.memory.semantic import SemanticMemory
     m = SemanticMemory(db_path="test_int_sem.db")
     m.store_fact("user_name", "Minh", 0.9, "conversation")
     m.store_fact("fav_color", "blue", 0.7, "learned")
@@ -147,7 +147,7 @@ print("  " + results["semantic"])
 # 10. Working Memory
 print("[10/15] Working Memory...")
 try:
-    from ai.memory.working import WorkingMemory
+    from features.ai.memory.working import WorkingMemory
     w = WorkingMemory()
     w.add("context", "robot in kitchen")
     w.add("task", "pick up cup", priority=2)
@@ -166,7 +166,7 @@ print("  " + results["working"])
 # 11. Procedural Memory
 print("[11/15] Procedural Memory...")
 try:
-    from ai.memory.procedural import ProceduralMemory
+    from features.ai.memory.procedural import ProceduralMemory
     p = ProceduralMemory(db_path="test_int_proc.db")
     p.store_skill("pick_cup", "Pick up a cup", [[0.1, 0.2]] * 10)
     p.store_skill("walk_fwd", "Walk forward")
@@ -186,7 +186,7 @@ print("  " + results["procedural"])
 # 12. Safety Monitor + BatteryManager
 print("[12/15] Safety + Battery...")
 try:
-    from ai.safety import SafetyMonitor, BatteryManager
+    from features.ai.safety import SafetyMonitor, BatteryManager
     sm = SafetyMonitor()
     assert sm.is_safe()
     # Test fallen
@@ -213,7 +213,7 @@ print("  " + results["safety"])
 # 13. Event Bus + Task Queue
 print("[13/15] Event Bus + Task Queue...")
 try:
-    from ai.event_bus import EventBus, TaskQueue, EventPriority
+    from features.ai.event_bus import EventBus, TaskQueue, EventPriority
     bus = EventBus()
     received = []
     bus.subscribe("sensor", lambda e: received.append(e.data))
@@ -241,7 +241,7 @@ print("  " + results["eventbus"])
 # 14. Sleep Manager
 print("[14/15] Sleep Manager...")
 try:
-    from ai.sleep.sleep_manager import SleepManager
+    from features.ai.sleep.sleep_manager import SleepManager
     sm = SleepManager(db_path="test_int_sleep.db")
     sm.buffer.add_conversation("hello", "hi", success=True)
     sm.buffer.add_conversation("pick cup", "done", success=True)
@@ -259,7 +259,7 @@ print("  " + results["sleep"])
 # 15. Language Pipeline (Mock)
 print("[15/15] Language Pipeline (mock)...")
 try:
-    from ai.language.pipeline import LanguagePipeline
+    from features.ai.language.pipeline import LanguagePipeline
     pipe = LanguagePipeline()
     pipe.initialize()
     r1 = pipe.process(text_input="Hello robot!")

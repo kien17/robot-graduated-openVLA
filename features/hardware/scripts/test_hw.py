@@ -19,13 +19,13 @@ from pathlib import Path
 from typing import List, Tuple
 
 # Add project root to path
-sys.path.insert(0, str(Path(__file__).parent.parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 
 def test_servo_controller() -> Tuple[bool, str]:
     """Test servo controller."""
     try:
-        from hardware.esp32.servo_ctrl import MockServoController
+        from features.hardware.esp32.servo_ctrl import MockServoController
         
         controller = MockServoController()
         controller.initialize()
@@ -71,7 +71,7 @@ def test_servo_controller() -> Tuple[bool, str]:
 def test_imu() -> Tuple[bool, str]:
     """Test IMU sensor."""
     try:
-        from hardware.esp32.sensors import IMU
+        from features.hardware.esp32.sensors import IMU
         
         imu = IMU(use_hardware=False)
         imu.initialize()
@@ -108,7 +108,7 @@ def test_imu() -> Tuple[bool, str]:
 def test_encoders() -> Tuple[bool, str]:
     """Test encoder array."""
     try:
-        from hardware.esp32.sensors import EncoderArray
+        from features.hardware.esp32.sensors import EncoderArray
         
         encoders = EncoderArray(num_encoders=16, use_hardware=False)
         encoders.initialize()
@@ -139,7 +139,7 @@ def test_encoders() -> Tuple[bool, str]:
 def test_battery() -> Tuple[bool, str]:
     """Test battery monitor."""
     try:
-        from hardware.esp32.sensors import BatteryMonitor
+        from features.hardware.esp32.sensors import BatteryMonitor
         
         monitor = BatteryMonitor()
         
@@ -162,7 +162,7 @@ def test_battery() -> Tuple[bool, str]:
 def test_esp32_bridge() -> Tuple[bool, str]:
     """Test ESP32 bridge (mock mode)."""
     try:
-        from hardware.esp32.bridge import MockESP32Bridge, ActionCommand
+        from features.hardware.esp32.bridge import MockESP32Bridge, ActionCommand
         
         bridge = MockESP32Bridge()
         bridge.connect()
@@ -176,8 +176,8 @@ def test_esp32_bridge() -> Tuple[bool, str]:
         # Test send
         command = ActionCommand(
             timestamp=time.time(),
-            joint_positions=[0.1] * 15,
-            joint_velocities=[0.0] * 15,
+            joint_positions=[0.1] * 17,
+            joint_velocities=[0.0] * 17,
         )
         
         success = bridge.send_action(command)
@@ -193,7 +193,7 @@ def test_esp32_bridge() -> Tuple[bool, str]:
 def test_openvla() -> Tuple[bool, str]:
     """Test OpenVLA wrapper."""
     try:
-        from ai.models.openvla_wrapper import OpenVLAWrapper
+        from features.ai.models.openvla_wrapper import OpenVLAWrapper
         from PIL import Image
         
         vla = OpenVLAWrapper()

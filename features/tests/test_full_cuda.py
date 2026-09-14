@@ -12,14 +12,14 @@ t_start = time.time()
 
 # 1. Simulation
 print("\n[1/14] Simulation...", end=" ")
-from simulation.environments.otto_env import OttoHumanoidEnv
+from features.simulation.environments.otto_env import OttoHumanoidEnv
 env = OttoHumanoidEnv(render=False); obs, _ = env.reset()
 r = sum(env.step(env.action_space.sample())[1] for _ in range(100))
 env.close(); results["simulation"] = "OK (rew=%.1f)" % r; print(results["simulation"])
 
 # 2. Servo
 print("[2/14] Servo...", end=" ")
-from hardware.esp32.servo_ctrl import MockServoController
+from features.hardware.esp32.servo_ctrl import MockServoController
 c = MockServoController(); c.initialize(); c.set_target("left_hip_pitch", -0.5)
 for _ in range(10): c.update(0.01)
 assert abs(c.get_angles()["left_hip_pitch"] + 0.5) < 0.01
@@ -30,36 +30,36 @@ results["servo"] = "OK (16 joints, home OK)"; print(results["servo"])
 
 # 3. IMU
 print("[3/14] IMU...", end=" ")
-from hardware.esp32.sensors import IMU
+from features.hardware.esp32.sensors import IMU
 imu = IMU(); imu.initialize(); imu.calibrate(); d = imu.read()
 assert 0.99 < np.linalg.norm(d.orientation) < 1.01
 results["imu"] = "OK (unit quaternion)"; print(results["imu"])
 
 # 4. Encoders
 print("[4/14] Encoders...", end=" ")
-from hardware.esp32.sensors import EncoderArray
+from features.hardware.esp32.sensors import EncoderArray
 enc = EncoderArray(16); enc.initialize(); d = enc.read()
 assert len(d.positions) == 16 and len(d.velocities) == 16
 results["encoders"] = "OK (16ch)"; print(results["encoders"])
 
 # 5. Battery
 print("[5/14] Battery...", end=" ")
-from hardware.esp32.sensors import BatteryMonitor
+from features.hardware.esp32.sensors import BatteryMonitor
 bat = BatteryMonitor(); v = bat.read_voltage(); p = bat.get_battery_percent()
 results["battery"] = "OK (%.2fV, %.0f%%)" % (v, p); print(results["battery"])
 
 # 6. Bridge
 print("[6/14] ESP32 Bridge...", end=" ")
-from hardware.esp32.bridge import MockESP32Bridge, ActionCommand
+from features.hardware.esp32.bridge import MockESP32Bridge, ActionCommand
 b = MockESP32Bridge(); b.connect(); sd = b.receive_sensor_data()
-assert isinstance(sd.joint_positions, list) and len(sd.joint_positions) == 15
-cmd = ActionCommand(timestamp=time.time(), joint_positions=[0.1]*15, joint_velocities=[0.0]*15)
+assert isinstance(sd.joint_positions, list) and len(sd.joint_positions) == 17
+cmd = ActionCommand(timestamp=time.time(), joint_positions=[0.1]*17, joint_velocities=[0.0]*17)
 assert b.send_action(cmd)
 results["bridge"] = "OK (send/receive)"; print(results["bridge"])
 
 # 7. OpenVLA (mock)
 print("[7/14] OpenVLA...", end=" ")
-from ai.models.openvla_wrapper import OpenVLAWrapper
+from features.ai.models.openvla_wrapper import OpenVLAWrapper
 from PIL import Image
 vla = OpenVLAWrapper(); vla.load_model()
 a = vla.predict_action(Image.new("RGB", (224, 224)), "test")
@@ -70,7 +70,7 @@ results["openvla"] = "OK (action chunk 10x15)"; print(results["openvla"])
 
 # 8. Episodic Memory
 print("[8/14] Episodic Memory...", end=" ")
-from ai.memory.episodic import EpisodicMemory
+from features.ai.memory.episodic import EpisodicMemory
 m = EpisodicMemory(db_path="test_int_ep.db")
 m.store_conversation("hello", "hi"); m.store_conversation("pick", "ok")
 m.store_action("pick", "done", True); m.store_action("drop", "fail", False)
@@ -80,7 +80,7 @@ results["episodic"] = "OK (%d eps)" % stats["total_episodes"]; print(results["ep
 
 # 9. Semantic Memory
 print("[9/14] Semantic Memory...", end=" ")
-from ai.memory.semantic import SemanticMemory
+from features.ai.memory.semantic import SemanticMemory
 m2 = SemanticMemory(db_path="test_int_sem.db")
 m2.store_fact("user_name", "Minh", 0.9, "conv"); m2.store_fact("cup_pos", [0.5, 0.2, 0.3], 0.8, "vis")
 m2.store_visual_description("red cup", "small red cup", [0.5, 0.2, 0.3], 0.9)
@@ -91,7 +91,7 @@ print(results["semantic"])
 
 # 10. Working Memory
 print("[10/14] Working Memory...", end=" ")
-from ai.memory.working import WorkingMemory
+from features.ai.memory.working import WorkingMemory
 w = WorkingMemory()
 w.add("context", "robot in kitchen"); w.add("task", "pick cup", priority=2); w.add("goal", "serve water", priority=3)
 w.add_dialogue("Hello", "Hi there!"); w.add_dialogue("Pick cup", "Okay!")
@@ -103,7 +103,7 @@ print(results["working"])
 
 # 11. Procedural Memory
 print("[11/14] Procedural Memory...", end=" ")
-from ai.memory.procedural import ProceduralMemory
+from features.ai.memory.procedural import ProceduralMemory
 p = ProceduralMemory(db_path="test_int_proc.db")
 p.store_skill("pick_cup", "Pick up cup", [[0.1]*15]*10)
 p.store_skill("walk_fwd", "Walk forward")
@@ -116,7 +116,7 @@ print(results["procedural"])
 
 # 12. Safety Monitor + Battery
 print("[12/14] Safety Monitor...", end=" ")
-from ai.safety import SafetyMonitor, BatteryManager, SafetyConfig
+from features.ai.safety import SafetyMonitor, BatteryManager, SafetyConfig
 sm = SafetyMonitor(SafetyConfig(max_consecutive_errors=1, emergency_stop_cooldown=0))
 assert sm.is_safe()
 sm.check(root_height=0.10); assert not sm.is_safe(); sm.release_emergency_stop()
@@ -131,7 +131,7 @@ results["safety"] = "OK (emergency stop, battery SOC)"; print(results["safety"])
 
 # 13. Event Bus + Task Queue
 print("[13/14] Event Bus + Task Queue...", end=" ")
-from ai.event_bus import EventBus, TaskQueue, EventPriority
+from features.ai.event_bus import EventBus, TaskQueue, EventPriority
 bus = EventBus(); received = []
 bus.subscribe("sensor", lambda e: received.append(e.data))
 bus.subscribe("action", lambda e: received.append(e.data))
@@ -153,7 +153,7 @@ print(results["eventbus"])
 
 # 14. Sleep Manager
 print("[14/14] Sleep Manager...", end=" ")
-from ai.sleep.sleep_manager import SleepManager
+from features.ai.sleep.sleep_manager import SleepManager
 sm2 = SleepManager(db_path="test_int_sleep.db")
 sm2.buffer.add_conversation("hello", "hi", success=True)
 sm2.buffer.add_conversation("pick cup", "done", success=True)
