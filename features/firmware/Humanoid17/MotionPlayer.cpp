@@ -6,7 +6,7 @@
 //        7 R.hiproll 8 L.shoulder 9 R.shoulder 10 L.elbow 11 R.elbow
 //        12 L.wrist 13 R.wrist 14 L.hipyaw 15 R.hipyaw 16 neck
 // Luu y: dau cua goc phu thuoc chieu lap servo -> hieu chinh bang offset trong
-//   configs/robot_config.yaml (direction/offset) khi lap robot that.
+//   features/configs/robot_config.yaml (direction/offset) khi lap robot that.
 // ============================================================================
 
 #define DEG (3.14159265f / 180.0f)

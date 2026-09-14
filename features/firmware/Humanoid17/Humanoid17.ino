@@ -1,13 +1,13 @@
 /*
  * Humanoid17 — Firmware ESP32-S3 cho robot 17DOF (bridge-only)
  *
- * Kien truc: ESP32 = WebSocket CLIENT -> hub tren PC (server/hub.py).
+ * Kien truc: ESP32 = WebSocket CLIENT -> hub tren PC (features/server/hub.py).
  *   - Servo task (50Hz): noi suy 17 servo qua 2x PCA9685
  *   - Net task: WiFi + WebSocket, nhan lenh, gui telemetry
  *   - Sensor task (10Hz): MPU6050 + pin
  *   - Safety task: kill switch + watchdog -> home
  *
- * Cau hinh joint sinh tu configs/robot_config.yaml qua tools/gen_config.py.
+ * Cau hinh joint sinh tu features/configs/robot_config.yaml qua features/firmware/tools/gen_config.py.
  * Giao thuc: docs/protocol.md
  *
  * Libraries (Arduino Library Manager):
@@ -25,10 +25,10 @@
 #include "Safety.h"
 #include "Comms.h"
 
-// ==== Cau hinh mang (dong bo voi configs/robot_config.yaml: hardware.esp32) ====
+// ==== Cau hinh mang (dong bo voi features/configs/robot_config.yaml: hardware.esp32) ====
 #define WIFI_SSID       "OttoAI"
 #define WIFI_PASSWORD   "otto1234"
-#define HUB_HOST        "192.168.1.100"   // IP cua PC chay server/hub.py
+#define HUB_HOST        "192.168.1.100"   // IP cua PC chay features/server/hub.py
 #define HUB_PORT        8080
 
 // ==== An toan (configs: hardware.safety) ====

@@ -1,7 +1,7 @@
 #include <Wire.h>
 #include "Sensors.h"
 
-// MPU6050 (configs/robot_config.yaml: hardware.imu)
+// MPU6050 (features/configs/robot_config.yaml: hardware.imu)
 #define MPU6050_ADDR        0x68
 #define MPU6050_REG_WHOAMI  0x75
 #define MPU6050_REG_PWR_MGMT_1 0x6B

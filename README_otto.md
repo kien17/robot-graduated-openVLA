@@ -11,7 +11,7 @@ robot-graduated-openVLA/
 │   ├── firmware/           # Firmware ESP32-S3 (Arduino) + tool sinh config
 │   │   ├── Humanoid17/     # Sketch 17DOF: Comms, ServoDriver, MotionPlayer, Sensors, Safety
 │   │   └── tools/gen_config.py   # Sinh robot17_config.h + robot17_joints.json từ 1 nguồn
-│   ├── configs/            # configs/robot_config.yaml (nguồn duy nhất 17DOF)
+│   ├── configs/            # features/configs/robot_config.yaml (nguồn duy nhất 17DOF)
 │   │                        configs/robot17_joints.json (sinh ra, commit theo)
 │   ├── server/             # Hub WebSocket (Python) + web panel (index.html)
 │   ├── hardware/           # Python-side: esp32/{bridge,servo_ctrl,sensors} + scripts/test_hw.py

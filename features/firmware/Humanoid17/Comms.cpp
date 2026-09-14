@@ -2,7 +2,7 @@
 #include <WebSocketsClient.h>
 #include "Comms.h"
 
-// configs/robot_config.yaml: protocol.sensor_report_hz = 10, heartbeat_interval = 1.0
+// features/configs/robot_config.yaml: protocol.sensor_report_hz = 10, heartbeat_interval = 1.0
 #define SENSOR_INTERVAL_MS 100
 #define STATUS_INTERVAL_MS 1000
 #define WIFI_RETRY_MS 5000

@@ -43,7 +43,7 @@ hardware:
   esp32:
     wifi_ssid: "OttoAI"
     wifi_password: "otto1234"
-    hub_ip: "192.168.1.100"   # IP cua PC chay server/hub.py
+    hub_ip: "192.168.1.100"   # IP cua PC chay features/server/hub.py
     hub_port: 8080
     timeout: 5.0
     reconnect_delay: 1.0

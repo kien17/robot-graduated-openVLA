@@ -1,12 +1,12 @@
 # Protocol v1 — Robot 17DOF ↔ Hub ↔ Web
 
 Định nghĩa giao thức JSON duy nhất cho hệ thống. Mọi thành phần (firmware ESP32,
-`server/hub.py`, `hardware/esp32/bridge.py`, web panel) PHẢI dùng đúng các message này.
+`features/server/hub.py`, `features/hardware/esp32/bridge.py`, web panel) PHẢI dùng đúng các message này.
 
 ## Kiến trúc kết nối
 
 ```
-[Web browser] ─WS─► [Hub (PC, server/hub.py)] ─WS─► [ESP32-S3 bridge-only]
+[Web browser] ─WS─► [Hub (PC, features/server/hub.py)] ─WS─► [ESP32-S3 bridge-only]
                       ▲                                │
                     tap tat ca                         2x PCA9685 + 17 MG90S
                     (deviceMap)                        + MPU6050 + battery
@@ -21,7 +21,7 @@
 - Mọi message là **một JSON object** (UTF-8), dùng style snake_case.
 - `type` là trường bắt buộc định nghĩa loại message.
 - Trường `angles` luôn là **mảng 17 phần tử** (radian), thứ tự = thứ tự joint trong
-  `configs/robot_config.yaml` (cũng là index C header `robot17_config.h`).
+  `features/configs/robot_config.yaml` (cũng là index C header `features/firmware/Humanoid17/robot17_config.h`).
 - Giá trị góc được **clamp** về `[min, max]` của từng joint khi nhận.
 
 ## Joint order (index 0..16)
