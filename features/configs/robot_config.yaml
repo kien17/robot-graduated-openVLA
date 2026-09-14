@@ -1,0 +1,177 @@
+# =============================================================================
+# OTTO Humanoid Robot - NGUỒN DUY NHẤT (single source of truth)
+# Mọi joint/config cho firmware, server, simulation đều lấy từ file này.
+# Xem WIRING_17DOF.md (configs/../docs) để hiểu sơ đồ phần cứng.
+# =============================================================================
+
+robot:
+  name: "otto-humanoid-17dof"
+  dof: 17
+  height: 0.50      # meters
+  width: 0.12       # meters (shoulder to shoulder)
+  mass: 3.02        # kg total
+
+# =============================================================================
+# AI Settings
+# =============================================================================
+
+ai:
+  # OpenVLA Model
+  model:
+    path: "openvla/openvla-7b"
+    device: "cuda"  # cuda or cpu
+    use_flash_attention: true
+
+  # Inference settings
+  inference:
+    frequency: 10  # Hz (how often to run AI)
+    horizon: 5     # action chunking
+    temperature: 0.0  # 0.0 = deterministic
+
+  # Memory
+  memory:
+    episodic_db: "memory/episodic.db"
+    semantic_db: "memory/semantic.db"
+    retention_days: 30
+
+# =============================================================================
+# Hardware Settings (ESP32-S3 bridge-only + 2x PCA9685 + 17x MG90S)
+# =============================================================================
+
+hardware:
+  # ESP32 = WebSocket CLIENT ket noi TOI hub chay tren PC
+  esp32:
+    wifi_ssid: "OttoAI"
+    wifi_password: "otto1234"
+    hub_ip: "192.168.1.100"   # IP cua PC chay server/hub.py
+    hub_port: 8080
+    timeout: 5.0
+    reconnect_delay: 1.0
+    watchdog_timeout: 3.0     # giay khong co lenh -> ve home
+
+  # Servo Controller (PCA9685)
+  servos:
+    pwm_frequency: 60         # Hz (MG90S tieu chuan 50-60Hz)
+    pulse_min: 125            # pulse cho 0 do (tu PWMServo.cpp: SERVOMIN)
+    pulse_max: 625            # pulse cho 180 do (tu PWMServo.cpp: SERVOMAX)
+    max_speed: 2.0            # rad/s (gioi han toc do noi suy)
+    smoothing: 0.3            # 0.0=instant, 1.0=mot
+    
+    # NGUỒN DUY NHẤT CHO 17DOF — theo WIRING_17DOF.md bang gan kenh:
+    # board1 (0x40): 0-15, board2 (0x41): 0 (da han kin A0)
+    # Goc tinh theo radian. Khong doi thu tu dong nay neu khong chay gen_config.
+    joints:
+      - { name: left_ankle_pitch,   board: 1, channel: 0,  min: -0.5,  max: 0.5,  home: 0.0, direction: 1,  offset: 0.0 }
+      - { name: right_ankle_pitch,  board: 1, channel: 1,  min: -0.5,  max: 0.5,  home: 0.0, direction: 1,  offset: 0.0 }
+      - { name: left_knee_pitch,    board: 1, channel: 2,  min: -2.5,  max: 0.0,  home: 0.0, direction: 1,  offset: 0.0 }
+      - { name: right_knee_pitch,   board: 1, channel: 3,  min: -2.5,  max: 0.0,  home: 0.0, direction: 1,  offset: 0.0 }
+      - { name: left_hip_pitch,     board: 1, channel: 4,  min: -1.5,  max: 0.5,  home: 0.0, direction: 1,  offset: 0.0 }
+      - { name: right_hip_pitch,    board: 1, channel: 5,  min: -1.5,  max: 0.5,  home: 0.0, direction: 1,  offset: 0.0 }
+      - { name: left_hip_roll,      board: 1, channel: 6,  min: -0.5,  max: 0.5,  home: 0.0, direction: 1,  offset: 0.0 }
+      - { name: right_hip_roll,     board: 1, channel: 7,  min: -0.5,  max: 0.5,  home: 0.0, direction: 1,  offset: 0.0 }
+      - { name: left_shoulder_pitch, board: 1, channel: 8,  min: -1.5,  max: 1.5,  home: 0.0, direction: 1,  offset: 0.0 }
+      - { name: right_shoulder_pitch, board: 1, channel: 9,  min: -1.5,  max: 1.5,  home: 0.0, direction: 1,  offset: 0.0 }
+      - { name: left_elbow_pitch,   board: 1, channel: 10, min: 0.0,   max: 2.5,  home: 0.0, direction: 1,  offset: 0.0 }
+      - { name: right_elbow_pitch,  board: 1, channel: 11, min: 0.0,   max: 2.5,  home: 0.0, direction: 1,  offset: 0.0 }
+      - { name: left_wrist_pitch,   board: 1, channel: 12, min: -0.8,  max: 0.8,  home: 0.0, direction: 1,  offset: 0.0 }
+      - { name: right_wrist_pitch,  board: 1, channel: 13, min: -0.8,  max: 0.8,  home: 0.0, direction: 1,  offset: 0.0 }
+      - { name: left_hip_yaw,       board: 1, channel: 14, min: -0.5,  max: 0.5,  home: 0.0, direction: 1,  offset: 0.0 }
+      - { name: right_hip_yaw,      board: 1, channel: 15, min: -0.5,  max: 0.5,  home: 0.0, direction: 1,  offset: 0.0 }
+      - { name: neck_yaw,           board: 2, channel: 0,  min: -0.5,  max: 0.5,  home: 0.0, direction: 1,  offset: 0.0 }
+
+  # IMU (MPU6050 — cung bus I2C voi PCA9685, dia chi 0x68)
+  imu:
+    address: 0x68
+    sample_rate: 100  # Hz
+    calibration_samples: 100
+    gyro_range: 500   # deg/s
+    accel_range: 4    # g
+
+  # Encoders (khong co trong v1 — MG90S khong feedback; de trong cho future)
+  encoders:
+    count: 0
+    sample_rate: 100
+    i2c_mux_address: 0x70
+
+  # Battery
+  battery:
+    adc_pin: 34
+    voltage_divider: 2.0
+    min_voltage: 6.0  # 2S LiPo empty
+    max_voltage: 8.4  # 2S LiPo full
+
+  # Kill switch (GPIO)
+  safety:
+    kill_switch_pin: 4  # -1 = disabled
+    estop_pin: -1
+
+# =============================================================================
+# Protocol
+# =============================================================================
+
+protocol:
+  version: 1
+  heartbeat_interval: 1.0   # giay, ESP32 gui status/sensor
+  sensor_report_hz: 10      # tan suat gui sensor tu ESP32 len hub
+
+# =============================================================================
+# Training Settings
+# =============================================================================
+
+training:
+  # RL Training (locomotion, chay tren CPU)
+  rl:
+    algorithm: "PPO"
+    total_timesteps: 1000000
+    learning_rate: 0.0003
+    batch_size: 256
+    gamma: 0.99
+    gae_lambda: 0.95
+    clip_range: 0.2
+
+    # Reward weights
+    rewards:
+      forward: 1.0
+      upright: 0.5
+      energy: -0.01
+      alive: 0.1
+
+    # Environment
+    env:
+      max_episode_steps: 1000
+      terminate_on_fall: true
+      fall_threshold: 0.5  # radians from upright
+
+  # OpenVLA Fine-tuning (defer — can GPU cloud, GTX1060 khong du VRAM)
+  openvla:
+    dataset: "robot_data"
+    epochs: 10
+    batch_size: 4
+    learning_rate: 2e-5
+    max_length: 256
+
+# =============================================================================
+# Simulation Settings
+# =============================================================================
+
+simulation:
+  # MuJoCo
+  model_path: "models/otto_humanoid_17dof.xml"
+  render: true
+  width: 1280
+  height: 720
+
+  # Physics
+  timestep: 0.002  # 500 Hz
+  gravity: [0, 0, -9.81]
+
+# =============================================================================
+# Logging
+# =============================================================================
+
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+  save_dir: "logs"
+  save_interval: 100  # steps
+  video_dir: "logs/videos"
+  video_fps: 30

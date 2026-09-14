@@ -151,3 +151,22 @@ data/
 # Rollout videos and wandb logs
 rollouts/
 wandb/
+
+# Local databases
+*.db
+*.sqlite3-journal
+
+# Generated videos / images
+*.mp4
+*.gif
+
+# Tai lieu rieng tu (khong commit)
+docs/conversation_history.md
+
+# Model checkpoints & logs (sinh tu training, khong commit)
+models/checkpoints/
+models/checkpoints_v2/
+models/checkpoints_mc/
+models/logs/
+models/logs_v2/
+models/logs_mc/
