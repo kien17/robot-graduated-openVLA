@@ -1,0 +1,178 @@
+{
+  "dof": 17,
+  "pwm_frequency": 60,
+  "pulse_min": 125,
+  "pulse_max": 625,
+  "joints": [
+    {
+      "name": "left_ankle_pitch",
+      "board": 1,
+      "channel": 0,
+      "min": -0.5,
+      "max": 0.5,
+      "home": 0.0,
+      "direction": 1,
+      "offset": 0.0
+    },
+    {
+      "name": "right_ankle_pitch",
+      "board": 1,
+      "channel": 1,
+      "min": -0.5,
+      "max": 0.5,
+      "home": 0.0,
+      "direction": 1,
+      "offset": 0.0
+    },
+    {
+      "name": "left_knee_pitch",
+      "board": 1,
+      "channel": 2,
+      "min": -2.5,
+      "max": 0.0,
+      "home": 0.0,
+      "direction": 1,
+      "offset": 0.0
+    },
+    {
+      "name": "right_knee_pitch",
+      "board": 1,
+      "channel": 3,
+      "min": -2.5,
+      "max": 0.0,
+      "home": 0.0,
+      "direction": 1,
+      "offset": 0.0
+    },
+    {
+      "name": "left_hip_pitch",
+      "board": 1,
+      "channel": 4,
+      "min": -1.5,
+      "max": 0.5,
+      "home": 0.0,
+      "direction": 1,
+      "offset": 0.0
+    },
+    {
+      "name": "right_hip_pitch",
+      "board": 1,
+      "channel": 5,
+      "min": -1.5,
+      "max": 0.5,
+      "home": 0.0,
+      "direction": 1,
+      "offset": 0.0
+    },
+    {
+      "name": "left_hip_roll",
+      "board": 1,
+      "channel": 6,
+      "min": -0.5,
+      "max": 0.5,
+      "home": 0.0,
+      "direction": 1,
+      "offset": 0.0
+    },
+    {
+      "name": "right_hip_roll",
+      "board": 1,
+      "channel": 7,
+      "min": -0.5,
+      "max": 0.5,
+      "home": 0.0,
+      "direction": 1,
+      "offset": 0.0
+    },
+    {
+      "name": "left_shoulder_pitch",
+      "board": 1,
+      "channel": 8,
+      "min": -1.5,
+      "max": 1.5,
+      "home": 0.0,
+      "direction": 1,
+      "offset": 0.0
+    },
+    {
+      "name": "right_shoulder_pitch",
+      "board": 1,
+      "channel": 9,
+      "min": -1.5,
+      "max": 1.5,
+      "home": 0.0,
+      "direction": 1,
+      "offset": 0.0
+    },
+    {
+      "name": "left_elbow_pitch",
+      "board": 1,
+      "channel": 10,
+      "min": 0.0,
+      "max": 2.5,
+      "home": 0.0,
+      "direction": 1,
+      "offset": 0.0
+    },
+    {
+      "name": "right_elbow_pitch",
+      "board": 1,
+      "channel": 11,
+      "min": 0.0,
+      "max": 2.5,
+      "home": 0.0,
+      "direction": 1,
+      "offset": 0.0
+    },
+    {
+      "name": "left_wrist_pitch",
+      "board": 1,
+      "channel": 12,
+      "min": -0.8,
+      "max": 0.8,
+      "home": 0.0,
+      "direction": 1,
+      "offset": 0.0
+    },
+    {
+      "name": "right_wrist_pitch",
+      "board": 1,
+      "channel": 13,
+      "min": -0.8,
+      "max": 0.8,
+      "home": 0.0,
+      "direction": 1,
+      "offset": 0.0
+    },
+    {
+      "name": "left_hip_yaw",
+      "board": 1,
+      "channel": 14,
+      "min": -0.5,
+      "max": 0.5,
+      "home": 0.0,
+      "direction": 1,
+      "offset": 0.0
+    },
+    {
+      "name": "right_hip_yaw",
+      "board": 1,
+      "channel": 15,
+      "min": -0.5,
+      "max": 0.5,
+      "home": 0.0,
+      "direction": 1,
+      "offset": 0.0
+    },
+    {
+      "name": "neck_yaw",
+      "board": 2,
+      "channel": 0,
+      "min": -0.5,
+      "max": 0.5,
+      "home": 0.0,
+      "direction": 1,
+      "offset": 0.0
+    }
+  ]
+}
