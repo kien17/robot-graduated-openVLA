@@ -8,7 +8,7 @@
 ```
 [Web browser] ─WS─► [Hub (PC, features/server/hub.py)] ─WS─► [ESP32-S3 bridge-only]
                       ▲                                │
-                    tap tat ca                         2x PCA9685 + 17 MG90S
+                    tap tat ca                         2x PCA9685 + 17 MG995
                     (deviceMap)                        + MPU6050 + battery
 ```
 

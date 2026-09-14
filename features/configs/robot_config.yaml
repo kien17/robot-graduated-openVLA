@@ -35,7 +35,7 @@ ai:
     retention_days: 30
 
 # =============================================================================
-# Hardware Settings (ESP32-S3 bridge-only + 2x PCA9685 + 17x MG90S)
+# Hardware Settings (ESP32-S3 bridge-only + 2x PCA9685 + 17x MG995)
 # =============================================================================
 
 hardware:
@@ -51,7 +51,7 @@ hardware:
 
   # Servo Controller (PCA9685)
   servos:
-    pwm_frequency: 60         # Hz (MG90S tieu chuan 50-60Hz)
+    pwm_frequency: 60         # Hz (MG995 tieu chuan 50-60Hz)
     pulse_min: 125            # pulse cho 0 do (tu PWMServo.cpp: SERVOMIN)
     pulse_max: 625            # pulse cho 180 do (tu PWMServo.cpp: SERVOMAX)
     max_speed: 2.0            # rad/s (gioi han toc do noi suy)
@@ -87,7 +87,7 @@ hardware:
     gyro_range: 500   # deg/s
     accel_range: 4    # g
 
-  # Encoders (khong co trong v1 — MG90S khong feedback; de trong cho future)
+  # Encoders (khong co trong v1 — MG995 khong feedback; de trong cho future)
   encoders:
     count: 0
     sample_rate: 100

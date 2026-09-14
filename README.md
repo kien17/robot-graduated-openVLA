@@ -6,7 +6,7 @@
 
 ## Đặc tính nổi bật
 
-- 🤖 **17DOF humanoid** — chân, tay, đầu đầy đủ; 2x PCA9685 driver, 17 servo MG90S/MG996R
+- 🤖 **17DOF humanoid** — chân, tay, đầu đầy đủ; 2x PCA9685 driver, 17 servo MG995
 - 🧠 **AI-powered** — OpenVLA (VLA) + Qwen2.5 (LLM), điều khiển bằng lệnh ngôn ngữ tự nhiên
 - 🔌 **Firmware ESP32-S3 bridge-only** — WebSocket client nhẹ, kết nối hub trung tâm
 - 🧭 **MuJoCo simulation** — môi trường ảo để train locomotion (PPO) trước khi chạy thật
@@ -19,7 +19,7 @@
 ```
 [Web browser] ─WS─► [Hub (PC, features/server/hub.py)] ─WS─► [ESP32-S3 bridge-only]
                        ▲                                        │
-               (deviceMap, relay)                        2x PCA9685 + 17 MG90S
+               (deviceMap, relay)                        2x PCA9685 + 17 MG995
                                                            + MPU6050 + battery
                        │
                   [AI Server]  ──►  OpenVLA (VLA), Qwen2.5 (LLM),
@@ -74,7 +74,7 @@ Chạy mọi lệnh từ **thư mục gốc** repo.
 ## Phần cứng yêu cầu
 
 - ESP32-S3 DevKit (có camera)
-- 17x Servo (MG90S / MG996R) + 2x PCA9685 driver board
+- 17x Servo MG995 + 2x PCA9685 driver board
 - MPU6050 IMU (I2C 0x68)
 - Pin 2S LiPo (giám sát qua GPIO ADC)
 - PC / Raspberry Pi chạy hub + AI server
