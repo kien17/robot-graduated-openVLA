@@ -88,7 +88,7 @@ class AIServer:
 
         # 1. Safety Monitor (always needed first)
         try:
-            from ai.safety import SafetyMonitor, BatteryManager
+            from features.ai.safety import SafetyMonitor, BatteryManager
             self.safety = SafetyMonitor()
             self.battery = BatteryManager()
             print("  [OK] Safety Monitor")
@@ -97,7 +97,7 @@ class AIServer:
 
         # 2. Event Bus + Task Queue
         try:
-            from ai.event_bus import EventBus, TaskQueue
+            from features.ai.event_bus import EventBus, TaskQueue
             self.event_bus = EventBus()
             self.task_queue = TaskQueue()
             print("  [OK] Event Bus + Task Queue")
@@ -106,7 +106,7 @@ class AIServer:
 
         # 3. OpenVLA
         try:
-            from ai.models.openvla_wrapper import OpenVLAWrapper
+            from features.ai.models.openvla_wrapper import OpenVLAWrapper
             self.vla = OpenVLAWrapper()
             self.vla.load_model()
             print("  [OK] OpenVLA")
@@ -115,7 +115,7 @@ class AIServer:
 
         # 4. Language Pipeline
         try:
-            from ai.language.pipeline import LanguagePipeline
+            from features.ai.language.pipeline import LanguagePipeline
             self.language = LanguagePipeline()
             self.language.initialize()
             print("  [OK] Language Pipeline")
@@ -124,10 +124,10 @@ class AIServer:
 
         # 5. Memory System
         try:
-            from ai.memory.episodic import EpisodicMemory
-            from ai.memory.semantic import SemanticMemory
-            from ai.memory.working import WorkingMemory
-            from ai.memory.procedural import ProceduralMemory
+            from features.ai.memory.episodic import EpisodicMemory
+            from features.ai.memory.semantic import SemanticMemory
+            from features.ai.memory.working import WorkingMemory
+            from features.ai.memory.procedural import ProceduralMemory
             self.episodic_memory = EpisodicMemory()
             self.semantic_memory = SemanticMemory()
             self.working_memory = WorkingMemory()
@@ -138,7 +138,7 @@ class AIServer:
 
         # 6. Sleep Manager + Experience Buffer
         try:
-            from ai.sleep.sleep_manager import SleepManager, ExperienceBuffer
+            from features.ai.sleep.sleep_manager import SleepManager, ExperienceBuffer
             self.sleep_manager = SleepManager()
             self.experience_buffer = ExperienceBuffer()
             print("  [OK] Sleep Manager")
@@ -214,7 +214,7 @@ class AIServer:
         command = ActionCommand(
             timestamp=current_time,
             joint_positions=action.tolist() if isinstance(action, np.ndarray) else action,
-            joint_velocities=[0.0] * 15,
+            joint_velocities=[0.0] * 17,
             speech_text=speech,
         )
 
@@ -222,7 +222,7 @@ class AIServer:
 
     def _process_vision(self, state: RobotState) -> np.ndarray:
         if self.vla is None or state.camera_frame is None:
-            return np.zeros(15)
+            return np.zeros(17)
 
         try:
             if HAS_OPENCV:
@@ -246,7 +246,7 @@ class AIServer:
 
         except Exception as e:
             print(f"Vision error: {e}")
-            return np.zeros(15)
+            return np.zeros(17)
 
     def _process_audio(self, state: RobotState) -> str:
         if self.language is None or state.audio_frame is None:
@@ -319,15 +319,15 @@ class AIServer:
     def _idle_command(self, timestamp: float) -> ActionCommand:
         return ActionCommand(
             timestamp=timestamp,
-            joint_positions=[0.0] * 15,
-            joint_velocities=[0.0] * 15,
+            joint_positions=[0.0] * 17,
+            joint_velocities=[0.0] * 17,
         )
 
     def _emergency_command(self, timestamp: float) -> ActionCommand:
         return ActionCommand(
             timestamp=timestamp,
-            joint_positions=[0.0] * 15,
-            joint_velocities=[0.0] * 15,
+            joint_positions=[0.0] * 17,
+            joint_velocities=[0.0] * 17,
             speech_text="Emergency stop!",
         )
 
@@ -434,8 +434,8 @@ if __name__ == "__main__":
 
     state = RobotState(
         timestamp=time.time(),
-        joint_positions=[0.0] * 15,
-        joint_velocities=[0.0] * 15,
+        joint_positions=[0.0] * 17,
+        joint_velocities=[0.0] * 17,
         imu_orientation=[1, 0, 0, 0],
         imu_angular_vel=[0, 0, 0],
         battery_voltage=7.4,

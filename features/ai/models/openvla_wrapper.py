@@ -79,7 +79,7 @@ class OpenVLAWrapper:
             return self._mock_predict()
 
     def _mock_predict(self) -> np.ndarray:
-        return np.random.uniform(-0.5, 0.5, size=15).astype(np.float32)
+        return np.random.uniform(-0.5, 0.5, size=17).astype(np.float32)
 
     def predict_action_chunk(
         self,
@@ -91,7 +91,7 @@ class OpenVLAWrapper:
         """Predict N future actions (action chunking)."""
         if self.model == "mock":
             base = self._mock_predict()
-            noise = np.random.uniform(-0.05, 0.05, size=(horizon, 15)).astype(np.float32)
+            noise = np.random.uniform(-0.05, 0.05, size=(horizon, 17)).astype(np.float32)
             return np.tile(base, (horizon, 1)) + noise
 
         try:
@@ -119,7 +119,7 @@ class OpenVLAWrapper:
             "device": self.device,
             "loaded": self.model is not None,
             "mock_mode": self.model == "mock",
-            "action_dim": 15,
+            "action_dim": 17,
         }
 
 
