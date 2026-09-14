@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Otto Humanoid 17DOF — Control</title>
+<style>
+  :root {
+    --bg: #0f1420; --panel: #171e2e; --panel2: #1f2940; --border: #2a3550;
+    --text: #d7e0f4; --dim: #7c89a8; --accent: #38bdf8; --ok: #34d399; --bad: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 14px; padding: 12px 18px;
+           border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  header h1 { font-size: 17px; font-weight: 600; }
+  #conn { padding: 3px 10px; border-radius: 999px; font-size: 12px; background: #333; }
+  #conn.on { background: var(--ok); color: #06281b; }
+  #conn.off { background: var(--bad); color: #fff; }
+  .status-tile { font-size: 13px; color: var(--dim); margin-left: auto; display: flex; gap: 18px; flex-wrap: wrap; }
+  .status-tile b { color: var(--text); font-weight: 600; }
+
+  main { display: grid; grid-template-columns: 1fr 360px; gap: 14px; padding: 14px 18px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+  .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim);
+              margin-bottom: 10px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+
+  .group-title { font-size: 13px; color: var(--accent); margin: 14px 0 6px; font-weight: 600; }
+  .jrow { display: grid; grid-template-columns: 130px 1fr 64px; align-items: center; gap: 10px; padding: 3px 0; }
+  .jrow label { font-size: 12.5px; color: var(--text); }
+  .jrow label small { color: var(--dim); }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .jval { font-size: 12px; text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; }
+
+  .ctrl-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  button { background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+           border-radius: 8px; padding: 8px 14px; font-size: 13px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.home { background: #1e3a5f; border-color: #2e6aa0; }
+  button.stop { background: #5f1e1e; border-color: #a02e2e; }
+  button.motion { background: #1d3a2e; border-color: #2e8a56; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+
+  .motion-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .speed-line { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--dim); margin-top: 12px; }
+
+  #telemetry { font-size: 12.5px; line-height: 1.8; }
+  #telemetry .kv { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--border); padding: 3px 0; }
+  #telemetry .kv span:first-child { color: var(--dim); }
+  #telemetry .kv span:last-child { font-variant-numeric: tabular-nums; }
+
+  #log { height: 300px; overflow-y: auto; background: #0b101a; border: 1px solid var(--border);
+         border-radius: 8px; padding: 8px; font-family: Consolas, monospace; font-size: 11.5px;
+         color: var(--dim); margin-top: 10px; line-height: 1.5; }
+  #log .err { color: var(--bad); }
+  #log .ok { color: var(--ok); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Otto Humanoid 17DOF</h1>
+  <span id="conn" class="off">OFFLINE</span>
+  <div class="status-tile">
+    <span>Trạng thái: <b id="st-state">—</b></span>
+    <span>Pin: <b id="st-battery">—</b></span>
+    <span>WiFi: <b id="st-rssi">—</b></span>
+    <span>Uptime: <b id="st-uptime">—</b></span>
+  </div>
+</header>
+
+<main>
+  <div>
+    <div class="panel">
+      <h2>Điều khiển khớp</h2>
+      <div id="jgroups"></div>
+      <div class="speed-line">
+        <label for="speed">Tốc độ</label>
+        <input type="range" id="speed" min="0.05" max="1" step="0.05" value="0.5">
+        <span id="speed-val">50%</span>
+      </div>
+      <div class="ctrl-row">
+        <button id="btn-home" class="home">Home</button>
+        <button id="btn-stop" class="stop">Stop</button>
+        <button id="btn-reset-local" title="Đưa slider về vị trí home trên web">Slider→Home</button>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:14px">
+      <h2>Motion preset (chạy trên ESP32)</h2>
+      <div class="motion-grid" id="motions"></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="panel">
+      <h2>Telemetry</h2>
+      <div id="telemetry"></div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <h2>Log</h2>
+      <div id="log"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+const JOINTS = __JOINTS_JSON__;   // inject tu hub.py (features/configs/robot17_joints.json)
+const JOINT_LIST = JOINTS.joints;
+const DEFAULT_ANGLES = JOINT_LIST.map(() => 0);
+
+let angles = DEFAULT_ANGLES.slice();
+let speed = parseFloat(document.getElementById('speed').value);
+let logBuf = [];
+let sendDirty = false;
+let ws = null;
+let pendingAngleSend = null;
+
+// ---------- khởi tạo slider theo nhóm ----------
+function groupOf(name) {
+  if (name.includes('knee') || name.includes('hip') || name.includes('ankle')) return 'Chân';
+  if (name.includes('shoulder') || name.includes('elbow') || name.includes('wrist')) return 'Tay';
+  if (name.includes('neck')) return 'Đầu';
+  return 'Khác';
+}
+function sideOf(name) {
+  if (name.includes('left')) return 'trái'; if (name.includes('right')) return 'phải';
+  return '';
+}
+
+function buildGroups() {
+  const groups = {};
+  JOINT_LIST.forEach((j, i) => {
+    const g = groupOf(j.name);
+    (groups[g] = groups[g] || []).push([j, i]);
+  });
+  const el = document.getElementById('jgroups');
+  for (const [g, list] of Object.entries(groups)) {
+    const title = document.createElement('div');
+    title.className = 'group-title';
+    title.textContent = g;
+    el.appendChild(title);
+    list.forEach(([j, i]) => {
+      const row = document.createElement('div');
+      row.className = 'jrow';
+      const rmin = j.min, rmax = j.max, rhome = j.home;
+      const label = document.createElement('label');
+      label.innerHTML = `${j.name} <small>${sideOf(j.name) || ''}</small>`;
+      const input = document.createElement('input');
+      input.type = 'range'; input.min = rmin; input.max = rmax; input.step = 0.01;
+      input.value = rhome; input.dataset.idx = i;
+      const val = document.createElement('span');
+      val.className = 'jval';
+      function render() {
+        const v = parseFloat(input.value);
+        val.textContent = `${(v * 180 / Math.PI).toFixed(0)}° (${v.toFixed(2)})`;
+      }
+      input.addEventListener('input', () => {
+        angles[parseInt(input.dataset.idx)] = parseFloat(input.value);
+        sendDirty = true; render();
+      });
+      render();
+      row.appendChild(label); row.appendChild(input); row.appendChild(val);
+      el.appendChild(row);
+    });
+  }
+}
+
+function buildMotions() {
+  const names = ['stand', 'sit', 'bow', 'wave', 'raise_right', 'raise_left', 'head_left', 'head_right'];
+  const el = document.getElementById('motions');
+  names.forEach(n => {
+    const b = document.createElement('button');
+    b.className = 'motion'; b.textContent = n.replace('_', ' ');
+    b.onclick = () => send({ type: 'motion', name: n });
+    el.appendChild(b);
+  });
+}
+
+// ---------- gửi lệnh ----------
+function send(obj) {
+  if (!ws || ws.readyState !== WebSocket.OPEN) { log('Chưa kết nối hub', 'err'); return; }
+  ws.send(JSON.stringify(obj));
+}
+function flushAngles() {
+  if (!sendDirty) return;
+  sendDirty = false;
+  send({ type: 'set_joints', angles: angles.slice(), speed });
+}
+
+// ---------- WebSocket ----------
+function connect() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws/web`);
+  const conn = document.getElementById('conn');
+  ws.onopen = () => { conn.textContent = 'ONLINE'; conn.className = 'on'; log('Kết nối hub OK', 'ok'); };
+  ws.onclose = () => { conn.textContent = 'OFFLINE'; conn.className = 'off'; log('Mất kết nối, thử lại...', 'err'); setTimeout(connect, 2000); };
+  ws.onerror = () => { conn.textContent = 'OFFLINE'; conn.className = 'off'; };
+  ws.onmessage = (ev) => {
+    let m; try { m = JSON.parse(ev.data); } catch { return; }
+    handleMessage(m);
+  };
+}
+
+function handleMessage(m) {
+  switch (m.type) {
+    case 'status':
+      setKV('st-state', m.state ?? '—');
+      if (m.wifi_rssi !== undefined) setKV('st-rssi', `${m.wifi_rssi} dBm`);
+      if (m.uptime !== undefined) setKV('st-uptime', `${m.uptime}s`);
+      if (m.state === 'offline') setKV('st-state', 'offline');
+      break;
+    case 'sensor':
+      if (m.battery_voltage !== undefined) setKV('st-battery', `${m.battery_voltage.toFixed(2)} V`);
+      const q = m.imu_orientation || [1,0,0,0];
+      const roll = Math.atan2(2*(q[0]*q[1]+q[2]*q[3]), 1-2*(q[1]*q[1]+q[2]*q[2])) * 180/Math.PI;
+      const pitch = Math.asin(Math.max(-1, Math.min(1, 2*(q[0]*q[2]-q[3]*q[1])))) * 180/Math.PI;
+      telemetryIMU(roll, pitch, m.joint_positions || []);
+      break;
+    case 'config_resp':
+      log(`Nhận config: ${m.dof} DOF, ${m.pwm_frequency}Hz`, 'ok');
+      break;
+    case 'error':
+      log(`[ESP32] ${m.code}: ${m.message}`, 'err');
+      break;
+  }
+}
+
+function telemetryIMU(roll, pitch, aref) {
+  const t = document.getElementById('telemetry');
+  t.innerHTML = '';
+  kv(t, 'Roll', `${roll.toFixed(1)}°`);
+  kv(t, 'Pitch', `${pitch.toFixed(1)}°`);
+  kv(t, 'Joint positions (17)', aref.map(v => v.toFixed(2)).join(', '));
+}
+function kv(el, k, v) {
+  const d = document.createElement('div'); d.className = 'kv';
+  d.innerHTML = `<span>${k}</span><span>${v}</span>`;
+  el.appendChild(d);
+}
+
+// ---------- misc ----------
+function setKV(id, v) { const el = document.getElementById(id); if (el) el.textContent = v; }
+function log(msg, cls = '') {
+  const div = document.getElementById('log');
+  const line = document.createElement('div');
+  const t = new Date().toLocaleTimeString();
+  line.innerHTML = `<span class="${cls}">[${t}] ${msg}</span>`;
+  div.appendChild(line);
+  while (div.childNodes.length > 80) div.removeChild(div.firstChild);
+  div.scrollTop = div.scrollHeight;
+}
+
+// ---------- init ----------
+buildGroups();
+buildMotions();
+
+document.getElementById('speed').addEventListener('input', (e) => {
+  speed = parseFloat(e.target.value);
+  document.getElementById('speed-val').textContent = `${Math.round(speed * 100)}%`;
+  sendDirty = true;
+});
+document.getElementById('btn-home').onclick = () => send({ type: 'home' });
+document.getElementById('btn-stop').onclick = () => send({ type: 'stop' });
+document.getElementById('btn-reset-local').onclick = () => {
+  JOINT_LIST.forEach((j, i) => { angles[i] = j.home; });
+  document.querySelectorAll('#jgroups input[type=range]').forEach((inp) => {
+    inp.value = JOINT_LIST[parseInt(inp.dataset.idx)].home;
+    inp.dispatchEvent(new Event('input'));
+  });
+  sendDirty = true;
+};
+
+setInterval(flushAngles, 60);         // throttle slider -> send
+setInterval(() => { if (ws && ws.readyState === WebSocket.OPEN) send({ type: 'config' }); }, 15000); // khoi phuc metadata neu mat
+connect();
+log('Web panel sẵn sàng');
+</script>
+</body>
+</html>

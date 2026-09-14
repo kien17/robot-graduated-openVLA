@@ -33,7 +33,7 @@ Hoàn thiện toàn bộ các module còn thiếu trong `ideas.md`, fix bugs, te
 - **Config**: lr=1e-4, gamma=0.998, batch=512, n_steps=4096, 4 envs
 - **Reward v4**: velocity x8, distance x4, light penalties (height, balance, energy)
 - **Checkpoint**: `models/checkpoints_v2/best_model.zip` (4.3MB)
-- **Script**: `simulation/train_walking.py` (train + eval modes)
+- **Script**: `features/simulation/train_walking.py` (train + eval modes)
 
 ### 1.4 Walking Analysis
 - Robot đứng thẳng ~0.33m, bước ~464 steps (~0.9s simulation)
@@ -44,11 +44,11 @@ Hoàn thiện toàn bộ các module còn thiếu trong `ideas.md`, fix bugs, te
 
 ## 2. Bugs Đã Fix
 
-### 2.1 ESP32 Bridge - `hardware/esp32/bridge.py`
+### 2.1 ESP32 Bridge - `features/hardware/esp32/bridge.py`
 - **Bug**: `np.sin(scalar).tolist() * 15` = float không phải list
 - **Fix**: `[float(np.sin(...))] * 15`
 
-### 2.2 OpenVLA Wrapper - `ai/models/openvla_wrapper.py`
+### 2.2 OpenVLA Wrapper - `features/ai/models/openvla_wrapper.py`
 - **Bug**: `torchvision::nms` operator thiếu
 - **Fix**: Tách import, catch ImportError, action chunking mock
 
@@ -58,12 +58,12 @@ Hoàn thiện toàn bộ các module còn thiếu trong `ideas.md`, fix bugs, te
 
 | Module | File | Mô tả |
 |---|---|---|
-| Working Memory | `ai/memory/working.py` | Short-term context, TTL, dialogue history |
-| Procedural Memory | `ai/memory/procedural.py` | SQLite skills, success rate |
-| Safety Monitor | `ai/safety.py` | Kill switch, emergency stop, battery SOC |
-| Language Pipeline | `ai/language/pipeline.py` | ASR + LLM (Qwen2.5-1.5B) + TTS |
-| Event Bus | `ai/event_bus.py` | Pub/sub + priority task queue |
-| Sleep Manager | `ai/sleep/sleep_manager.py` | 4-phase sleep cycle |
+| Working Memory | `features/ai/memory/working.py` | Short-term context, TTL, dialogue history |
+| Procedural Memory | `features/ai/memory/procedural.py` | SQLite skills, success rate |
+| Safety Monitor | `features/ai/safety.py` | Kill switch, emergency stop, battery SOC |
+| Language Pipeline | `features/ai/language/pipeline.py` | ASR + LLM (Qwen2.5-1.5B) + TTS |
+| Event Bus | `features/ai/event_bus.py` | Pub/sub + priority task queue |
+| Sleep Manager | `features/ai/sleep/sleep_manager.py` | 4-phase sleep cycle |
 
 ---
 
@@ -124,52 +124,66 @@ A: I have detected an emergency and will immediately halt operations.
 
 | Component | File | Status |
 |---|---|---|
-| MuJoCo Env | `simulation/environments/otto_env.py` | PASS |
-| PPO Training | `simulation/train_walking.py` | PASS |
-| Servo | `hardware/esp32/servo_ctrl.py` | PASS |
-| IMU | `hardware/esp32/sensors.py` | PASS |
-| Encoders | `hardware/esp32/sensors.py` | PASS |
-| Battery | `hardware/esp32/sensors.py` | PASS |
-| ESP32 Bridge | `hardware/esp32/bridge.py` | PASS |
-| OpenVLA | `ai/models/openvla_wrapper.py` | PASS |
-| Episodic Mem | `ai/memory/episodic.py` | PASS |
-| Semantic Mem | `ai/memory/semantic.py` | PASS |
-| Working Mem | `ai/memory/working.py` | PASS |
-| Procedural Mem | `ai/memory/procedural.py` | PASS |
-| Safety | `ai/safety.py` | PASS |
-| Language | `ai/language/pipeline.py` | PASS (REAL GPU) |
-| Event Bus | `ai/event_bus.py` | PASS |
-| Sleep | `ai/sleep/sleep_manager.py` | PASS |
-| AI Server | `ai/inference/server.py` | PASS |
-| Robot Runner | `scripts/run_robot.py` | PASS |
+| MuJoCo Env | `features/simulation/environments/otto_env.py` | PASS |
+| PPO Training | `features/simulation/train_walking.py` | PASS |
+| Servo | `features/hardware/esp32/servo_ctrl.py` | PASS |
+| IMU | `features/hardware/esp32/sensors.py` | PASS |
+| Encoders | `features/hardware/esp32/sensors.py` | PASS |
+| Battery | `features/hardware/esp32/sensors.py` | PASS |
+| ESP32 Bridge | `features/hardware/esp32/bridge.py` | PASS |
+| OpenVLA | `features/ai/models/openvla_wrapper.py` | PASS |
+| Episodic Mem | `features/ai/memory/episodic.py` | PASS |
+| Semantic Mem | `features/ai/memory/semantic.py` | PASS |
+| Working Mem | `features/ai/memory/working.py` | PASS |
+| Procedural Mem | `features/ai/memory/procedural.py` | PASS |
+| Safety | `features/ai/safety.py` | PASS |
+| Language | `features/ai/language/pipeline.py` | PASS (REAL GPU) |
+| Event Bus | `features/ai/event_bus.py` | PASS |
+| Sleep | `features/ai/sleep/sleep_manager.py` | PASS |
+| AI Server | `features/ai/inference/server.py` | PASS |
+| Robot Runner | `features/runner/run_robot.py` | PASS |
 
 ---
 
 ## 7. File Structure
 
 ```
-ai/
-  inference/server.py           (updated)
-  memory/
-    episodic.py, semantic.py    (existing)
-    working.py, procedural.py   (NEW)
-  models/openvla_wrapper.py     (fixed)
-  language/pipeline.py          (NEW - Qwen2.5-1.5B)
-  safety.py                     (NEW)
-  event_bus.py                  (NEW)
-  sleep/sleep_manager.py        (NEW)
-hardware/esp32/
-  bridge.py (fixed), servo_ctrl.py, sensors.py
-scripts/
-  run_robot.py (updated), render_video.py
-simulation/
-  environments/otto_env.py     (reward v4)
-  train.py                     (existing)
-  train_walking.py             (NEW - improved PPO)
+features/
+  ai/
+    inference/server.py           (updated)
+    memory/
+      episodic.py, semantic.py    (existing)
+      working.py, procedural.py   (NEW)
+    models/openvla_wrapper.py     (fixed)
+    language/pipeline.py          (NEW - Qwen2.5-1.5B)
+    safety.py                     (NEW)
+    event_bus.py                  (NEW)
+    sleep/sleep_manager.py        (NEW)
+  hardware/esp32/
+    bridge.py (fixed), servo_ctrl.py, sensors.py
+  hardware/scripts/test_hw.py
+  runner/
+    run_robot.py (updated), render_video.py
+  simulation/
+    environments/otto_env.py      (reward v4)
+    train.py                      (existing)
+    train_walking.py              (NEW - improved PPO)
+  firmware/
+    Humanoid17/                   (ESP32-S3 firmware 17DOF)
+    tools/gen_config.py
+  configs/
+    robot_config.yaml             (nguồn duy nhất 17DOF)
+    robot17_joints.json           (sinh bởi gen_config.py)
+  server/
+    hub.py (NEW - WebSocket hub), web/index.html
+  tests/
+    test_full_cuda.py             (14 tests)
+    test_full_integration.py
+    test_env.py
 models/
-  checkpoints/best_model.zip   (model v1)
-  checkpoints_v2/best_model.zip (model v4 - 0.304m)
-tests/test_full_cuda.py        (14 tests)
+  checkpoints/best_model.zip      (model v1)
+  checkpoints_v2/best_model.zip   (model v4 - 0.304m)
+docs/protocol.md                  (giao thức firmware <-> hub <-> web)
 ```
 
 ---
