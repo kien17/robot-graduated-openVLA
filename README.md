@@ -6,13 +6,14 @@
 
 ## Đặc tính nổi bật
 
-- 🤖 **17DOF humanoid** — chân, tay, đầu đầy đủ; 2x PCA9685 driver, 17 servo MG995
-- 🧠 **AI-powered** — OpenVLA (VLA) + Qwen2.5 (LLM), điều khiển bằng lệnh ngôn ngữ tự nhiên
-- 🔌 **Firmware ESP32-S3 bridge-only** — WebSocket client nhẹ, kết nối hub trung tâm
-- 🧭 **MuJoCo simulation** — môi trường ảo để train locomotion (PPO) trước khi chạy thật
-- 📡 **Web panel** — điều khiển servo, xem telemetry (IMU, pin) từ trình duyệt
-- 🧠 **Memory system** — episodic/semantic/working/procedural + Sleep mode + Safety monitor
-- 🛡️ **An toàn** — kill switch, watchdog tự về home, clamp góc, báo lỗi theo giao thức
+- **17DOF humanoid** — chân, tay, đầu đầy đủ; 2x PCA9685 driver, 17 servo MG995
+- **AI-powered** — OpenVLA (VLA) + Qwen2.5 (LLM), điều khiển bằng lệnh ngôn ngữ tự nhiên
+- **Firmware ESP32-S3 bridge-only** — WebSocket client nhẹ, kết nối hub trung tâm
+- **Cảm biến MPU6050** — IMU 6 trục (orientation/accel/gyro), phục vụ cân bằng + telemetry
+- **MuJoCo simulation** — môi trường ảo để train locomotion (PPO) trước khi chạy thật
+- **Web panel** — điều khiển servo, xem telemetry (IMU, pin) từ trình duyệt
+- **Memory system** — episodic/semantic/working/procedural + Sleep mode + Safety monitor
+- **An toàn** — kill switch, watchdog tự về home, clamp góc, báo lỗi theo giao thức
 
 ## Kiến trúc hệ thống
 
