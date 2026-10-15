@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  RX238 17 DOF - FILE SINH TU DONG. KHONG SUA TAY.
+  Nguon: features/configs/calib_17dof.json + models/rx238_geometry.json
+  Sua geometry roi chay lai: python features/firmware/tools/gen_mjcf.py
+-->
+<mujoco model="rx238_humanoid">
+  <compiler angle="radian" autolimits="true"/>
+
+  <option timestep="0.0020" gravity="0 0 -9.81" integrator="implicitfast"
+          cone="elliptic" impratio="10" iterations="50" ls_iterations="20">
+    <flag multiccd="enable"/>
+  </option>
+
+  <size njmax="600" nconmax="200"/>
+
+  <default>
+    <joint armature="0.01" damping="0.6" frictionloss="0.05"/>
+    <geom condim="3" friction="1 0.005 0.0001" solimp="0.9 0.95 0.001" solref="0.02 1"/>
+    <position ctrllimited="true" forcelimited="true"/>
+  </default>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.35 0.45 0.60" rgb2="0.10 0.10 0.15" width="512" height="512"/>
+    <texture name="texplane" type="2d" builtin="checker" rgb1="0.30 0.32 0.35" rgb2="0.22 0.24 0.27" width="512" height="512"/>
+    <material name="matplane" texture="texplane" texrepeat="8 8" reflectance="0.05"/>
+    <material name="mat_shell" rgba="0.85 0.87 0.90 1"/>
+    <material name="mat_torso" rgba="0.20 0.42 0.80 1"/>
+    <material name="mat_limb" rgba="0.75 0.78 0.84 1"/>
+    <material name="mat_foot" rgba="0.25 0.25 0.28 1"/>
+    <material name="mat_bracket" rgba="0.45 0.48 0.52 1"/>
+  </asset>
+
+  <worldbody>
+    <geom name="floor" type="plane" size="4 4 0.1" material="matplane"/>
+    <light name="key" directional="true" diffuse="0.75 0.75 0.75" specular="0.25 0.25 0.25" pos="0.5 -0.6 1.5" dir="-0.3 0.4 -1"/>
+    <light name="fill" directional="true" diffuse="0.35 0.35 0.35" pos="-0.6 0.5 1.0" dir="0.4 -0.3 -1"/>
+
+    <!-- ===== THAN ===== -->
+    <body name="torso" pos="0 0 0.227">
+      <freejoint name="root"/>
+          <inertial pos="0 0 0.0535" mass="0.65" diaginertia="0.0010589 0.000766621 0.000585217"/>
+          <geom name="torso_geom" type="box" pos="0 0 0.0535" size="0.026 0.045 0.0535" material="mat_torso"/>
+          <site name="imu_site" pos="0 0 0" quat="0 1 0 0" type="sphere" size="0.006" rgba="0 0 1 0.35"/>
+          <body name="head" pos="0 0 0.127">
+        <inertial pos="0 0 0.026" mass="0.08" diaginertia="2.88e-05 2.88e-05 2.88e-05"/>
+        <joint name="neck_yaw" type="hinge" axis="0 0 1" range="-1.0472 1.0472"/>
+              <geom name="head_geom" type="sphere" pos="0 0 0.026" size="0.03" material="mat_shell"/>
+              <camera name="head_cam" pos="0.035 0 0.01" xyaxes="0 -1 0 0 0 1" fovy="65"/>
+          </body>
+      <!-- ===== TAY LEFT ===== -->
+          <body name="shoulder_left" pos="0 0.062 0.107">
+        <inertial pos="0 0 0" mass="0.0245" diaginertia="1.9208e-06 1.9208e-06 1.9208e-06"/>
+              <geom name="shoulder_left_geom" type="sphere" size="0.014" material="mat_bracket"/>
+        <joint name="shoulder_pitch_left" type="hinge" axis="1 0 0" range="-1.5708 1.5708"/>
+              <body name="upper_arm_left" pos="0 0 0">
+          <inertial pos="0 0 -0.031" mass="0.0455" diaginertia="1.82607e-05 1.82607e-05 7.371e-06"/>
+                  <geom name="upper_arm_left_geom" type="capsule" fromto="0 0 0 0 0 -0.062" size="0.018" material="mat_limb"/>
+          <joint name="elbow_yaw_left" type="hinge" axis="0 0 1" range="-1.5708 1.5708"/>
+                  <body name="forearm_left" pos="0 0 -0.062">
+            <inertial pos="0 0 -0.032" mass="0.06" diaginertia="2.3855e-05 2.3855e-05 6.75e-06"/>
+                      <geom name="forearm_left_geom" type="capsule" fromto="0 0 0 0 0 -0.064" size="0.015" material="mat_limb"/>
+            <joint name="forearm_yaw_left" type="hinge" axis="0 1 0" range="0 1.91986"/>
+                      <geom name="hand_left_geom" type="box" pos="0 0 -0.084" size="0.006 0.018 0.02" material="mat_shell"/>
+                  </body>
+              </body>
+          </body>
+      <!-- ===== TAY RIGHT ===== -->
+          <body name="shoulder_right" pos="0 -0.062 0.107">
+        <inertial pos="0 0 0" mass="0.0245" diaginertia="1.9208e-06 1.9208e-06 1.9208e-06"/>
+              <geom name="shoulder_right_geom" type="sphere" size="0.014" material="mat_bracket"/>
+        <joint name="shoulder_pitch_right" type="hinge" axis="1 0 0" range="-1.5708 1.5708"/>
+              <body name="upper_arm_right" pos="0 0 0">
+          <inertial pos="0 0 -0.031" mass="0.0455" diaginertia="1.82607e-05 1.82607e-05 7.371e-06"/>
+                  <geom name="upper_arm_right_geom" type="capsule" fromto="0 0 0 0 0 -0.062" size="0.018" material="mat_limb"/>
+          <joint name="elbow_yaw_right" type="hinge" axis="0 0 1" range="-1.5708 1.5708"/>
+                  <body name="forearm_right" pos="0 0 -0.062">
+            <inertial pos="0 0 -0.032" mass="0.06" diaginertia="2.3855e-05 2.3855e-05 6.75e-06"/>
+                      <geom name="forearm_right_geom" type="capsule" fromto="0 0 0 0 0 -0.064" size="0.015" material="mat_limb"/>
+            <joint name="forearm_yaw_right" type="hinge" axis="0 1 0" range="0 1.91986"/>
+                      <geom name="hand_right_geom" type="box" pos="0 0 -0.084" size="0.006 0.018 0.02" material="mat_shell"/>
+                  </body>
+              </body>
+          </body>
+      <!-- ===== CHAN LEFT ===== -->
+          <body name="hip_left" pos="0 0.043 0">
+              <inertial pos="0 0 -0.02" mass="0.05" diaginertia="9.11667e-06 9.11667e-06 4.9e-06"/>
+        <joint name="hip_yaw_left" type="hinge" axis="0 0 1" range="-0.785398 0.785398"/>
+              <geom name="hip_left_geom" type="capsule" fromto="0 0 0 0 0 -0.04" size="0.014" material="mat_bracket"/>
+              <body name="thigh_left" pos="0 0 -0.04">
+          <inertial pos="0 0 -0.034" mass="0.14" diaginertia="7.08867e-05 7.08867e-05 3.388e-05"/>
+                  <geom name="thigh_left_geom" type="capsule" fromto="0 0 0 0 0 -0.068" size="0.022" material="mat_torso"/>
+          <joint name="hip_pitch_left" type="hinge" axis="0 1 0" range="-0.698132 1.22173"/>
+                  <body name="shank_left" pos="0 0 -0.068">
+            <inertial pos="0 0 -0.03" mass="0.096" diaginertia="3.84e-05 3.84e-05 1.92e-05"/>
+                      <geom name="shank_left_geom" type="capsule" fromto="0 0 0 0 0 -0.06" size="0.02" material="mat_limb"/>
+            <joint name="knee_pitch_left" type="hinge" axis="0 1 0" range="-0.0872665 1.74533"/>
+                      <body name="ankle_left" pos="0 0 -0.06">
+              <inertial pos="0 0 0" mass="0.024" diaginertia="1.8816e-06 1.8816e-06 1.8816e-06"/>
+                          <geom name="ankle_left_geom" type="sphere" size="0.014" material="mat_foot"/>
+              <joint name="ankle_pitch_left" type="hinge" axis="0 1 0" range="-0.523599 0.523599"/>
+                          <body name="sole_left" pos="0 0 -0.044">
+                <inertial pos="0.014 0 -0.0075" mass="0.09" diaginertia="4.05675e-05 0.000124567 0.00016176"/>
+                              <geom name="sole_left_geom" type="box" pos="0.014 0 -0.0075" size="0.064 0.036 0.0075" material="mat_foot" friction="2.2 0.02 0.002"/>
+                <joint name="ankle_roll_left" type="hinge" axis="1 0 0" range="-0.349066 0.349066"/>
+                          </body>
+                      </body>
+                  </body>
+              </body>
+          </body>
+      <!-- ===== CHAN RIGHT ===== -->
+          <body name="hip_right" pos="0 -0.043 0">
+              <inertial pos="0 0 -0.02" mass="0.05" diaginertia="9.11667e-06 9.11667e-06 4.9e-06"/>
+        <joint name="hip_yaw_right" type="hinge" axis="0 0 1" range="-0.785398 0.785398"/>
+              <geom name="hip_right_geom" type="capsule" fromto="0 0 0 0 0 -0.04" size="0.014" material="mat_bracket"/>
+              <body name="thigh_right" pos="0 0 -0.04">
+          <inertial pos="0 0 -0.034" mass="0.14" diaginertia="7.08867e-05 7.08867e-05 3.388e-05"/>
+                  <geom name="thigh_right_geom" type="capsule" fromto="0 0 0 0 0 -0.068" size="0.022" material="mat_torso"/>
+          <joint name="hip_pitch_right" type="hinge" axis="0 1 0" range="-0.698132 1.22173"/>
+                  <body name="shank_right" pos="0 0 -0.068">
+            <inertial pos="0 0 -0.03" mass="0.096" diaginertia="3.84e-05 3.84e-05 1.92e-05"/>
+                      <geom name="shank_right_geom" type="capsule" fromto="0 0 0 0 0 -0.06" size="0.02" material="mat_limb"/>
+            <joint name="knee_pitch_right" type="hinge" axis="0 1 0" range="-0.0872665 1.74533"/>
+                      <body name="ankle_right" pos="0 0 -0.06">
+              <inertial pos="0 0 0" mass="0.024" diaginertia="1.8816e-06 1.8816e-06 1.8816e-06"/>
+                          <geom name="ankle_right_geom" type="sphere" size="0.014" material="mat_foot"/>
+              <joint name="ankle_pitch_right" type="hinge" axis="0 1 0" range="-0.523599 0.523599"/>
+                          <body name="sole_right" pos="0 0 -0.044">
+                <inertial pos="0.014 0 -0.0075" mass="0.09" diaginertia="4.05675e-05 0.000124567 0.00016176"/>
+                              <geom name="sole_right_geom" type="box" pos="0.014 0 -0.0075" size="0.064 0.036 0.0075" material="mat_foot" friction="2.2 0.02 0.002"/>
+                <joint name="ankle_roll_right" type="hinge" axis="1 0 0" range="-0.349066 0.349066"/>
+                          </body>
+                      </body>
+                  </body>
+              </body>
+          </body>
+      </body>
+
+  </worldbody>
+
+  <!-- ===== ACTUATOR: thu tu khop 0..16 theo calib_17dof.json ===== -->
+  <actuator>
+    <position name="ankle_roll_left" joint="ankle_roll_left" kp="12" ctrlrange="-0.349066 0.349066" forcerange="-0.8 0.8"/>
+    <position name="ankle_roll_right" joint="ankle_roll_right" kp="12" ctrlrange="-0.349066 0.349066" forcerange="-0.8 0.8"/>
+    <position name="ankle_pitch_left" joint="ankle_pitch_left" kp="12" ctrlrange="-0.523599 0.523599" forcerange="-0.8 0.8"/>
+    <position name="ankle_pitch_right" joint="ankle_pitch_right" kp="12" ctrlrange="-0.523599 0.523599" forcerange="-0.8 0.8"/>
+    <position name="knee_pitch_left" joint="knee_pitch_left" kp="12" ctrlrange="-0.0872665 1.74533" forcerange="-0.8 0.8"/>
+    <position name="knee_pitch_right" joint="knee_pitch_right" kp="12" ctrlrange="-0.0872665 1.74533" forcerange="-0.8 0.8"/>
+    <position name="hip_pitch_left" joint="hip_pitch_left" kp="12" ctrlrange="-0.698132 1.22173" forcerange="-0.8 0.8"/>
+    <position name="hip_pitch_right" joint="hip_pitch_right" kp="12" ctrlrange="-0.698132 1.22173" forcerange="-0.8 0.8"/>
+    <position name="shoulder_pitch_left" joint="shoulder_pitch_left" kp="4" ctrlrange="-1.5708 1.5708" forcerange="-0.4 0.4"/>
+    <position name="shoulder_pitch_right" joint="shoulder_pitch_right" kp="4" ctrlrange="-1.5708 1.5708" forcerange="-0.4 0.4"/>
+    <position name="elbow_yaw_left" joint="elbow_yaw_left" kp="4" ctrlrange="-1.5708 1.5708" forcerange="-0.4 0.4"/>
+    <position name="elbow_yaw_right" joint="elbow_yaw_right" kp="4" ctrlrange="-1.5708 1.5708" forcerange="-0.4 0.4"/>
+    <position name="forearm_yaw_left" joint="forearm_yaw_left" kp="4" ctrlrange="0 1.91986" forcerange="-0.4 0.4"/>
+    <position name="forearm_yaw_right" joint="forearm_yaw_right" kp="4" ctrlrange="0 1.91986" forcerange="-0.4 0.4"/>
+    <position name="hip_yaw_left" joint="hip_yaw_left" kp="12" ctrlrange="-0.785398 0.785398" forcerange="-0.8 0.8"/>
+    <position name="hip_yaw_right" joint="hip_yaw_right" kp="12" ctrlrange="-0.785398 0.785398" forcerange="-0.8 0.8"/>
+    <position name="neck_yaw" joint="neck_yaw" kp="1.5" ctrlrange="-1.0472 1.0472" forcerange="-0.1 0.1"/>
+  </actuator>
+
+  <sensor>
+    <framequat name="imu_quat" objtype="site" objname="imu_site"/>
+    <gyro name="imu_gyro" site="imu_site"/>
+    <accelerometer name="imu_accel" site="imu_site"/>
+    <framelinvel name="imu_linvel" objtype="site" objname="imu_site"/>
+    <jointpos name="ankle_roll_left_pos" joint="ankle_roll_left"/>
+    <jointvel name="ankle_roll_left_vel" joint="ankle_roll_left"/>
+    <jointpos name="ankle_roll_right_pos" joint="ankle_roll_right"/>
+    <jointvel name="ankle_roll_right_vel" joint="ankle_roll_right"/>
+    <jointpos name="ankle_pitch_left_pos" joint="ankle_pitch_left"/>
+    <jointvel name="ankle_pitch_left_vel" joint="ankle_pitch_left"/>
+    <jointpos name="ankle_pitch_right_pos" joint="ankle_pitch_right"/>
+    <jointvel name="ankle_pitch_right_vel" joint="ankle_pitch_right"/>
+    <jointpos name="knee_pitch_left_pos" joint="knee_pitch_left"/>
+    <jointvel name="knee_pitch_left_vel" joint="knee_pitch_left"/>
+    <jointpos name="knee_pitch_right_pos" joint="knee_pitch_right"/>
+    <jointvel name="knee_pitch_right_vel" joint="knee_pitch_right"/>
+    <jointpos name="hip_pitch_left_pos" joint="hip_pitch_left"/>
+    <jointvel name="hip_pitch_left_vel" joint="hip_pitch_left"/>
+    <jointpos name="hip_pitch_right_pos" joint="hip_pitch_right"/>
+    <jointvel name="hip_pitch_right_vel" joint="hip_pitch_right"/>
+    <jointpos name="shoulder_pitch_left_pos" joint="shoulder_pitch_left"/>
+    <jointvel name="shoulder_pitch_left_vel" joint="shoulder_pitch_left"/>
+    <jointpos name="shoulder_pitch_right_pos" joint="shoulder_pitch_right"/>
+    <jointvel name="shoulder_pitch_right_vel" joint="shoulder_pitch_right"/>
+    <jointpos name="elbow_yaw_left_pos" joint="elbow_yaw_left"/>
+    <jointvel name="elbow_yaw_left_vel" joint="elbow_yaw_left"/>
+    <jointpos name="elbow_yaw_right_pos" joint="elbow_yaw_right"/>
+    <jointvel name="elbow_yaw_right_vel" joint="elbow_yaw_right"/>
+    <jointpos name="forearm_yaw_left_pos" joint="forearm_yaw_left"/>
+    <jointvel name="forearm_yaw_left_vel" joint="forearm_yaw_left"/>
+    <jointpos name="forearm_yaw_right_pos" joint="forearm_yaw_right"/>
+    <jointvel name="forearm_yaw_right_vel" joint="forearm_yaw_right"/>
+    <jointpos name="hip_yaw_left_pos" joint="hip_yaw_left"/>
+    <jointvel name="hip_yaw_left_vel" joint="hip_yaw_left"/>
+    <jointpos name="hip_yaw_right_pos" joint="hip_yaw_right"/>
+    <jointvel name="hip_yaw_right_vel" joint="hip_yaw_right"/>
+    <jointpos name="neck_yaw_pos" joint="neck_yaw"/>
+    <jointvel name="neck_yaw_vel" joint="neck_yaw"/>
+  </sensor>
+
+</mujoco>
