@@ -24,6 +24,7 @@ uv pip install --python "$PY" \
 
 uv pip install --python "$PY" -e .
 DS_BUILD_OPS=0 DS_BUILD_AIO=0 uv pip install --python "$PY" --no-build-isolation "deepspeed==0.14.5"
+uv pip install --python "" "https://github.com/Dao-AILab/flash-attention/releases/download/v2.5.8/flash_attn-2.5.8+cu122torch2.3cxx11abiFALSE-cp310-cp310-linux_x86_64.whl" fastapi uvicorn pydantic requests
 
 SITE=$("$PY" -c "import site; print(site.getsitepackages()[0])")
 cp -rv llava/train/transformers_replace/* "$SITE/transformers/"

@@ -1,0 +1,18 @@
+[
+  {
+    "step": 1000,
+    "mean_reward": 629.81,
+    "std_reward": 461.15,
+    "mean_ep_len": 147.3,
+    "fps": 115,
+    "elapsed_sec": 8.7
+  },
+  {
+    "step": 2000,
+    "mean_reward": 645.08,
+    "std_reward": 473.54,
+    "mean_ep_len": 152.3,
+    "fps": 117,
+    "elapsed_sec": 17.0
+  }
+]
