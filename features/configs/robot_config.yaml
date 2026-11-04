@@ -5,11 +5,11 @@
 # =============================================================================
 
 robot:
-  name: "otto-humanoid-17dof"
+  name: "rx238-17dof"
   dof: 17
-  height: 0.50      # meters
-  width: 0.12       # meters (shoulder to shoulder)
-  mass: 3.02        # kg total
+  height: 0.41      # meters (0.334m toi vai, 0.410m toi dinh dau)
+  width: 0.124      # meters (shoulder to shoulder)
+  mass: 1.79        # kg total (kit nhom + 17 servo + pin)
 
 # =============================================================================
 # AI Settings

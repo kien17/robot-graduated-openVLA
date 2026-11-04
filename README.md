@@ -93,3 +93,4 @@ Dự án được xây dựng dựa trên:
 - [OpenVLA: An Open-Source Vision-Language-Action Model](https://github.com/openvla/openvla) — arXiv [2406.09246](https://arxiv.org/abs/2406.09246)
 - [Otto DIY](https://www.ottodiy.com/) — nguồn cảm hứng humanoid DIY
 - [MuJoCo](https://mujoco.org/) — môi trường vật lý mô phỏng
+- [QVLA: Not All Channels Are Equal in Vision-Language-Action Model's Quantization](https://github.com/AutoLab-SAI-SJTU/QVLA) — arXiv [2602.03782](https://arxiv.org/abs/2602.03782)
