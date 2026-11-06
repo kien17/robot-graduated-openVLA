@@ -1,0 +1,6 @@
+[submodule "NaVILA"]
+	path = NaVILA
+	url = https://github.com/AnjieCheng/NaVILa
+[submodule "QVLA"]
+	path = QVLA
+	url = https://github.com/AutoLab-SAI-SJTU/QVLA.git
