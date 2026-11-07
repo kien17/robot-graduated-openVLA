@@ -94,20 +94,20 @@ class RX238MotionGenerator:
             if phase < 0.25:
                 prog = phase / 0.25
                 target[idx_spr] = -1.2 * prog
-                target[idx_eyr] = 0.8 * prog
-                target[idx_fyr] = 0.5 * prog
+                target[idx_eyr] = -0.8 * prog
+                target[idx_fyr] = -0.5 * prog
                 target[idx_neck] = 0.2 * prog
             elif phase < 0.75:
                 wave_phase = (phase - 0.25) / 0.50
                 target[idx_spr] = -1.2
-                target[idx_eyr] = 0.8 + 0.3 * math.sin(wave_phase * 6 * math.pi)
-                target[idx_fyr] = 0.8 + 0.4 * math.sin(wave_phase * 6 * math.pi)
+                target[idx_eyr] = -0.8 - 0.3 * math.sin(wave_phase * 6 * math.pi)
+                target[idx_fyr] = -0.8 - 0.4 * math.sin(wave_phase * 6 * math.pi)
                 target[idx_neck] = 0.2 * math.cos(wave_phase * 4 * math.pi)
             else:
                 prog = (1.0 - phase) / 0.25
                 target[idx_spr] = -1.2 * prog
-                target[idx_eyr] = 0.8 * prog
-                target[idx_fyr] = 0.5 * prog
+                target[idx_eyr] = -0.8 * prog
+                target[idx_fyr] = -0.5 * prog
                 target[idx_neck] = 0.2 * prog
 
             trajectory.append((target, None))
@@ -633,25 +633,21 @@ class RX238InteractiveEnv:
         """Thực hiện một bước mô phỏng vật lý 50Hz (main thread duy nhất)."""
         self.sim.target[:] = target_joints
 
-        if root_delta is not None:
-            dx, dy, dyaw = root_delta
-            cur_quat = self.sim.data.qpos[3:7].copy()
-            euler = quat_to_euler(cur_quat)
-            cur_yaw = euler[2]
+        if root_delta is None:
+            self.sim.step()
+            return
 
-            self.sim.data.qpos[0] += dx * math.cos(cur_yaw) - dy * math.sin(cur_yaw)
-            self.sim.data.qpos[1] += dx * math.sin(cur_yaw) + dy * math.cos(cur_yaw)
-            self.sim.data.qpos[2] = 0.227
-
-            new_yaw = cur_yaw + dyaw
-            cy = math.cos(new_yaw * 0.5)
-            sy = math.sin(new_yaw * 0.5)
-            self.sim.data.qpos[3] = cy
-            self.sim.data.qpos[4] = 0.0
-            self.sim.data.qpos[5] = 0.0
-            self.sim.data.qpos[6] = sy
+        dx, dy, dyaw = root_delta
+        cur_yaw = quat_to_euler(self.sim.data.qpos[3:7])[2]
+        new_x = self.sim.data.qpos[0] + dx * math.cos(cur_yaw) - dy * math.sin(cur_yaw)
+        new_y = self.sim.data.qpos[1] + dx * math.sin(cur_yaw) + dy * math.cos(cur_yaw)
+        new_yaw = cur_yaw + dyaw
 
         self.sim.step()
+        self.sim.data.qpos[:3] = [new_x, new_y, 0.227]
+        self.sim.data.qpos[3:7] = [math.cos(new_yaw * 0.5), 0.0, 0.0, math.sin(new_yaw * 0.5)]
+        self.sim.data.qvel[:6] = 0.0
+        mujoco.mj_forward(self.sim.model, self.sim.data)
 
     def _render_dashboard(self, cmd_info: Dict[str, Any]):
         """In bảng Benchmark ra Terminal."""

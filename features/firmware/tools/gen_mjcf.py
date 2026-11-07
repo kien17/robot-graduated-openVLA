@@ -37,11 +37,11 @@ JOINT_AXIS = {
     "ankle_roll": (1, 0, 0),       # roll: nghiêng lật bàn chân trái/phải
     "ankle_pitch": (0, 1, 0),      # pitch: gập bàn chân lên/xuống quanh trục Y
     "knee_pitch": (0, 1, 0),       # pitch: gập đầu gối trước/sau quanh trục Y
-    "hip_pitch": (0, 1, 0),        # pitch: gập đùi trước/sau quanh trục Y
+    "hip_pitch": (0, -1, 0),   # đảo chiều: góc dương = bước tới trước        # pitch: gập đùi trước/sau quanh trục Y
     "hip_yaw": (0, 0, 1),          # yaw: xoay hông quanh trục Z
-    "shoulder_pitch": (1, 0, 0),   # vai 1: nâng/hạ tay sang bên quanh trục X (T-pose <-> hạ sườn)
-    "elbow_yaw": (0, 0, 1),        # vai 2 (khớp 11 & 12): xoay bắp tay quanh trục Z ngay tại khớp vai!
-    "forearm_yaw": (0, 1, 0),      # khuỷu (khớp 13 & 14): gập cẳng tay quanh trục Y (cổ tay cố định)
+    "shoulder_pitch": (0, 1, 0),   # vai: vung tay truoc/sau quanh truc Y
+    "elbow_yaw": (1, 0, 0),        # bap tay: dang/gap sang ben quanh truc X
+    "forearm_yaw": (1, 0, 0),      # canh tay: dang/gap sang ben quanh truc X (dong huong bap tay)
     "neck_yaw": (0, 0, 1),         # yaw: xoay đầu quanh trục Z
 }
 
@@ -175,9 +175,9 @@ class MjcfBuilder:
         self.lines.append("  " * (indent + self.base) + line if line else "")
 
     # ---- khop ----
-    def joint_xml(self, name, indent=1):
+    def joint_xml(self, name, indent=1, axis=None):
         lo, hi = self.ranges[name]
-        ax = JOINT_AXIS[_family_of(name)]
+        ax = axis if axis is not None else JOINT_AXIS[_family_of(name)]
         self.add(
             f'<joint name="{name}" type="hinge" axis="{vec3(ax)}" '
             f'range="{fmt(lo)} {fmt(hi)}"/>',
@@ -335,7 +335,8 @@ class MjcfBuilder:
         self.inertial_sphere(sm_sh, r["connector"], (0, 0, 0), 3)
         self.add(f'      <geom name="shoulder_{nm}_geom" type="sphere" size="{fmt(r["connector"])}" '
                  f'material="mat_bracket"/>', 3)
-        self.joint_xml(f"shoulder_pitch_{nm}", 3)
+        # 2 ben vai lap doi nghich nhau quanh truc Y: left=(0, 1, 0), right=(0, -1, 0)
+        self.joint_xml(f"shoulder_pitch_{nm}", 3, axis=(0, side, 0))
 
         # 2. Khớp vai 2 (elbow_yaw: khớp số 11 & 12): NGAY TẠI KHỚP VAI, xoay bắp tay quanh Z
         self.add(f'      <body name="upper_arm_{nm}" pos="0 0 0">', 3)
@@ -358,7 +359,11 @@ class MjcfBuilder:
 
         # 4. Bàn tay CỐ ĐỊNH LIỀN CẲNG TAY (cổ tay không có khớp xoay)
         self.add(f'          <geom name="hand_{nm}_geom" type="box" pos="0 0 {fmt(-s["forearm"] - hand_len / 2.0)}" '
+                 f'quat="0.707107 0 0 {fmt(-side * 0.707107)}" '
                  f'size="0.006 0.018 {fmt(hand_len / 2.0)}" material="mat_shell"/>', 5)
+        self.add(f'          <site name="palm_{nm}_site" type="box" '
+                 f'pos="0 {fmt(-side * 0.0061)} {fmt(-s["forearm"] - hand_len / 2.0)}" '
+                 f'size="0.014 0.0002 {fmt(hand_len * 0.4)}" rgba="0.45 0.48 0.52 1"/>', 5)
         self.add('        </body>', 4)
         self.add('      </body>', 3)
         self.add('    </body>', 2)

@@ -10,8 +10,8 @@ Xuat offline (KHONG mo cua so):
 
 Phim (cua so MuJoCo):
     <- / ->      chon khop truoc / sau
-    Up / Down    +-0.005 rad
-    PageUp/Dn    +-0.05 rad
+    Up / Down    +-0.015 rad (nhanh gap 3 lan)
+    PageUp/Dn    +-0.150 rad
     H            ve tu the home
     R            reset
     Space        dung / chay
@@ -49,8 +49,8 @@ if str(_SIM_DIR) not in sys.path:
 
 from rx238_sim import Rx238Sim  # noqa: E402
 
-STEP_SMALL = 0.005
-STEP_LARGE = 0.050
+STEP_SMALL = 0.015   # moi lan bam target += 0.015 rad (nhanh gap 3 lan)
+STEP_LARGE = 0.150
 SPEED_MIN = 0.05
 SPEED_MAX = 4.0
 RANGE_SCALE = 0.08   # do dai duong muc tieu (m) khi het goc
@@ -140,6 +140,7 @@ class Viewer:
             self.viewer.cam.azimuth = 135.0
             self.viewer.cam.elevation = -10.0
             self.viewer.opt.flags[mujoco.mjtVisFlag.mjVIS_CONTACTPOINT] = False
+            self.viewer.opt.flags[mujoco.mjtVisFlag.mjVIS_LIGHT] = False
         self._print_selected()
 
     # ------------------------------------------------------------ hien thi
@@ -183,6 +184,7 @@ class Viewer:
         i = self.selected
         lo, hi = self.sim.joint_range[i]
         self.sim.target[i] = float(np.clip(self.sim.target[i] + delta, lo, hi))
+        self._print_selected()
 
     def _on_key(self, keycode):
         """Callback do MuJoCo goi tu thread UI.

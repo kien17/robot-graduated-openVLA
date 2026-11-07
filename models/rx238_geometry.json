@@ -7,103 +7,144 @@
     "home = 0 do cho moi khop. joint_ranges_deg la GIOI HAN CO KHOI thuc te.",
     "Sau khi sua chay: python features/firmware/tools/gen_mjcf.py"
   ],
-
   "robot": {
     "name": "rx238-17dof",
     "dof": 17,
-    "height": 0.410,
+    "height": 0.364,
     "mass_scale": 1.0,
     "stance": {
       "_note": "khoang cach tam servo trai <-> phai. Hip=86mm (tong me 158mm - 1 ban chan 72mm). Shoulder=124mm (tam toi truc vai 62mm x 2). Ankle=86mm.",
       "hip": 0.086,
-      "shoulder": 0.124,
+      "shoulder": 0.18,
       "ankle": 0.086
     }
   },
-
   "segments": {
     "_note": "do dai giua tam khop ke nhau (m). Ban ve: de chan 15mm, co chan 44mm (tong de->co chan=59mm), shank 60mm, thigh 68mm, hip_bracket 40mm (tong chan=227mm), torso 107mm (tong de->vai=334mm), neck 20mm, head_offset 26mm, head_radius 30mm (tong cao robot=410mm), upper_arm 62mm, forearm 64mm, hand 40mm (tong khuỷu->ngon tay=104mm).",
     "foot_height": 0.015,
     "sole": 0.044,
-    "shank": 0.060,
+    "shank": 0.06,
     "thigh": 0.068,
-    "hip_bracket": 0.040,
+    "hip_bracket": 0.04,
     "torso": 0.107,
-    "neck": 0.020,
-    "head_offset": 0.026,
+    "neck": 0.01,
+    "head_offset": 0.01,
     "upper_arm": 0.062,
     "forearm": 0.064,
-    "hand": 0.040
+    "hand": 0.04
   },
-
   "geoms": {
-    "foot": { "length": 0.128, "width": 0.072, "height": 0.015, "offset_x": 0.014 },
-    "torso": { "width": 0.090, "depth": 0.052, "height": 0.107 },
-    "head_radius": 0.030,
+    "foot": {
+      "length": 0.128,
+      "width": 0.072,
+      "height": 0.015,
+      "offset_x": 0.014
+    },
+    "torso": {
+      "width": 0.124,
+      "depth": 0.104,
+      "height": 0.107
+    },
+    "head_radius": 0.01,
     "radius": {
       "_note": "ban kinh hinh truc/cau cua cac phan chi",
-      "torso": 0.040,
+      "torso": 0.04,
       "thigh": 0.022,
-      "shank": 0.020,
+      "shank": 0.02,
       "upper_arm": 0.018,
       "forearm": 0.015,
       "connector": 0.014
     }
   },
-
   "masses": {
     "_note": "kg, phan bo theo kit nhom thuc te + 16 MG995 + 1 MG90 + pin 2S. Tong robot = 1.85 kg.",
-    "torso": 0.65,
+    "torso": 1.1,
     "head": 0.08,
     "hip": 0.05,
     "thigh": 0.14,
     "shank": 0.12,
     "upper_arm": 0.07,
     "forearm": 0.06,
-    "foot": 0.09
+    "foot": 0.12
   },
-
   "servo": {
     "_note": "torque_max tu datasheet. MG995 = 11 kg.cm ~ 1.08 N.m, khoi luong ~55g. MG90 = 1.4 kg.cm ~ 0.14 N.m, khoi luong ~14g",
-    "MG995": { "torque_max": 1.08, "mass": 0.055 },
-    "MG90":  { "torque_max": 0.14, "mass": 0.014 }
+    "MG995": {
+      "torque_max": 1.08,
+      "mass": 0.055
+    },
+    "MG90": {
+      "torque_max": 0.14,
+      "mass": 0.014
+    }
   },
-
   "servo_kp": {
     "_note": "kp cho position actuator (don vi N.m/rad)",
     "leg": 12.0,
     "arm": 4.0,
     "neck": 1.5
   },
-
   "joint_ranges_deg": {
     "_note": "GIOI HAN CO KHOI. home = 0 do. Dung cho ca MJCF va action space. Do bang thuoc ke nghiep.",
-    "ankle_roll":     [-20, 20],
-    "ankle_pitch":    [-30, 30],
-    "knee_pitch":     [-5, 100],
-    "hip_pitch":      [-40, 70],
-    "hip_yaw":        [-45, 45],
-    "shoulder_pitch": [-90, 90],
-    "elbow_yaw":      [-90, 90],
-    "forearm_yaw":    [0, 110],
-    "neck_yaw":       [-60, 60]
+    "ankle_roll": [
+      -20,
+      20
+    ],
+    "ankle_pitch": [
+      -30,
+      30
+    ],
+    "knee_pitch": [
+      -5,
+      100
+    ],
+    "hip_pitch": [
+      -40,
+      70
+    ],
+    "hip_yaw": [
+      -45,
+      45
+    ],
+    "shoulder_pitch": [
+      -90,
+      90
+    ],
+    "elbow_yaw": [
+      -90,
+      90
+    ],
+    "forearm_yaw": [
+      -90,
+      90
+    ],
+    "neck_yaw": [
+      -60,
+      60
+    ]
   },
-
   "camera": {
     "_note": "look: 'down' = nhin -z (mac dinh MuJoCo) | 'forward' = nhin +x. fovy phai khop lens that.",
     "enabled": true,
     "look": "forward",
-    "pos": [0.035, 0.0, 0.010],
+    "pos": [
+      0.035,
+      0.0,
+      0.01
+    ],
     "fovy_deg": 65,
     "width": 224,
     "height": 224
   },
-
   "imu": {
     "_note": "MPU6050 tren torso. z_axis: 'up' | 'down' quyet dinh dau cua accel. mode: perfect | realistic | firmware",
     "enabled": true,
     "z_axis": "down",
-    "pos": [0.0, 0.0, 0.0],
+    "pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
     "mode": "realistic",
     "gyro_bias_dps": 1.0,
     "gyro_noise_dps": 0.05,
@@ -112,7 +153,6 @@
     "dt": 0.02,
     "_dt_note": "0.02 = 50 Hz khop sim. Firmware hien dung 0.01 (100 Hz) -> se lech, sua o giai doan firmware."
   },
-
   "control": {
     "pwm_frequency": 50,
     "timestep": 0.002,

@@ -7,9 +7,9 @@
 robot:
   name: "rx238-17dof"
   dof: 17
-  height: 0.41      # meters (0.334m toi vai, 0.410m toi dinh dau)
-  width: 0.124      # meters (shoulder to shoulder)
-  mass: 1.79        # kg total (kit nhom + 17 servo + pin)
+  height: 0.364     # meters (0.334m toi vai, 0.364m toi dinh dau)
+  width: 0.180      # meters (tam vai trai toi tam vai phai: 90mm x 2)
+  mass: 2.30        # kg total (hop than mo rong + 17 servo + pin lon)
 
 # =============================================================================
 # AI Settings

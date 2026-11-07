@@ -40,46 +40,48 @@
     <!-- ===== THAN ===== -->
     <body name="torso" pos="0 0 0.227">
       <freejoint name="root"/>
-          <inertial pos="0 0 0.0535" mass="0.65" diaginertia="0.0010589 0.000766621 0.000585217"/>
-          <geom name="torso_geom" type="box" pos="0 0 0.0535" size="0.026 0.045 0.0535" material="mat_torso"/>
+          <inertial pos="0 0 0.0535" mass="1.1" diaginertia="0.00245896 0.00204096 0.00240093"/>
+          <geom name="torso_geom" type="box" pos="0 0 0.0535" size="0.052 0.062 0.0535" material="mat_torso"/>
           <site name="imu_site" pos="0 0 0" quat="0 1 0 0" type="sphere" size="0.006" rgba="0 0 1 0.35"/>
-          <body name="head" pos="0 0 0.127">
-        <inertial pos="0 0 0.026" mass="0.08" diaginertia="2.88e-05 2.88e-05 2.88e-05"/>
+          <body name="head" pos="0 0 0.117">
+        <inertial pos="0 0 0.01" mass="0.08" diaginertia="3.2e-06 3.2e-06 3.2e-06"/>
         <joint name="neck_yaw" type="hinge" axis="0 0 1" range="-1.0472 1.0472"/>
-              <geom name="head_geom" type="sphere" pos="0 0 0.026" size="0.03" material="mat_shell"/>
+              <geom name="head_geom" type="sphere" pos="0 0 0.01" size="0.01" material="mat_shell"/>
               <camera name="head_cam" pos="0.035 0 0.01" xyaxes="0 -1 0 0 0 1" fovy="65"/>
           </body>
       <!-- ===== TAY LEFT ===== -->
-          <body name="shoulder_left" pos="0 0.062 0.107">
+          <body name="shoulder_left" pos="0 0.09 0.107">
         <inertial pos="0 0 0" mass="0.0245" diaginertia="1.9208e-06 1.9208e-06 1.9208e-06"/>
               <geom name="shoulder_left_geom" type="sphere" size="0.014" material="mat_bracket"/>
-        <joint name="shoulder_pitch_left" type="hinge" axis="1 0 0" range="-1.5708 1.5708"/>
+        <joint name="shoulder_pitch_left" type="hinge" axis="0 1 0" range="-1.5708 1.5708"/>
               <body name="upper_arm_left" pos="0 0 0">
           <inertial pos="0 0 -0.031" mass="0.0455" diaginertia="1.82607e-05 1.82607e-05 7.371e-06"/>
                   <geom name="upper_arm_left_geom" type="capsule" fromto="0 0 0 0 0 -0.062" size="0.018" material="mat_limb"/>
-          <joint name="elbow_yaw_left" type="hinge" axis="0 0 1" range="-1.5708 1.5708"/>
+          <joint name="elbow_yaw_left" type="hinge" axis="1 0 0" range="-1.5708 1.5708"/>
                   <body name="forearm_left" pos="0 0 -0.062">
             <inertial pos="0 0 -0.032" mass="0.06" diaginertia="2.3855e-05 2.3855e-05 6.75e-06"/>
                       <geom name="forearm_left_geom" type="capsule" fromto="0 0 0 0 0 -0.064" size="0.015" material="mat_limb"/>
-            <joint name="forearm_yaw_left" type="hinge" axis="0 1 0" range="0 1.91986"/>
-                      <geom name="hand_left_geom" type="box" pos="0 0 -0.084" size="0.006 0.018 0.02" material="mat_shell"/>
+            <joint name="forearm_yaw_left" type="hinge" axis="1 0 0" range="-1.5708 1.5708"/>
+                      <geom name="hand_left_geom" type="box" pos="0 0 -0.084" quat="0.707107 0 0 -0.707107" size="0.006 0.018 0.02" material="mat_shell"/>
+                      <site name="palm_left_site" type="box" pos="0 -0.0061 -0.084" size="0.014 0.0002 0.016" rgba="0.45 0.48 0.52 1"/>
                   </body>
               </body>
           </body>
       <!-- ===== TAY RIGHT ===== -->
-          <body name="shoulder_right" pos="0 -0.062 0.107">
+          <body name="shoulder_right" pos="0 -0.09 0.107">
         <inertial pos="0 0 0" mass="0.0245" diaginertia="1.9208e-06 1.9208e-06 1.9208e-06"/>
               <geom name="shoulder_right_geom" type="sphere" size="0.014" material="mat_bracket"/>
-        <joint name="shoulder_pitch_right" type="hinge" axis="1 0 0" range="-1.5708 1.5708"/>
+        <joint name="shoulder_pitch_right" type="hinge" axis="0 -1 0" range="-1.5708 1.5708"/>
               <body name="upper_arm_right" pos="0 0 0">
           <inertial pos="0 0 -0.031" mass="0.0455" diaginertia="1.82607e-05 1.82607e-05 7.371e-06"/>
                   <geom name="upper_arm_right_geom" type="capsule" fromto="0 0 0 0 0 -0.062" size="0.018" material="mat_limb"/>
-          <joint name="elbow_yaw_right" type="hinge" axis="0 0 1" range="-1.5708 1.5708"/>
+          <joint name="elbow_yaw_right" type="hinge" axis="1 0 0" range="-1.5708 1.5708"/>
                   <body name="forearm_right" pos="0 0 -0.062">
             <inertial pos="0 0 -0.032" mass="0.06" diaginertia="2.3855e-05 2.3855e-05 6.75e-06"/>
                       <geom name="forearm_right_geom" type="capsule" fromto="0 0 0 0 0 -0.064" size="0.015" material="mat_limb"/>
-            <joint name="forearm_yaw_right" type="hinge" axis="0 1 0" range="0 1.91986"/>
-                      <geom name="hand_right_geom" type="box" pos="0 0 -0.084" size="0.006 0.018 0.02" material="mat_shell"/>
+            <joint name="forearm_yaw_right" type="hinge" axis="1 0 0" range="-1.5708 1.5708"/>
+                      <geom name="hand_right_geom" type="box" pos="0 0 -0.084" quat="0.707107 0 0 0.707107" size="0.006 0.018 0.02" material="mat_shell"/>
+                      <site name="palm_right_site" type="box" pos="0 0.0061 -0.084" size="0.014 0.0002 0.016" rgba="0.45 0.48 0.52 1"/>
                   </body>
               </body>
           </body>
@@ -91,7 +93,7 @@
               <body name="thigh_left" pos="0 0 -0.04">
           <inertial pos="0 0 -0.034" mass="0.14" diaginertia="7.08867e-05 7.08867e-05 3.388e-05"/>
                   <geom name="thigh_left_geom" type="capsule" fromto="0 0 0 0 0 -0.068" size="0.022" material="mat_torso"/>
-          <joint name="hip_pitch_left" type="hinge" axis="0 1 0" range="-0.698132 1.22173"/>
+          <joint name="hip_pitch_left" type="hinge" axis="0 -1 0" range="-0.698132 1.22173"/>
                   <body name="shank_left" pos="0 0 -0.068">
             <inertial pos="0 0 -0.03" mass="0.096" diaginertia="3.84e-05 3.84e-05 1.92e-05"/>
                       <geom name="shank_left_geom" type="capsule" fromto="0 0 0 0 0 -0.06" size="0.02" material="mat_limb"/>
@@ -101,7 +103,7 @@
                           <geom name="ankle_left_geom" type="sphere" size="0.014" material="mat_foot"/>
               <joint name="ankle_pitch_left" type="hinge" axis="0 1 0" range="-0.523599 0.523599"/>
                           <body name="sole_left" pos="0 0 -0.044">
-                <inertial pos="0.014 0 -0.0075" mass="0.09" diaginertia="4.05675e-05 0.000124567 0.00016176"/>
+                <inertial pos="0.014 0 -0.0075" mass="0.12" diaginertia="5.409e-05 0.00016609 0.00021568"/>
                               <geom name="sole_left_geom" type="box" pos="0.014 0 -0.0075" size="0.064 0.036 0.0075" material="mat_foot" friction="2.2 0.02 0.002"/>
                 <joint name="ankle_roll_left" type="hinge" axis="1 0 0" range="-0.349066 0.349066"/>
                           </body>
@@ -117,7 +119,7 @@
               <body name="thigh_right" pos="0 0 -0.04">
           <inertial pos="0 0 -0.034" mass="0.14" diaginertia="7.08867e-05 7.08867e-05 3.388e-05"/>
                   <geom name="thigh_right_geom" type="capsule" fromto="0 0 0 0 0 -0.068" size="0.022" material="mat_torso"/>
-          <joint name="hip_pitch_right" type="hinge" axis="0 1 0" range="-0.698132 1.22173"/>
+          <joint name="hip_pitch_right" type="hinge" axis="0 -1 0" range="-0.698132 1.22173"/>
                   <body name="shank_right" pos="0 0 -0.068">
             <inertial pos="0 0 -0.03" mass="0.096" diaginertia="3.84e-05 3.84e-05 1.92e-05"/>
                       <geom name="shank_right_geom" type="capsule" fromto="0 0 0 0 0 -0.06" size="0.02" material="mat_limb"/>
@@ -127,7 +129,7 @@
                           <geom name="ankle_right_geom" type="sphere" size="0.014" material="mat_foot"/>
               <joint name="ankle_pitch_right" type="hinge" axis="0 1 0" range="-0.523599 0.523599"/>
                           <body name="sole_right" pos="0 0 -0.044">
-                <inertial pos="0.014 0 -0.0075" mass="0.09" diaginertia="4.05675e-05 0.000124567 0.00016176"/>
+                <inertial pos="0.014 0 -0.0075" mass="0.12" diaginertia="5.409e-05 0.00016609 0.00021568"/>
                               <geom name="sole_right_geom" type="box" pos="0.014 0 -0.0075" size="0.064 0.036 0.0075" material="mat_foot" friction="2.2 0.02 0.002"/>
                 <joint name="ankle_roll_right" type="hinge" axis="1 0 0" range="-0.349066 0.349066"/>
                           </body>
@@ -153,8 +155,8 @@
     <position name="shoulder_pitch_right" joint="shoulder_pitch_right" kp="4" ctrlrange="-1.5708 1.5708" forcerange="-0.4 0.4"/>
     <position name="elbow_yaw_left" joint="elbow_yaw_left" kp="4" ctrlrange="-1.5708 1.5708" forcerange="-0.4 0.4"/>
     <position name="elbow_yaw_right" joint="elbow_yaw_right" kp="4" ctrlrange="-1.5708 1.5708" forcerange="-0.4 0.4"/>
-    <position name="forearm_yaw_left" joint="forearm_yaw_left" kp="4" ctrlrange="0 1.91986" forcerange="-0.4 0.4"/>
-    <position name="forearm_yaw_right" joint="forearm_yaw_right" kp="4" ctrlrange="0 1.91986" forcerange="-0.4 0.4"/>
+    <position name="forearm_yaw_left" joint="forearm_yaw_left" kp="4" ctrlrange="-1.5708 1.5708" forcerange="-0.4 0.4"/>
+    <position name="forearm_yaw_right" joint="forearm_yaw_right" kp="4" ctrlrange="-1.5708 1.5708" forcerange="-0.4 0.4"/>
     <position name="hip_yaw_left" joint="hip_yaw_left" kp="12" ctrlrange="-0.785398 0.785398" forcerange="-0.8 0.8"/>
     <position name="hip_yaw_right" joint="hip_yaw_right" kp="12" ctrlrange="-0.785398 0.785398" forcerange="-0.8 0.8"/>
     <position name="neck_yaw" joint="neck_yaw" kp="1.5" ctrlrange="-1.0472 1.0472" forcerange="-0.1 0.1"/>
