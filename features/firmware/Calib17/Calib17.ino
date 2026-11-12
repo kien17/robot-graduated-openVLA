@@ -31,6 +31,7 @@
 #include <Wire.h>
 
 #include "config_pins.h"
+#include "motion_types.h"
 
 // ===========================================================================
 // Dinh nghia kenh
@@ -159,6 +160,210 @@ static void sweepTick(uint32_t now) {
   if ((int)t == to) sweep_active = false;
 }
 
+// ===========================================================================
+// Dong tac (dong bo voi rx238_interactive_benchmark.py)
+// Goc khop (rad) theo quy uoc mo phong -> tick = HOME + goc(do) * k.
+// Bang HKD: dir mo phong = +1 cho moi khop sau khi dao truc, nen chi can
+// dao dau cac khop bi dao (kSimSign) tu cac dong tac viet kieu "trai = phai".
+// ===========================================================================
+static const float kTickPerDeg[NUM_CH] = {
+  1.3f, 1.7f, 1.7f, 1.7f, 1.7f, 1.7f, 1.7f, 1.7f,
+  1.7f, 1.7f, 1.7f, 1.7f, 1.7f, 1.7f, 1.7f, 1.7f,
+  1.3f
+};
+static const int8_t kSimSign[NUM_CH] = {
+  -1, -1, -1, -1, 1, -1, 1, -1,
+   1,  1,  1,  1, 1,  1, 1,  1,
+   1
+};
+
+static const char* kPhaseNames[] = {"idle", "prep", "run", "settle", "rest"};
+
+volatile MotionPhase mo_phase = MP_IDLE;
+MotionKind mo_kind = MK_NONE;
+float    mo_param = 0;
+float    mo_dur_s = 0;
+uint32_t mo_phase_ms = 0;
+uint32_t mo_rest_ms = MOTION_REST_DEFAULT_MS;
+
+static uint16_t jointPulse(int i, float rad) {
+  float p = cal[i].pulse_home + rad * kSimSign[i] * 57.29578f * kTickPerDeg[i];
+  float lo = kSafeMin[i], hi = kSafeMax[i];
+  if (cal[i].pulse_min < cal[i].pulse_max) {
+    lo = fmaxf(lo, (float)cal[i].pulse_min);
+    hi = fminf(hi, (float)cal[i].pulse_max);
+  }
+  if (lo > hi) return constrain(cal[i].pulse_home, kSafeMin[i], kSafeMax[i]);
+  return (uint16_t)lroundf(constrain(p, lo, hi));
+}
+
+static void applyPose(const float* a) {
+  for (int i = 0; i < NUM_CH; i++) tgt_pulse[i] = jointPulse(i, a[i]);
+}
+
+static bool motionName(const char* n, MotionKind& k) {
+  if (!strcmp(n, "home")) k = MK_HOME;
+  else if (!strcmp(n, "wave")) k = MK_WAVE;
+  else if (!strcmp(n, "bow")) k = MK_BOW;
+  else if (!strcmp(n, "squat")) k = MK_SQUAT;
+  else if (!strcmp(n, "walk")) k = MK_WALK;
+  else if (!strcmp(n, "turn_left") || !strcmp(n, "turn_right")) k = MK_TURN;
+  else return false;
+  return true;
+}
+
+// Pose theo thoi gian t (giay); a[] la rad, dung quy uoc cua benchmark.
+static void motionPose(MotionKind k, float t, float dur, float param, float* a) {
+  for (int i = 0; i < NUM_CH; i++) a[i] = 0;
+  float ph = (dur > 0) ? t / dur : 0;
+  float f = sinf(ph * PI);
+  switch (k) {
+    case MK_WAVE: {
+      float wp = (ph - 0.25f) / 0.50f;
+      float prog;
+      if (ph < 0.25f) prog = ph / 0.25f;
+      else if (ph < 0.75f) prog = 1.0f;
+      else prog = (1.0f - ph) / 0.25f;
+      a[J_SP_R] = 1.2f * prog;
+      a[J_EY_R] = -0.8f * prog;
+      if (ph >= 0.25f && ph < 0.75f) {
+        // cang tay lac 3 lan quanh vi tri can bang -0.5 rad
+        a[J_FY_R] = -0.5f - 0.25f * sinf(wp * 6 * PI);
+        a[J_NECK] = 0.2f * cosf(wp * 4 * PI);
+      } else {
+        a[J_FY_R] = -0.5f * prog;
+        a[J_NECK] = 0.2f * prog;
+      }
+      break;
+    }
+    case MK_BOW:
+      a[J_HP_L] = a[J_HP_R] = 0.35f * f;
+      a[J_AP_L] = a[J_AP_R] = -0.15f * f;
+      a[J_NECK] = 0.1f * f;
+      break;
+    case MK_SQUAT:
+      a[J_HP_L] = a[J_HP_R] = 0.45f * f;
+      a[J_KP_L] = a[J_KP_R] = 0.85f * f;
+      a[J_AP_L] = a[J_AP_R] = -0.40f * f;
+      break;
+    case MK_WALK: {
+      float th = 2.0f * PI * fmodf(t, 1.0f);
+      float s = sinf(th);
+      float lp = 0.28f * s, rp = -0.28f * s;
+      a[J_AR_L] = a[J_AR_R] = 0.08f * s;
+      a[J_HP_L] = lp;
+      a[J_HP_R] = rp;
+      a[J_KP_L] = fmaxf(0.0f, 0.45f * s);
+      a[J_KP_R] = fmaxf(0.0f, -0.45f * s);
+      a[J_AP_L] = -lp * 0.6f;
+      a[J_AP_R] = -rp * 0.6f;
+      a[J_SP_L] = -lp * 0.8f;
+      a[J_SP_R] = -rp * 0.8f;
+      break;
+    }
+    case MK_TURN: {
+      // param = goc co dau (rad): trai > 0, phai < 0. Hong khong dung de quay.
+      a[J_NECK] = -(param * 0.3f) * f;
+      a[J_KP_L] = 0.15f * sinf(ph * 4 * PI);
+      a[J_KP_R] = 0.15f * cosf(ph * 4 * PI);
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+static float clampf(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+// Goi khi dang giu mutex. Tra ve nullptr neu bat dau duoc, nguoc lai la ten loi.
+static const char* motionStart(const char* name, float param, uint32_t rest_ms, bool kill) {
+  MotionKind k;
+  if (!motionName(name, k)) return "name";
+  if (kill) return "kill";
+  if (mo_phase != MP_IDLE) return (mo_phase == MP_REST) ? "rest" : "busy";
+
+  float dur = 3.0f, p = 0;
+  switch (k) {
+    case MK_HOME: dur = 0.05f; break;
+    case MK_WAVE: case MK_BOW: case MK_SQUAT:
+      dur = clampf(param > 0 ? param : 3.0f, 2.0f, 6.0f);
+      break;
+    case MK_WALK: {
+      float dist = clampf(param > 0 ? param : 0.5f, 0.15f, 1.5f);
+      dur = fmaxf(1.0f, roundf(dist / 0.30f));   // 1 chu ky = 1 s
+      break;
+    }
+    case MK_TURN: {
+      float deg = clampf(param > 0 ? param : 30.0f, 5.0f, 90.0f);
+      p = deg * PI / 180.0f * (strcmp(name, "turn_left") == 0 ? 1.0f : -1.0f);
+      dur = fmaxf(1.5f, deg / 25.0f);
+      break;
+    }
+    default: break;
+  }
+  sweep_active = false;
+  mo_kind = k;
+  mo_param = p;
+  mo_dur_s = dur;
+  mo_rest_ms = min(rest_ms, (uint32_t)MOTION_REST_MAX_MS);
+  mo_phase_ms = millis();
+  mo_phase = MP_PREP;
+  return nullptr;
+}
+
+static void motionAbort() {
+  mo_phase = MP_IDLE;
+  mo_kind = MK_NONE;
+}
+
+static void motionTick(uint32_t now) {
+  if (mo_phase == MP_IDLE) return;
+  uint32_t el = now - mo_phase_ms;
+  float a[NUM_CH];
+
+  switch (mo_phase) {
+    case MP_PREP: {
+      motionPose(MK_NONE, 0, 0, 0, a);
+      applyPose(a);
+      bool reached = true;
+      for (int i = 0; i < NUM_CH; i++) if (cur_pulse[i] != tgt_pulse[i]) { reached = false; break; }
+      if ((reached && el >= MOTION_PREP_MIN_MS) || el >= MOTION_PREP_MAX_MS) {
+        mo_phase = MP_RUN;
+        mo_phase_ms = now;
+      }
+      break;
+    }
+    case MP_RUN: {
+      float t = el / 1000.0f;
+      if (t >= mo_dur_s) {
+        mo_phase = MP_SETTLE;
+        mo_phase_ms = now;
+        break;
+      }
+      motionPose(mo_kind, t, mo_dur_s, mo_param, a);
+      applyPose(a);
+      break;
+    }
+    case MP_SETTLE: {
+      motionPose(MK_NONE, 0, 0, 0, a);
+      applyPose(a);
+      if (el >= MOTION_SETTLE_MS) {
+        mo_phase = MP_REST;
+        mo_phase_ms = now;
+      }
+      break;
+    }
+    case MP_REST:
+      if (el >= mo_rest_ms) {
+        mo_phase = MP_IDLE;
+        mo_kind = MK_NONE;
+      }
+      break;
+    default:
+      break;
+  }
+}
+
 static void taskServo(void* arg) {
   TickType_t last = xTaskGetTickCount();
   const TickType_t period = pdMS_TO_TICKS(1000 / 50);
@@ -171,8 +376,10 @@ static void taskServo(void* arg) {
       if (kill) {
         for (int i = 0; i < NUM_CH; i++) tgt_pulse[i] = cur_pulse[i];
         sweep_active = false;
+        motionAbort();
       } else {
         sweepTick(now);
+        motionTick(now);
       }
 
       for (int i = 0; i < NUM_CH; i++) {
@@ -307,6 +514,7 @@ String stateJson() {
   status["kill"] = (digitalRead(KILL_PIN) == LOW);
   status["cal_loaded"] = cal_loaded;
   status["sweep"] = sweep_active;
+  status["motion"] = kPhaseNames[(int)mo_phase];
 
   JsonArray chans = doc.createNestedArray("channels");
   for (int i = 0; i < NUM_CH; i++) {
@@ -366,6 +574,7 @@ static void handleApiServo() {
   if (deserializeJson(doc, server.arg("plain")) != DeserializationError::Ok) return respondErr("bad json");
   int ch = doc["ch"] | -1;
   if (ch < 0 || ch >= NUM_CH) return respondErr("ch");
+  if (mo_phase != MP_IDLE) return respondErr("motion");
   if (doc.containsKey("pulse")) {
     setTargetPulse(ch, (uint16_t)(int)doc["pulse"]);
   } else if (doc.containsKey("angle")) {
@@ -395,6 +604,7 @@ static void handleApiSweep() {
   if (deserializeJson(doc, server.arg("plain")) != DeserializationError::Ok) return respondErr("bad json");
   int ch = doc["ch"] | -1;
   if (ch < 0 || ch >= NUM_CH) return respondErr("ch");
+  if (mo_phase != MP_IDLE) return respondErr("motion");
   xSemaphoreTake(g_mutex, portMAX_DELAY);
   sweep_ch = ch;
   sweep_to = constrain((int)(doc["to"] | PWM_DEFAULT_HOME), kSafeMin[ch], kSafeMax[ch]);
@@ -409,7 +619,23 @@ static void handleApiSweep() {
 static void handleApiStop() {
   xSemaphoreTake(g_mutex, portMAX_DELAY);
   sweep_active = false;
+  motionAbort();
+  // Giu nguyen vi tri hien tai thay vi tiep tuc noi suy toi muc tieu cu.
+  for (int i = 0; i < NUM_CH; i++) tgt_pulse[i] = cur_pulse[i];
   xSemaphoreGive(g_mutex);
+  respondJson("{\"ok\":true}");
+}
+
+static void handleApiMotion() {
+  StaticJsonDocument<256> doc;
+  if (deserializeJson(doc, server.arg("plain")) != DeserializationError::Ok) return respondErr("bad json");
+  const char* name = doc["name"] | "";
+  float param = doc["param"] | 0.0f;
+  uint32_t rest = doc["rest"] | (int)MOTION_REST_DEFAULT_MS;
+  xSemaphoreTake(g_mutex, portMAX_DELAY);
+  const char* err = motionStart(name, param, rest, digitalRead(KILL_PIN) == LOW);
+  xSemaphoreGive(g_mutex);
+  if (err) return respondErr(err);
   respondJson("{\"ok\":true}");
 }
 
@@ -485,6 +711,19 @@ static const char PAGE_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
   Kênh <input inputmode="numeric" id="sw-ch" value="0"> · Đến <input inputmode="numeric" id="sw-to" value="600">
   · Bước <input inputmode="numeric" id="sw-step" value="5"> · Giữ (ms) <input inputmode="numeric" id="sw-hold" value="120">
   <span class="btn" onclick="doSweep()">RUN</span> <span class="btn danger" onclick="stopSweep()">STOP</span>
+ </div>
+
+ <div class="card box"><h2>Động tác (giữ robot trên giá đỡ)</h2>
+  Tham số <input inputmode="decimal" id="mo-param" value="" placeholder="mặc định"> · Nghỉ (ms) <input inputmode="numeric" id="mo-rest" value="1500">
+  <div class="kv">Wave/Bow/Squat: thời gian (s) · Walk: quãng đường (m) · Turn: góc (độ). Mỗi động tác tự về HOME trước/sau và nghỉ giữa các lệnh.</div>
+  <span class="btn" onclick="doMotion('wave')">Vẫy tay</span>
+  <span class="btn" onclick="doMotion('bow')">Cúi chào</span>
+  <span class="btn" onclick="doMotion('squat')">Squat</span>
+  <span class="btn" onclick="doMotion('walk')">Đi bộ</span>
+  <span class="btn" onclick="doMotion('turn_left')">Quay trái</span>
+  <span class="btn" onclick="doMotion('turn_right')">Quay phải</span>
+  <span class="btn" onclick="doMotion('home')">Về HOME</span>
+  <span class="btn danger" onclick="stopSweep()">STOP</span>
  </div>
 
  <div class="card"><h2>Pose-test IMU (MPU6050)</h2>
@@ -567,6 +806,10 @@ async function doSweep(){
  await post('/api/sweep',{ch:ch,to:to,step:step,hold:hold});
  toast('sweep kênh '+ch+' → '+to);
 }
+async function doMotion(name){
+ const r=await post('/api/motion',{name:name,param:parseFloat($('mo-param').value||0),rest:parseInt($('mo-rest').value||1500)});
+ toast(r.ok?'chạy '+name:'không chạy: '+(r.err||'lỗi'));
+}
 function doSave(){post('/api/save').then(()=>toast('đã lưu NVS'))}
 function doReset(){if(confirm('Reset toàn bộ calibration?'))post('/api/reset').then(()=>toast('đã reset'))}
 async function doExport(){let r=await fetch('/api/export');$('expout').value=await r.text();toast('đã export')}
@@ -581,7 +824,7 @@ async function refresh(){
   $('st-cli').textContent=state.wifi.clients;
   const s=state.status;
   $('st-status').innerHTML='PCA '+yn(true)+' MPU '+yn(s.mpu)+' KILL '+yn(!s.kill)
-   +' · calib '+(s.cal_loaded?'NVS':'default')+' · sweep '+(s.sweep?'RUN':'nghỉ');
+   +' · calib '+(s.cal_loaded?'NVS':'default')+' · sweep '+(s.sweep?'RUN':'nghỉ')+' · motion '+s.motion;
   if(!$('tbl').rows.length) renderTable(); else updateRows();
  }catch(e){}
 }
@@ -668,6 +911,7 @@ void setup() {
   server.on("/api/mark", HTTP_POST, handleApiMark);
   server.on("/api/sweep", HTTP_POST, handleApiSweep);
   server.on("/api/stop", HTTP_POST, handleApiStop);
+  server.on("/api/motion", HTTP_POST, handleApiMotion);
   server.on("/api/save", HTTP_POST, handleApiSave);
   server.on("/api/reset", HTTP_POST, handleApiReset);
   server.begin();

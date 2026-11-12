@@ -30,6 +30,13 @@ ESP32 giao tiếp với PCA qua I²C: `GPIO1` là SDA và `GPIO2` là SCL. Ngu�
 
 Trong Calib17, tốc độ thay đổi xung được giới hạn bởi `INT_SPEED_TICK = 8` mỗi chu kỳ 20 ms; chưa có profile gia tốc riêng. Đây là giới hạn lệnh, không phải phép đo tốc độ thực của servo.
 
+**Kích hoạt MÔ PHỎNG**
+    1. 
+    python features/simulation/rx238_view.py  
+    Chỉ xem mô phỏng mô hình RX238
+    2.
+    python features/simulation/rx238_interactive_benchmark.py
+    Mô phỏng mô hình RX238 và chạy bài đánh giá bằng lệnh: benchmark,...
 ## 3. Thay đổi đã commit
 
 ### 3.1. Hiệu chuẩn

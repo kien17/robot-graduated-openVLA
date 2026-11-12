@@ -20,14 +20,14 @@
     }
   },
   "segments": {
-    "_note": "do dai giua tam khop ke nhau (m). Ban ve: de chan 15mm, co chan 44mm (tong de->co chan=59mm), shank 60mm, thigh 68mm, hip_bracket 40mm (tong chan=227mm), torso 107mm (tong de->vai=334mm), neck 20mm, head_offset 26mm, head_radius 30mm (tong cao robot=410mm), upper_arm 62mm, forearm 64mm, hand 40mm (tong khuỷu->ngon tay=104mm).",
+    "_note": "do dai giua tam khop ke nhau (m). Ban ve: de chan 15mm, co chan 44mm (tong de->co chan=59mm), shank 60mm, thigh 68mm, hip_bracket 40mm (tong chan=227mm), torso 107mm (tong de->vai=334mm), neck 20mm, head_offset 10mm, head_radius 10mm (tong cao robot=364mm), upper_arm 62mm, forearm 64mm, hand 40mm (tong khuỷu->ngon tay=104mm).",
     "foot_height": 0.015,
     "sole": 0.044,
     "shank": 0.06,
     "thigh": 0.068,
     "hip_bracket": 0.04,
     "torso": 0.107,
-    "neck": 0.01,
+    "neck": 0.02,
     "head_offset": 0.01,
     "upper_arm": 0.062,
     "forearm": 0.064,

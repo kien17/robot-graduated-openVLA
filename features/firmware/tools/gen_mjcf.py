@@ -38,11 +38,20 @@ JOINT_AXIS = {
     "ankle_pitch": (0, 1, 0),      # pitch: gập bàn chân lên/xuống quanh trục Y
     "knee_pitch": (0, 1, 0),       # pitch: gập đầu gối trước/sau quanh trục Y
     "hip_pitch": (0, -1, 0),   # đảo chiều: góc dương = bước tới trước        # pitch: gập đùi trước/sau quanh trục Y
-    "hip_yaw": (0, 0, 1),          # yaw: xoay hông quanh trục Z
+    "hip_yaw": (1, 0, 0),          # hông thật chỉ dạng chân sang ngang (dọc trục Y): xoay quanh X, nhân dấu theo bên
     "shoulder_pitch": (0, 1, 0),   # vai: vung tay truoc/sau quanh truc Y
     "elbow_yaw": (1, 0, 0),        # bap tay: dang/gap sang ben quanh truc X
     "forearm_yaw": (1, 0, 0),      # canh tay: dang/gap sang ben quanh truc X (dong huong bap tay)
     "neck_yaw": (0, 0, 1),         # yaw: xoay đầu quanh trục Z
+}
+
+# Đảo trục xoay theo từng khớp để dir thực tế (tăng tick -> tăng góc) = +1 cho
+# cả 17 khớp. Khớp bị đảo cũng được đảo giới hạn góc (joint_ranges_rad).
+JOINT_AXIS_SIGN = {
+    "ankle_roll_left": -1, "ankle_roll_right": -1,
+    "ankle_pitch_left": -1, "ankle_pitch_right": -1,
+    "knee_pitch_right": -1,
+    "hip_pitch_right": -1,
 }
 
 # Nhóm khớp -> hằng số kp và phần trăm torque tối đa.
@@ -129,6 +138,8 @@ def joint_ranges_rad(geom, calib):
         lo, hi = ranges[family]
         if j.get("direction", 1) < 0:
             lo, hi = -hi, -lo
+        if JOINT_AXIS_SIGN.get(name, 1) < 0:
+            lo, hi = -hi, -lo
         out[name] = (lo, hi)
     return out
 
@@ -178,6 +189,8 @@ class MjcfBuilder:
     def joint_xml(self, name, indent=1, axis=None):
         lo, hi = self.ranges[name]
         ax = axis if axis is not None else JOINT_AXIS[_family_of(name)]
+        sign = JOINT_AXIS_SIGN.get(name, 1)
+        ax = tuple(sign * c for c in ax)
         self.add(
             f'<joint name="{name}" type="hinge" axis="{vec3(ax)}" '
             f'range="{fmt(lo)} {fmt(hi)}"/>',
@@ -386,7 +399,8 @@ class MjcfBuilder:
         ihp = inertia_capsule(hm, r["connector"], hip_b)
         self.add(f'      <inertial pos="0 0 {fmt(-hip_b / 2.0)}" mass="{fmt(hm)}" '
                  f'diaginertia="{fmt(ihp[0])} {fmt(ihp[1])} {fmt(ihp[2])}"/>', 3)
-        self.joint_xml(f"hip_yaw_{nm}", 3)
+        # Góc dương = dạng chân ra ngoài (trái: +Y, phải: -Y)
+        self.joint_xml(f"hip_yaw_{nm}", 3, axis=(side, 0, 0))
         self.add(f'      <geom name="hip_{nm}_geom" type="capsule" '
                  f'fromto="0 0 0 0 0 {fmt(-hip_b)}" size="{fmt(r["connector"])}" '
                  f'material="mat_bracket"/>', 3)

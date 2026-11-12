@@ -43,7 +43,7 @@
           <inertial pos="0 0 0.0535" mass="1.1" diaginertia="0.00245896 0.00204096 0.00240093"/>
           <geom name="torso_geom" type="box" pos="0 0 0.0535" size="0.052 0.062 0.0535" material="mat_torso"/>
           <site name="imu_site" pos="0 0 0" quat="0 1 0 0" type="sphere" size="0.006" rgba="0 0 1 0.35"/>
-          <body name="head" pos="0 0 0.117">
+          <body name="head" pos="0 0 0.127">
         <inertial pos="0 0 0.01" mass="0.08" diaginertia="3.2e-06 3.2e-06 3.2e-06"/>
         <joint name="neck_yaw" type="hinge" axis="0 0 1" range="-1.0472 1.0472"/>
               <geom name="head_geom" type="sphere" pos="0 0 0.01" size="0.01" material="mat_shell"/>
@@ -88,7 +88,7 @@
       <!-- ===== CHAN LEFT ===== -->
           <body name="hip_left" pos="0 0.043 0">
               <inertial pos="0 0 -0.02" mass="0.05" diaginertia="9.11667e-06 9.11667e-06 4.9e-06"/>
-        <joint name="hip_yaw_left" type="hinge" axis="0 0 1" range="-0.785398 0.785398"/>
+        <joint name="hip_yaw_left" type="hinge" axis="1 0 0" range="-0.785398 0.785398"/>
               <geom name="hip_left_geom" type="capsule" fromto="0 0 0 0 0 -0.04" size="0.014" material="mat_bracket"/>
               <body name="thigh_left" pos="0 0 -0.04">
           <inertial pos="0 0 -0.034" mass="0.14" diaginertia="7.08867e-05 7.08867e-05 3.388e-05"/>
@@ -101,11 +101,11 @@
                       <body name="ankle_left" pos="0 0 -0.06">
               <inertial pos="0 0 0" mass="0.024" diaginertia="1.8816e-06 1.8816e-06 1.8816e-06"/>
                           <geom name="ankle_left_geom" type="sphere" size="0.014" material="mat_foot"/>
-              <joint name="ankle_pitch_left" type="hinge" axis="0 1 0" range="-0.523599 0.523599"/>
+              <joint name="ankle_pitch_left" type="hinge" axis="0 -1 0" range="-0.523599 0.523599"/>
                           <body name="sole_left" pos="0 0 -0.044">
                 <inertial pos="0.014 0 -0.0075" mass="0.12" diaginertia="5.409e-05 0.00016609 0.00021568"/>
                               <geom name="sole_left_geom" type="box" pos="0.014 0 -0.0075" size="0.064 0.036 0.0075" material="mat_foot" friction="2.2 0.02 0.002"/>
-                <joint name="ankle_roll_left" type="hinge" axis="1 0 0" range="-0.349066 0.349066"/>
+                <joint name="ankle_roll_left" type="hinge" axis="-1 0 0" range="-0.349066 0.349066"/>
                           </body>
                       </body>
                   </body>
@@ -114,24 +114,24 @@
       <!-- ===== CHAN RIGHT ===== -->
           <body name="hip_right" pos="0 -0.043 0">
               <inertial pos="0 0 -0.02" mass="0.05" diaginertia="9.11667e-06 9.11667e-06 4.9e-06"/>
-        <joint name="hip_yaw_right" type="hinge" axis="0 0 1" range="-0.785398 0.785398"/>
+        <joint name="hip_yaw_right" type="hinge" axis="-1 0 0" range="-0.785398 0.785398"/>
               <geom name="hip_right_geom" type="capsule" fromto="0 0 0 0 0 -0.04" size="0.014" material="mat_bracket"/>
               <body name="thigh_right" pos="0 0 -0.04">
           <inertial pos="0 0 -0.034" mass="0.14" diaginertia="7.08867e-05 7.08867e-05 3.388e-05"/>
                   <geom name="thigh_right_geom" type="capsule" fromto="0 0 0 0 0 -0.068" size="0.022" material="mat_torso"/>
-          <joint name="hip_pitch_right" type="hinge" axis="0 -1 0" range="-0.698132 1.22173"/>
+          <joint name="hip_pitch_right" type="hinge" axis="0 1 0" range="-1.22173 0.698132"/>
                   <body name="shank_right" pos="0 0 -0.068">
             <inertial pos="0 0 -0.03" mass="0.096" diaginertia="3.84e-05 3.84e-05 1.92e-05"/>
                       <geom name="shank_right_geom" type="capsule" fromto="0 0 0 0 0 -0.06" size="0.02" material="mat_limb"/>
-            <joint name="knee_pitch_right" type="hinge" axis="0 1 0" range="-0.0872665 1.74533"/>
+            <joint name="knee_pitch_right" type="hinge" axis="0 -1 0" range="-1.74533 0.0872665"/>
                       <body name="ankle_right" pos="0 0 -0.06">
               <inertial pos="0 0 0" mass="0.024" diaginertia="1.8816e-06 1.8816e-06 1.8816e-06"/>
                           <geom name="ankle_right_geom" type="sphere" size="0.014" material="mat_foot"/>
-              <joint name="ankle_pitch_right" type="hinge" axis="0 1 0" range="-0.523599 0.523599"/>
+              <joint name="ankle_pitch_right" type="hinge" axis="0 -1 0" range="-0.523599 0.523599"/>
                           <body name="sole_right" pos="0 0 -0.044">
                 <inertial pos="0.014 0 -0.0075" mass="0.12" diaginertia="5.409e-05 0.00016609 0.00021568"/>
                               <geom name="sole_right_geom" type="box" pos="0.014 0 -0.0075" size="0.064 0.036 0.0075" material="mat_foot" friction="2.2 0.02 0.002"/>
-                <joint name="ankle_roll_right" type="hinge" axis="1 0 0" range="-0.349066 0.349066"/>
+                <joint name="ankle_roll_right" type="hinge" axis="-1 0 0" range="-0.349066 0.349066"/>
                           </body>
                       </body>
                   </body>
@@ -148,9 +148,9 @@
     <position name="ankle_pitch_left" joint="ankle_pitch_left" kp="12" ctrlrange="-0.523599 0.523599" forcerange="-0.8 0.8"/>
     <position name="ankle_pitch_right" joint="ankle_pitch_right" kp="12" ctrlrange="-0.523599 0.523599" forcerange="-0.8 0.8"/>
     <position name="knee_pitch_left" joint="knee_pitch_left" kp="12" ctrlrange="-0.0872665 1.74533" forcerange="-0.8 0.8"/>
-    <position name="knee_pitch_right" joint="knee_pitch_right" kp="12" ctrlrange="-0.0872665 1.74533" forcerange="-0.8 0.8"/>
+    <position name="knee_pitch_right" joint="knee_pitch_right" kp="12" ctrlrange="-1.74533 0.0872665" forcerange="-0.8 0.8"/>
     <position name="hip_pitch_left" joint="hip_pitch_left" kp="12" ctrlrange="-0.698132 1.22173" forcerange="-0.8 0.8"/>
-    <position name="hip_pitch_right" joint="hip_pitch_right" kp="12" ctrlrange="-0.698132 1.22173" forcerange="-0.8 0.8"/>
+    <position name="hip_pitch_right" joint="hip_pitch_right" kp="12" ctrlrange="-1.22173 0.698132" forcerange="-0.8 0.8"/>
     <position name="shoulder_pitch_left" joint="shoulder_pitch_left" kp="4" ctrlrange="-1.5708 1.5708" forcerange="-0.4 0.4"/>
     <position name="shoulder_pitch_right" joint="shoulder_pitch_right" kp="4" ctrlrange="-1.5708 1.5708" forcerange="-0.4 0.4"/>
     <position name="elbow_yaw_left" joint="elbow_yaw_left" kp="4" ctrlrange="-1.5708 1.5708" forcerange="-0.4 0.4"/>

@@ -74,6 +74,21 @@ class RX238MotionGenerator:
         self.dt = sim.control_dt  # 0.02s (50 Hz)
         self.joint_names = sim.joint_names
 
+    # Các động tác bên dưới được viết theo quy ước chung "trái = phải" (góc dương
+    # cùng chiều vật lý cho hai chân). Trục khớp trong MJCF đã đảo để dir = +1,
+    # nên cần đổi dấu các khớp bị đảo trước khi gửi xuống mô phỏng.
+    _SIM_SIGN_NAMES = (
+        "ankle_roll_left", "ankle_roll_right",
+        "ankle_pitch_left", "ankle_pitch_right",
+        "knee_pitch_right", "hip_pitch_right",
+    )
+
+    def _to_sim(self, target: np.ndarray) -> np.ndarray:
+        out = np.array(target, dtype=np.float64)
+        for name in self._SIM_SIGN_NAMES:
+            out[self.joint_names.index(name)] *= -1.0
+        return out
+
     def get_home_posture(self) -> np.ndarray:
         return np.zeros(17, dtype=np.float64)
 
@@ -93,19 +108,20 @@ class RX238MotionGenerator:
             target = home.copy()
             if phase < 0.25:
                 prog = phase / 0.25
-                target[idx_spr] = -1.2 * prog
+                target[idx_spr] = 1.2 * prog
                 target[idx_eyr] = -0.8 * prog
                 target[idx_fyr] = -0.5 * prog
                 target[idx_neck] = 0.2 * prog
             elif phase < 0.75:
                 wave_phase = (phase - 0.25) / 0.50
-                target[idx_spr] = -1.2
-                target[idx_eyr] = -0.8 - 0.3 * math.sin(wave_phase * 6 * math.pi)
-                target[idx_fyr] = -0.8 - 0.4 * math.sin(wave_phase * 6 * math.pi)
+                target[idx_spr] = 1.2
+                # Bắp tay giữ yên; cẳng tay lắc 3 lần quanh vị trí cân bằng -0.5 rad
+                target[idx_eyr] = -0.8
+                target[idx_fyr] = -0.5 - 0.25 * math.sin(wave_phase * 6 * math.pi)
                 target[idx_neck] = 0.2 * math.cos(wave_phase * 4 * math.pi)
             else:
                 prog = (1.0 - phase) / 0.25
-                target[idx_spr] = -1.2 * prog
+                target[idx_spr] = 1.2 * prog
                 target[idx_eyr] = -0.8 * prog
                 target[idx_fyr] = -0.5 * prog
                 target[idx_neck] = 0.2 * prog
@@ -134,7 +150,7 @@ class RX238MotionGenerator:
             target[idx_apl] = -0.15 * factor
             target[idx_apr] = -0.15 * factor
             target[idx_neck] = 0.1 * factor
-            trajectory.append((target, None))
+            trajectory.append((self._to_sim(target), None))
         return trajectory
 
     def generate_squat(self, duration: float = 3.0) -> List[Tuple[np.ndarray, Optional[Tuple[float, float, float]]]]:
@@ -160,7 +176,7 @@ class RX238MotionGenerator:
             target[idx_kpr] = 0.85 * factor
             target[idx_apl] = -0.40 * factor
             target[idx_apr] = -0.40 * factor
-            trajectory.append((target, None))
+            trajectory.append((self._to_sim(target), None))
         return trajectory
 
     def generate_walk_forward(self, distance_m: float = 0.50, step_len_m: float = 0.15) -> List[Tuple[np.ndarray, Optional[Tuple[float, float, float]]]]:
@@ -217,7 +233,7 @@ class RX238MotionGenerator:
             dx = (actual_dist / total_steps)
             root_delta = (dx, 0.0, 0.0)
 
-            trajectory.append((target, root_delta))
+            trajectory.append((self._to_sim(target), root_delta))
 
         # Thêm 20 bước ổn định về lại home
         for _ in range(20):
@@ -231,8 +247,6 @@ class RX238MotionGenerator:
         duration = max(1.5, abs(angle_deg) / 25.0)
         steps = int(duration / self.dt)
 
-        idx_hyl = self.joint_names.index("hip_yaw_left")
-        idx_hyr = self.joint_names.index("hip_yaw_right")
         idx_neck = self.joint_names.index("neck_yaw")
         idx_kpl = self.joint_names.index("knee_pitch_left")
         idx_kpr = self.joint_names.index("knee_pitch_right")
@@ -246,15 +260,14 @@ class RX238MotionGenerator:
             dyaw = (rad / steps)
 
             target = home.copy()
-            target[idx_hyl] = (rad * 0.4) * yaw_progress
-            target[idx_hyr] = (rad * 0.4) * yaw_progress
+            # hip_yaw chỉ dạng chân sang ngang nên không dùng để quay thân
             target[idx_neck] = -(rad * 0.3) * yaw_progress
 
             target[idx_kpl] = 0.15 * math.sin(phase * 4 * math.pi)
             target[idx_kpr] = 0.15 * math.cos(phase * 4 * math.pi)
 
             root_delta = (0.0, 0.0, dyaw)
-            trajectory.append((target, root_delta))
+            trajectory.append((self._to_sim(target), root_delta))
 
         for _ in range(15):
             trajectory.append((home.copy(), (0.0, 0.0, 0.0)))
