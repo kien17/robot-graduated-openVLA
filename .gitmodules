@@ -1,0 +1,3 @@
+[submodule "LCVN"]
+	path = LCVN
+	url = https://github.com/UWMILab/LCVN
