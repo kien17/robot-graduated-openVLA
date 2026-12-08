@@ -38,8 +38,8 @@
    > *Quỹ đạo trong open-loop có thể được nhận diện chỉ bằng **1 ảnh RGB ban đầu** và **1 câu lệnh mô tả** hay không (cụ thể: nhận định được **đi bao xa** và **dừng ở đâu**)?*
 2. **Thách thức 2 (C2 — Chuyển giao tỷ lệ bước đi đa robot / Cross-Embodiment Scale Calibration):**
    > *Khi một robot đã có khả năng di chuyển, có thể chỉ cần thu thập **một lượng nhỏ dữ liệu trong mô phỏng** để biết 1 bước đi / action tương ứng bao nhiêu rồi chuyển giao nhanh sang các robot khác nhau thay vì đo đạc thủ công không?*
-3. **Thách thức 3 (C3 — Khoảng cách góc nhìn & động lực học trên Robot hình người cỡ nhỏ / Viewpoint & Embodiment Gap):**
-   > *Sự chênh lệch giữa góc nhìn dữ liệu chuẩn (~1.0–1.5m, chuyển động phẳng) và robot hình người cỡ nhỏ **RX238** (camera đầu chỉ cao **0.364m**, thân dao động khi bước hai chân, không LiDAR/encoder, IMU MPU6050 trôi góc) ảnh hưởng ra sao khi thực thi quỹ đạo trong MuJoCo và ngoài đời thực?*
+3. **Thách thức 3 (C3 — Khoảng cách góc nhìn, thiếu phản hồi khớp & động lực học trên Robot hình người cỡ nhỏ / Viewpoint & Embodiment Gap):**
+   > *Sự chênh lệch giữa góc nhìn dữ liệu chuẩn (~1.0–1.5m, chuyển động phẳng) và robot hình người cỡ nhỏ **RX238** (camera đầu chỉ cao **0.364m**, thân dao động khi bước hai chân, không LiDAR, **17 servo RC không có tín hiệu phản hồi góc/tải thực** — hiện khắc phục tạm bằng lớp giả lập tín hiệu phản hồi để dễ thay phần cứng về sau, và IMU MPU6050 trôi góc) ảnh hưởng dây chuyền ra sao lên cân bằng, PPO Sim-to-Real, phát hiện kẹt/quá tải và độ lệch quỹ đạo trong MuJoCo cũng như ngoài đời thực?*
 
 ---
 
@@ -73,7 +73,7 @@
 * **1.2. Ba vấn đề thách thức cốt lõi (C1, C2, C3)**
   * 1.2.1. **C1:** Nhận diện quỹ đạo, ước lượng khoảng cách & điểm dừng trong open-loop từ 1 ảnh + 1 câu lệnh.
   * 1.2.2. **C2:** Chuyển giao tỷ lệ bước đi qua các robot khác nhau từ tập dữ liệu mô phỏng nhỏ thay đo thủ công.
-  * 1.2.3. **C3:** Khoảng cách góc nhìn (`0.364m` vs `~1.5m`) & động lực học thân lắc/trôi góc IMU trên RX238.
+  * 1.2.3. **C3:** Khoảng cách góc nhìn (`0.364m` vs `~1.5m`), **hạn chế 17 servo không có tín hiệu phản hồi** (giải pháp lớp giả lập tín hiệu & 4 hệ quả dây chuyền) và động lực học thân lắc/trôi góc IMU trên RX238.
 * **1.3. Mục tiêu và Phạm vi theo 2 giai đoạn**
   * *Giai đoạn 1 (ĐACN):* Hoàn thiện nhân NaVILA + nền tảng RX238 (MuJoCo & robot thật đi được), nghiên cứu & đánh giá độc lập **2 phiên bản LCVN** so với bài báo gốc trên 3 thách thức C1–C3.
   * *Giai đoạn 2 (ĐATN):* **Kết hợp 2 phiên bản LCVN**, phát triển tích hợp hoàn chỉnh lên robot hình người RX238 & tối ưu biên.
@@ -100,7 +100,7 @@
 * **3.1. Kiến trúc tổng thể và Nền tảng nhân NaVILA – RX238** *(Phần chung)*
   * 3.1.1. Tóm tắt kiến trúc nhân **NaVILA** tích hợp vòng kín Cloud A100 ↔ Local MuJoCo (`rx238_interactive_benchmark.py`).
   * 3.1.2. Thiết kế phần cứng 17-DOF RX238 (ESP32-S3, 2× PCA9685, 16× MG995 + 1× MG90, MPU6050), giao thức WebSocket (`docs/protocol.md`) và lõi AI nền tảng (Memory, Safety, Event Bus, Language Pipeline).
-  * 3.1.3. Thiết kế Digital Twin MuJoCo (`calib_17dof.json` + `rx238_geometry.json` → `gen_mjcf.py` → `Rx238Sim` 50 Hz) phục vụ **C2** (thu dữ liệu nhỏ hiệu chuẩn tỷ lệ bước) và **C3** (`head_cam` cao `0.364m`, IMU 3 chế độ).
+  * 3.1.3. Thiết kế Digital Twin MuJoCo (`calib_17dof.json` + `rx238_geometry.json` → `gen_mjcf.py` → `Rx238Sim` 50 Hz) phục vụ **C2** (thu dữ liệu nhỏ hiệu chuẩn tỷ lệ bước) và **C3** (`head_cam` cao `0.364m`, IMU 3 chế độ, **lớp trừu tượng giả lập phản hồi khớp** và phân tích 4 hệ quả dây chuyền của servo vòng hở: sai số bám ẩn, lệch quan sát PPO Sim-to-Real, không phát hiện kẹt/quá tải/tiếp đất, sai số động học thuận CoM/ZMP).
 * **3.2. Thiết kế LCVN — Phiên bản 1 (SƯỜN MẠNH — Trình bày chuyên sâu)** *(Máy Kiên / `worldnav/`)*
   * 3.2.1. **Phân tích khoảng trống của bài báo gốc LCVN & các quyết định thiết kế cốt lõi (v1 → v2):**
     * Chuyển từ waypoint thưa (decode bước 0.10m gây lệch chỉ số ATE/RPE) → **Pose tuyệt đối trên lưới thời gian gốc** ($T \le 27$).
@@ -168,8 +168,8 @@
     * Thiết kế cơ chế hợp nhất (ensemble / hybrid architecture / chọn lọc theo đặc trưng cảnh & câu lệnh) nhằm lấy ưu điểm của bản này bù cho nhược điểm của bản kia.
   * **Bước 2 — Tích hợp hoàn chỉnh LCVN (bản hợp nhất) với tầng điều khiển vòng kín (NaVILA / PPO) trên RX238:**
     * LCVN bản hợp nhất lập kế hoạch quỹ đạo toàn cục từ ảnh ban đầu; NaVILA/PPO + Trajectory Interpolator xử lý góc nhìn thấp (`0.364m`), tránh vật cản và giữ thăng bằng 50 Hz.
-  * **Bước 3 — Hoàn thiện phần cứng & Tối ưu nhúng biên:**
-    * Bộ lọc bù/Madgwick cho IMU chống trôi góc trên RX238 thật; lượng tử hóa thực (`W4A16` / Action-Aware QVLA) và chưng cất policy tầng thấp xuống ESP32-S3.
+  * **Bước 3 — Hoàn thiện phần cứng (phản hồi khớp, IMU) & Tối ưu nhúng biên:**
+    * Nâng cấp các khớp chân chịu tải sang **servo có tín hiệu phản hồi vị trí/tải** (cắm trực tiếp vào lớp giao diện phản hồi đã trừu tượng hóa sẵn mà không phải sửa kiến trúc tầng trên); bộ lọc bù/Madgwick cho IMU chống trôi góc trên RX238 thật; lượng tử hóa thực (`W4A16` / Action-Aware QVLA) và chưng cất policy tầng thấp xuống ESP32-S3.
 
 ---
 
