@@ -95,6 +95,26 @@
   </div>
 
   <div>
+    <div class="panel" style="margin-bottom:14px">
+      <h2>Camera FPV (ESP32-S3 CAM)</h2>
+      <div style="position:relative; width:100%; aspect-ratio:4/3; background:#070a12; border-radius:8px; overflow:hidden; border:1px solid var(--border); display:flex; align-items:center; justify-content:center;">
+        <img id="cam-img" src="/cam/stream" style="width:100%; height:100%; object-fit:contain; display:none;" onload="onCamLoad()" onerror="onCamError()" />
+        <div id="cam-placeholder" style="color:var(--dim); font-size:12px; text-align:center; padding:20px;">
+          <div style="font-size:22px; margin-bottom:6px;">📷</div>
+          Chưa có tín hiệu từ ESP32-S3 CAM<br>
+          <small style="color:#566483;">Gửi ảnh JPEG tới ws://&lt;ip&gt;:8080/ws/camera</small>
+        </div>
+        <div style="position:absolute; top:8px; left:8px; background:rgba(15,20,32,0.8); backdrop-filter:blur(4px); border:1px solid var(--border); padding:3px 8px; border-radius:6px; font-size:11px; display:flex; gap:8px;">
+          <span id="cam-status" style="color:var(--bad); font-weight:600;">● OFFLINE</span>
+          <span id="cam-fps" style="color:var(--dim);">0.0 FPS</span>
+        </div>
+      </div>
+      <div class="ctrl-row" style="margin-top:8px;">
+        <button id="btn-cam-reload" onclick="reloadCamera()" style="font-size:12px; padding:6px 10px;">Làm mới Stream</button>
+        <button onclick="window.open('/cam/latest.jpg', '_blank')" style="font-size:12px; padding:6px 10px;">Chụp ảnh tĩnh</button>
+      </div>
+    </div>
+
     <div class="panel">
       <h2>Telemetry</h2>
       <div id="telemetry"></div>
@@ -253,6 +273,42 @@ function log(msg, cls = '') {
   div.scrollTop = div.scrollHeight;
 }
 
+// ---------- camera ----------
+function onCamLoad() {
+  document.getElementById('cam-img').style.display = 'block';
+  document.getElementById('cam-placeholder').style.display = 'none';
+}
+function onCamError() {
+  document.getElementById('cam-img').style.display = 'none';
+  document.getElementById('cam-placeholder').style.display = 'block';
+}
+function reloadCamera() {
+  const img = document.getElementById('cam-img');
+  img.src = '/cam/stream?t=' + Date.now();
+  log('Làm mới kết nối camera stream...');
+}
+async function checkCameraStatus() {
+  try {
+    const res = await fetch('/cam/status');
+    if (!res.ok) return;
+    const data = await res.json();
+    const stEl = document.getElementById('cam-status');
+    const fpsEl = document.getElementById('cam-fps');
+    if (data.connected) {
+      stEl.textContent = '● LIVE';
+      stEl.style.color = 'var(--ok)';
+      fpsEl.textContent = `${data.fps} FPS`;
+      if (document.getElementById('cam-img').style.display === 'none') {
+        document.getElementById('cam-img').src = '/cam/stream?t=' + Date.now();
+      }
+    } else {
+      stEl.textContent = '● OFFLINE';
+      stEl.style.color = 'var(--bad)';
+      fpsEl.textContent = '0.0 FPS';
+    }
+  } catch (e) {}
+}
+
 // ---------- init ----------
 buildGroups();
 buildMotions();
@@ -275,6 +331,8 @@ document.getElementById('btn-reset-local').onclick = () => {
 
 setInterval(flushAngles, 60);         // throttle slider -> send
 setInterval(() => { if (ws && ws.readyState === WebSocket.OPEN) send({ type: 'config' }); }, 15000); // khoi phuc metadata neu mat
+setInterval(checkCameraStatus, 2000);
+checkCameraStatus();
 connect();
 log('Web panel sẵn sàng');
 </script>

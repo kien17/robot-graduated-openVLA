@@ -154,3 +154,34 @@
 - ESP32 ưu tiên xử lý `home`/`stop` ngay lập tức, không qua hàng đợi nội suy dài.
 - Mọi giá trị góc quá `[min,max]` bị clamp; nếu lệch quá 10 rad → coi như dữ liệu
   lỗi, bỏ qua và báo `error`.
+
+---
+
+## Camera FPV Stream (ESP32-S3 CAM ↔ Hub ↔ AI/Web)
+
+Nhằm phục vụ trực tiếp cho mô hình **NaVILA (Vision-Language-Action)** và quan sát FPV từ xa:
+
+### 1. WebSocket Endpoint: `/ws/camera`
+- **Publisher (ESP32-S3 CAM):**
+  - Kết nối tới `ws://<hub_ip>:<hub_port>/ws/camera`
+  - Gửi các khung hình nén JPEG nhị phân liên tục (`WSMsgType.BINARY`).
+  - Sử dụng lệnh `webSocket.sendBIN(fb->buf, fb->len)` từ thư viện `arduinoWebSockets`.
+- **Subscriber (AI / Client nhận luồng):**
+  - Kết nối tới `ws://<hub_ip>:<hub_port>/ws/camera?role=subscriber`
+  - Nhận ngay các frame binary bytes khi có frame mới được gửi từ ESP32-S3.
+
+### 2. HTTP Streaming & Snapshot Endpoints:
+- `GET /cam/stream`: Luồng HTTP MJPEG (`multipart/x-mixed-replace; boundary=frame`) xem trực tiếp mượt mà trên Browser và OpenCV `cv2.VideoCapture("http://<hub_ip>:8080/cam/stream")`.
+- `GET /cam/latest.jpg`: Tải 1 ảnh tĩnh JPEG mới nhất (tiện dụng cho NaVILA hoặc script phân tích thị giác).
+- `GET /cam/status`: Trả về JSON trạng thái:
+  ```json
+  {
+    "connected": true,
+    "publishers_count": 1,
+    "subscribers_count": 0,
+    "fps": 18.5,
+    "frame_count": 340,
+    "last_frame_size_bytes": 14250,
+    "last_seen_sec_ago": 0.05
+  }
+  ```

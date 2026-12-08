@@ -1,6 +1,9 @@
 #ifndef CALIB17_MOTION_TYPES_H
 #define CALIB17_MOTION_TYPES_H
 
+#define NUM_CH     17
+#define NUM_PCA_CH 16
+
 // Chi so khop dung trong dong tac (theo calib_17dof.json).
 enum {
   J_AR_L = 0, J_AR_R = 1, J_AP_L = 2, J_AP_R = 3, J_KP_L = 4, J_KP_R = 5,

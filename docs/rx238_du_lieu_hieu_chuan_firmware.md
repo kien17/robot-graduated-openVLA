@@ -148,23 +148,23 @@ Bảng HKD mới:
 
 | Index | Khớp | HOME (tick) | k (tick/°) | dir (+1/−1) | Ghi chú |
 |---:|---|---:|---|---|---|
-| 0 | ankle_roll_left | 385 | 1.3 | -1 | |
-| 1 | ankle_roll_right | 475 |1.7 | -1 | |
-| 2 | ankle_pitch_left | 335 |1.7 | -1 | |
-| 3 | ankle_pitch_right | 405 |1.7 | -1 | |
-| 4 | knee_pitch_left | 275 | |1.7 | 1 |
-| 5 | knee_pitch_right | 485 |1.7 | -1 | |
-| 6 | hip_pitch_left | 465 |1.7 | 1 | |
-| 7 | hip_pitch_right | 285 |1.7 | -1 | |
-| 8 | shoulder_pitch_left | 375 |1.7 | 1 | |
-| 9 | shoulder_pitch_right | 375 |1.7 | 1 | Kênh LEDC GPIO9, clamp cứng 200–520 |
-| 10 | elbow_yaw_left | 195 |1.7 | 1 | |
-| 11 | elbow_yaw_right | 455 |1.7 | 1 | |
-| 12 | forearm_yaw_left | 365 |1.7 | 1 | |
-| 13 | forearm_yaw_right | 285 |1.7 | 1 | |
-| 14 | hip_yaw_left | 475 |1.7 |  | |
-| 15 | hip_yaw_right | 295 |1.7 | | |
-| 16 | neck_yaw | 380 |1.3 | | MG90, LEDC GPIO18 |
+| 0 | ankle_roll_left | 385 | 2.222 | 1 | |
+| 1 | ankle_roll_right | 475 | 2.222 | 1 | |
+| 2 | ankle_pitch_left | 335 | 2.222 | 1 | |
+| 3 | ankle_pitch_right | 405 | 2.222 | 1 | |
+| 4 | knee_pitch_left | 275 | 2.222 | 1 | |
+| 5 | knee_pitch_right | 485 | 2.222 | 1 | |
+| 6 | hip_pitch_left | 465 | 2.222 | 1 | |
+| 7 | hip_pitch_right | 285 | 2.222 | 1 | |
+| 8 | shoulder_pitch_left | 375 | 2.222 | 1 | |
+| 9 | shoulder_pitch_right | 375 | 2.222 | 1 | Kênh LEDC GPIO9, clamp cứng 200–520 |
+| 10 | elbow_yaw_left | 195 | 2.222 | 1 | |
+| 11 | elbow_yaw_right | 455 | 2.222 | 1 | |
+| 12 | forearm_yaw_left | 365 | 2.222 | 1 | |
+| 13 | forearm_yaw_right | 285 | 2.222 | 1 | |
+| 14 | hip_yaw_left | 475 | 2.222 | 1 | |
+| 15 | hip_yaw_right | 295 | 2.222 | 1 | |
+| 16 | neck_yaw | 380 | 2.222 | | MG90, LEDC GPIO18 |
 
 ## 5. Yêu cầu chuyển động
 
