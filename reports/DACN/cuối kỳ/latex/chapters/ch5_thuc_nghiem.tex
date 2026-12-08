@@ -1,0 +1,269 @@
+% ==============================================================================
+% CHƯƠNG 5: THỰC NGHIỆM, BENCHMARK VÀ SO SÁNH ĐÁNH GIÁ
+% ==============================================================================
+\chapter{Thực nghiệm, Benchmark và So sánh Đánh giá}
+\label{ch:thuc_nghiem}
+
+\section{Môi trường và Cấu hình Thực nghiệm}
+
+Các thí nghiệm trong báo cáo được tiến hành trên ba hạ tầng độc lập tương ứng với từng tầng của hệ thống. Toàn bộ quá trình huấn luyện, suy luận và kiểm định OOF cho \textbf{LCVN Phiên bản 1} cũng như tinh chỉnh LoRA SFT cho nhân \textbf{NaVILA} được thực hiện trên \textbf{Google Colab Pro} (GPU NVIDIA A100-SXM4-40GB và NVIDIA L4-24GB). Các kiểm thử tích hợp lõi AI (14/14 mô-đun), chạy mô hình ngôn ngữ cục bộ \texttt{Qwen2.5-1.5B-Instruct} và mô phỏng vật lý MuJoCo 50 Hz được thực thi trên máy trạm cá nhân trang bị GPU NVIDIA GTX 1060 6GB (CUDA 12.1, PyTorch 2.5.1). Các phép đo chuyển giao tỷ lệ bước (C2) và kiểm chứng dáng đi thực tế (C3) được thực hiện trực tiếp trên phần cứng robot hình người 17-DOF \textbf{RX238} trên mặt sàn phẳng trong nhà.
+
+\section{Benchmark và Đánh giá LCVN --- Phiên bản 1 (Giải quyết C1 và C2)}
+\label{sec:eval_lcvn_v1}
+
+\subsection{Kết quả định lượng qua các pha nâng cấp (Phases G $\rightarrow$ H $\rightarrow$ I)}
+
+Để kiểm chứng trực tiếp \textbf{Thách thức C1} (khả năng dự đoán quỹ đạo, khoảng cách và điểm dừng từ một ảnh + một câu lệnh) và \textbf{Thách thức C2} (khả năng thích nghi tỷ lệ bước qua nhiều nền tảng robot khác nhau), Bảng~\ref{tab:v1_benchmark_phases} tổng hợp đầy đủ điểm số của LCVN Phiên bản 1 trên cả năm nguồn robot thuộc hai tập \texttt{val\_seen} (\texttt{recon}, \texttt{sacson}, \texttt{scand}, \texttt{stanford}, mỗi nguồn 75 mẫu đánh giá) và \texttt{val\_unseen} (\texttt{tartan\_drive}, 300 mẫu đánh giá) được trích xuất trực tiếp từ các nhật ký thực nghiệm \texttt{artifacts/phase\_g/} và \texttt{artifacts/phase\_h/}.
+
+\begin{table}[htbp]
+\centering
+\caption{Kết quả Benchmark chi tiết của LCVN Phiên bản 1 qua các pha nâng cấp trên 5 nguồn robot.}
+\label{tab:v1_benchmark_phases}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabularx}{\textwidth}{@{} l l c c c c c >{\bfseries}c @{}}
+\toprule
+\rowcolor{bkgray}
+Nguồn robot (Split) & Cấu hình / Pha & SR $\uparrow$ & ATE $\downarrow$ & RPE $\downarrow$ & FRF $\uparrow$ & HTF $\uparrow$ & Score $\uparrow$ \\
+\midrule
+\multirow{4}{*}{\makecell[l]{\texttt{tartan\_drive}\\(\texttt{val\_unseen}, $N=300$)}}
+ & Phase G Baseline & 0.2400 & 1.8759 & 0.3059 & 0.6719 & 0.9726 & 56.2285 \\
+ & Phase G Tuned & 0.3733 & 1.8260 & 0.2664 & 0.7047 & 0.9716 & 60.1978 \\
+ & Phase H \texttt{cross\_scale} & 0.4000 & 1.8377 & 0.2551 & 0.7038 & 0.9694 & 60.3131 \\
+ & Phase I Eval (\texttt{pooled\_mbr}) & 0.4300 & 1.8356 & 0.2531 & 0.6997 & 0.9733 & \textbf{60.3181} \\
+\midrule
+\multirow{4}{*}{\makecell[l]{\texttt{scand}\\(\texttt{val\_seen}, $N=75$)}}
+ & Phase G Baseline & 0.2933 & 0.8477 & 0.1398 & 0.5327 & 0.9651 & 46.8093 \\
+ & Phase G Tuned & 0.4800 & 1.0912 & 0.1681 & 0.5641 & 0.9670 & 50.3645 \\
+ & Phase H \texttt{cross\_scale} & 0.4800 & 1.1064 & 0.1599 & 0.5914 & 0.9652 & 52.4841 \\
+ & Phase I Eval (\texttt{pooled\_mbr}) & 0.4800 & 1.0842 & 0.1586 & 0.5920 & 0.9647 & \textbf{52.5844} \\
+\midrule
+\multirow{4}{*}{\makecell[l]{\texttt{recon}\\(\texttt{val\_seen}, $N=75$)}}
+ & Phase G Baseline & 0.5067 & 0.8180 & 0.1326 & 0.5081 & 0.7885 & 42.2481 \\
+ & Phase G Tuned & 0.5600 & 0.9239 & 0.1447 & 0.5550 & 0.7884 & \textbf{46.7063} \\
+ & Phase H \texttt{cross\_scale} & 0.5200 & 0.8554 & 0.1326 & 0.5507 & 0.7859 & 46.0130 \\
+ & Phase I Eval (\texttt{pooled\_mbr}) & 0.5200 & 0.8662 & 0.1330 & 0.5509 & 0.7863 & 46.0300 \\
+\midrule
+\multirow{4}{*}{\makecell[l]{\texttt{sacson}\\(\texttt{val\_seen}, $N=75$)}}
+ & Phase G Baseline & 0.4400 & 1.1491 & 0.1687 & 0.4926 & 0.7056 & 38.6483 \\
+ & Phase G Tuned & 0.4800 & 1.0811 & 0.1541 & 0.5048 & 0.7012 & \textbf{40.0690} \\
+ & Phase H \texttt{cross\_scale} & 0.4400 & 1.1339 & 0.1658 & 0.4902 & 0.7013 & 38.6484 \\
+ & Phase I Eval (\texttt{pool}) & 0.4267 & 1.1533 & 0.1622 & 0.4921 & 0.7023 & 38.7296 \\
+\midrule
+\multirow{4}{*}{\makecell[l]{\texttt{stanford}\\(\texttt{val\_seen}, $N=75$)}}
+ & Phase G Baseline & 0.8133 & 0.5747 & 0.0854 & 0.4459 & 0.7190 & 37.5602 \\
+ & Phase G Tuned & 0.8000 & 0.6014 & 0.0866 & 0.4705 & 0.7217 & \textbf{39.7662} \\
+ & Phase H \texttt{cross\_scale} & 0.8000 & 0.5975 & 0.0926 & 0.4653 & 0.7214 & 39.1767 \\
+ & Phase I Eval (\texttt{pool}) & 0.8000 & 0.6037 & 0.0879 & 0.4678 & 0.7221 & 39.5320 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Hình~\ref{fig:v1_bar_chart} trực quan hóa sự cải thiện điểm tổng hợp (\texttt{Score}) giữa cấu hình nền Phase G Baseline với các phiên bản nâng cấp Phase G Tuned, Phase H \texttt{cross\_scale} và Phase I trên cả năm nguồn robot. Có thể thấy ba kết luận khoa học rõ rệt:
+\begin{enumerate}
+    \item \textbf{Khẳng định khả năng nhận diện quỹ đạo và điểm dừng trong open-loop (C1):} Trên tập chưa từng thấy \texttt{tartan\_drive} (\texttt{val\_unseen}), tỷ lệ hoàn thành mục tiêu (\texttt{SR}) tăng gần gấp đôi từ $24.0\%$ (Phase G Baseline) lên \textbf{43.0\%} (Phase I), kéo điểm tổng hợp tăng $+4.09$ điểm từ $56.23$ lên \textbf{60.32}, với độ trung thực hướng quay đạt $\text{HTF} = 0.9733$. Tương tự trên \texttt{scand}, điểm tăng $+5.78$ điểm từ $46.81$ lên \textbf{52.58} ($\text{SR}$ tăng từ $29.3\%$ lên $48.0\%$). Điều này chứng minh chỉ từ một ảnh RGB và một câu lệnh, mô hình kết hợp đầu hồi quy FRF, \textit{length shrink} ($0.95\text{--}0.98$) và \textit{unwrapped yaw} hoàn toàn có khả năng ước lượng khoảng cách đi và vị trí dừng tin cậy.
+    \item \textbf{Hiệu quả của cơ chế \texttt{cross\_scale} so với \texttt{7b\_tta\_support} (C2):} Trên toàn bộ 5/5 nguồn robot của Phase H, cấu hình \texttt{cross\_scale} đều vượt trội hơn cấu hình \texttt{7b\_tta\_support} không chuẩn hóa tỷ lệ (ví dụ \texttt{tartan\_drive}: $60.3131$ vs.\ $59.7761$; \texttt{sacson}: $38.6484$ vs.\ $37.3216$; \texttt{stanford}: $39.1767$ vs.\ $38.6333$). Kết quả này xác nhận rằng hiệu chuẩn tỷ lệ bước theo từng miền robot mang lại lợi ích nhất quán hơn so với chỉ tăng cường TTA đơn thuần.
+    \item \textbf{Tính kỷ luật của kiểm định OOF (Phase I vs.\ Phase I2):} Bảng~\ref{tab:oof_gate} cho thấy khi thử nghiệm tối ưu thêm ở Phase I2, dù điểm trên tập toàn phần không giảm mạnh nhưng chỉ số kiểm định ngoài tập (\texttt{oof\_delta}) đều âm trên cả 5/5 nguồn (từ $-0.34$ đến $-1.84$ điểm). Cổng chấp nhận tự động đã từ chối toàn bộ cấu hình Phase I2 (\texttt{accepted: false}) và giữ lại cấu hình Phase I ổn định hơn, ngăn chặn hoàn toàn hiện tượng quá khớp hậu xử lý.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar,
+    bar width=7.5pt,
+    width=0.92\textwidth,
+    height=6.8cm,
+    ymin=32, ymax=66,
+    ylabel={Điểm tổng hợp WorldNav (\texttt{Score})},
+    symbolic x coords={tartan\_drive, scand, recon, stanford, sacson},
+    xtick=data,
+    x tick label style={font=\small},
+    legend style={at={(0.5,1.03)}, anchor=south, legend columns=4, font=\footnotesize},
+    ymajorgrids=true,
+    grid style=dashed,
+]
+\addplot[fill=gray!45, draw=gray!80] coordinates {
+    (tartan\_drive, 56.23) (scand, 46.81) (recon, 42.25) (stanford, 37.56) (sacson, 38.65)
+};
+\addplot[fill=bkcyan!55, draw=bkcyan!90] coordinates {
+    (tartan\_drive, 60.20) (scand, 50.36) (recon, 46.71) (stanford, 39.77) (sacson, 40.07)
+};
+\addplot[fill=bkblue!65, draw=bkblue] coordinates {
+    (tartan\_drive, 60.31) (scand, 52.48) (recon, 46.01) (stanford, 39.18) (sacson, 38.65)
+};
+\addplot[fill=teal!75, draw=teal!90!black] coordinates {
+    (tartan\_drive, 60.32) (scand, 52.58) (recon, 46.03) (stanford, 39.53) (sacson, 38.73)
+};
+\legend{Phase G Base, Phase G Tuned, Phase H Cross-Scale, Phase I Eval}
+\end{axis}
+\end{tikzpicture}
+\caption{So sánh điểm tổng hợp (\texttt{Score}) của LCVN Phiên bản 1 qua các pha trên 5 nguồn dữ liệu robot.}
+\label{fig:v1_bar_chart}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Kết quả kiểm định Out-of-Fold (OOF) và Cổng chấp nhận giữa Phase H, Phase I và Phase I2.}
+\label{tab:oof_gate}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabularx}{0.92\textwidth}{@{} l c c c c c @{}}
+\toprule
+\rowcolor{bkgray}
+Nguồn dữ liệu & Phase H Score & Phase I OOF & Phase I2 OOF & \texttt{oof\_delta} & Chấp nhận I2? \\
+\midrule
+\texttt{tartan\_drive} (\texttt{val\_unseen}) & 59.7761 & \textbf{60.3181} & 59.8505 & $-0.4676$ & \texttt{false} \\
+\texttt{scand} (\texttt{val\_seen}) & 52.3330 & \textbf{52.5844} & 50.7407 & $-1.8436$ & \texttt{false} \\
+\texttt{recon} (\texttt{val\_seen}) & 45.9314 & \textbf{46.0300} & 45.6862 & $-0.3437$ & \texttt{false} \\
+\texttt{stanford} (\texttt{val\_seen}) & 38.6333 & \textbf{39.5320} & 38.8017 & $-0.7303$ & \texttt{false} \\
+\texttt{sacson} (\texttt{val\_seen}) & 37.3216 & \textbf{38.7296} & 37.5063 & $-1.2233$ & \texttt{false} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Phân tích Ưu điểm và Nhược điểm của LCVN Phiên bản 1}
+
+\textbf{Ưu điểm nổi bật:} Phiên bản 1 tối ưu hóa nhất quán trực tiếp theo cấu trúc toán học của thước đo WorldNav, đạt độ ổn định hướng quay vượt trội ($\text{HTF} > 0.96$ trên \texttt{tartan\_drive} và \texttt{scand}) nhờ loại bỏ hiện tượng nhảy pha $\pm 2\pi$ và rung yaw. Đầu hồi quy \texttt{head\_b\_qwen7b\_frf} kết hợp cơ chế \texttt{cross\_scale} và tổ hợp 6 mô hình giúp hệ thống tổng quát hóa rất mạnh sang miền chưa thấy (\texttt{tartan\_drive} đạt $60.32$ điểm), đồng thời quy trình kiểm định OOF đảm bảo không quá khớp hậu xử lý.
+
+\textbf{Nhược điểm cốt lõi:} Thứ nhất, chi phí suy luận của tổ hợp 6 mô hình gồm nhánh 7B và Mirror TTA còn nặng, chưa thể chạy thời gian thực ở tần số $1\text{--}2\text{ Hz}$ trên phần cứng cục bộ tầm trung. Thứ hai, trên các môi trường trong nhà chật hẹp có nhiều khúc cua khuất tầm nhìn như \texttt{sacson} ($\text{Score} \approx 38.73$, $\text{HTF} \approx 0.70$) và \texttt{stanford} ($\text{FRF} \approx 0.47$), dự đoán thuần open-loop từ một ảnh ban đầu vẫn gặp sai số tích lũy khi hành lang bị che khuất. Thứ ba, bản 1 chưa tự thích ứng tức thời khi gặp vật cản động mới xuất hiện giữa chừng.
+
+\section{Benchmark và Đánh giá LCVN --- Phiên bản 2}
+\label{sec:eval_lcvn_v2}
+
+\begin{editnote}[Số liệu Benchmark \& Ưu/Nhược điểm Phiên bản 2 --- Anh Nguyễn Tấn Lộc điền]
+Anh Lộc điền bảng số liệu benchmark thực tế của Phiên bản 2 (so với bài báo gốc \texttt{LCVN-Uni}) vào Bảng~\ref{tab:v2_benchmark} và hoàn thiện hai đoạn phân tích ưu, nhược điểm ngay bên dưới.
+\end{editnote}
+
+\begin{table}[htbp]
+\centering
+\caption{Kết quả Benchmark sau nâng cấp của LCVN Phiên bản 2 (máy anh Nguyễn Tấn Lộc).}
+\label{tab:v2_benchmark}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabularx}{0.92\textwidth}{@{} l l c c c c c c @{}}
+\toprule
+\rowcolor{bkgray}
+Phân tập / Nguồn & Phiên bản & SR $\uparrow$ & ATE $\downarrow$ & RPE $\downarrow$ & FRF $\uparrow$ & HTF $\uparrow$ & Score $\uparrow$ \\
+\midrule
+\texttt{val\_seen} & Bài báo gốc \texttt{LCVN-Uni} & \textit{[--]} & \textit{[--]} & \textit{[--]} & \textit{[--]} & \textit{[--]} & \textit{[--]} \\
+\texttt{val\_seen} & \textbf{LCVN Phiên bản 2} & \textit{[--]} & \textit{[--]} & \textit{[--]} & \textit{[--]} & \textit{[--]} & \textit{[--]} \\
+\midrule
+\texttt{val\_unseen} & Bài báo gốc \texttt{LCVN-Uni} & \textit{[--]} & \textit{[--]} & \textit{[--]} & \textit{[--]} & \textit{[--]} & \textit{[--]} \\
+\texttt{val\_unseen} & \textbf{LCVN Phiên bản 2} & \textit{[--]} & \textit{[--]} & \textit{[--]} & \textit{[--]} & \textit{[--]} & \textit{[--]} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Ưu điểm của LCVN Phiên bản 2:} \textit{[Anh Lộc tóm tắt 2--3 điểm mạnh nổi bật nhất của Phiên bản 2 --- ví dụ tốc độ suy luận, khả năng tổng quát hóa trên một số dạng câu lệnh/cảnh nhất định, hoặc sự gọn nhẹ của kiến trúc.]}
+
+\textbf{Nhược điểm của LCVN Phiên bản 2:} \textit{[Anh Lộc tóm tắt 2--3 điểm hạn chế còn tồn tại của Phiên bản 2 để làm cơ sở đối chiếu và bù trừ khi kết hợp với Phiên bản 1 ở Giai đoạn 2.]}
+
+\section{So sánh tổng hợp: Bài báo gốc LCVN, Phiên bản 1 và Phiên bản 2}
+\label{sec:compare_3_versions}
+
+Bảng~\ref{tab:compare_all_lcvn} đối chiếu trực tiếp ba mốc phát triển của nhánh LCVN nhằm làm rõ đóng góp của từng phiên bản độc lập và cơ sở khoa học cho việc hợp nhất hai phiên bản ở Giai đoạn 2.
+
+\begin{table}[htbp]
+\centering
+\caption{So sánh đa chiều giữa Bài báo gốc LCVN, Phiên bản 1 và Phiên bản 2.}
+\label{tab:compare_all_lcvn}
+\renewcommand{\arraystretch}{1.2}
+\small
+\begin{tabularx}{\textwidth}{@{} >{\bfseries}p{2.3cm} X X X @{}}
+\toprule
+\rowcolor{bkgray}
+Tiêu chí & Bài báo gốc (\texttt{LCVN-Uni}) & LCVN Phiên bản 1 (\texttt{worldnav/}) & LCVN Phiên bản 2 (Nhánh anh Lộc) \\
+\midrule
+Kiến trúc \& Biểu diễn & VLM nền tảng sinh tuần tự action/waypoint; dễ lệch chỉ số bước và rung góc quay. & \texttt{Qwen2.5-VL-7B} + \texttt{head\_b\_qwen7b\_frf}, pose tuyệt đối ($T \leq 27$), unwrapped yaw, 6-model ensemble + MBR/TTA. & \textit{[Điền tóm tắt kiến trúc Phiên bản 2]} \\
+\midrule
+Xử lý tỷ lệ đa robot (C2) & Dùng chung một tỷ lệ bước cho mọi nguồn dữ liệu. & Có tầng \texttt{cross\_scale} tinh chỉnh riêng (\texttt{step\_mult}, \texttt{shrink\_factor}, \texttt{stop\_threshold}) cho từng miền robot. & \textit{[Điền cơ chế xử lý tỷ lệ của Bản 2]} \\
+\midrule
+Benchmark nổi bật & Mốc tham chiếu cơ sở (baseline). & \texttt{tartan\_drive} (\texttt{val\_unseen}): \textbf{60.32} ($\text{HTF}=0.973$, $\text{SR}=0.43$); \texttt{scand}: \textbf{52.58}; kiểm định OOF chặt. & \textit{[Điền điểm benchmark nổi bật Bản 2]} \\
+\midrule
+Ưu điểm chính & Cấu trúc thống nhất, đơn giản, dễ tái lập làm mốc chuẩn. & Tối ưu sát FRF/HTF, độ ổn định hướng quay rất cao, tổng quát hóa mạnh sang \texttt{val\_unseen}, chống quá khớp OOF. & \textit{[Điền ưu điểm nổi bật của Bản 2]} \\
+\midrule
+Nhược điểm chính & Dễ đi quá đích (phạt FRF), rung yaw (phạt HTF), tốc độ sinh tuần tự chậm. & Chi phí tính toán 7B + ensemble còn cao; cảnh trong nhà khuất góc (\texttt{sacson}) điểm HTF còn thấp ($\sim 0.70$). & \textit{[Điền nhược điểm cốt lõi của Bản 2]} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Thực nghiệm trên Nền tảng RX238 (Đánh giá C2, C3 và Nhân NaVILA/PPO)}
+\label{sec:eval_rx238}
+
+\subsection{Kết quả Nhân NaVILA, Huấn luyện PPO và Lõi AI 14/14 mô-đun}
+
+Trước khi mở rộng sang LCVN, các thành phần nền tảng của nhân \textbf{NaVILA -- RX238} đã được kiểm chứng định lượng đầy đủ và tổng hợp tại Bảng~\ref{tab:rx238_core_results}. Trên hạ tầng Colab A100, mô hình NaVILA 8B suy luận Zero-shot đạt độ trễ $1.79\text{ s}$, tiêu thụ cực đại $17.43\text{ GiB}$ VRAM và sinh chính xác chỉ dẫn hành động từ 8 khung hình MuJoCo. Khi tinh chỉnh LoRA SFT trên dữ liệu FPV của RX238, hàm mất mát giảm mượt từ $1.1728$ xuống trung bình $0.402$ (như minh họa trên Hình~\ref{fig:navila_loss_rmse}), và độ trễ sau khi gộp trọng số LoRA là $1.82\text{ s}$.
+
+Ở tầng vận động MuJoCo, chính sách đi bộ \textbf{PPO v4} (9.8 triệu timesteps, mạng MLP $[512, 256, 128]$) giúp robot đi thẳng trung bình \textbf{0.304 m} (tăng \textbf{+32\%} so với mức $0.230\text{ m}$ của v1), đạt độ nhất quán \textbf{100\% luôn tiến về phía trước} (giá trị nhỏ nhất $+0.222\text{ m}$ so với $-0.057\text{ m}$ của v1). Đồng thời, toàn bộ \textbf{14/14 mô-đun phần mềm và lõi AI} (MuJoCo, Servo, IMU, Encoders, Battery, Bridge, OpenVLA wrapper, 4 loại bộ nhớ, Safety, EventBus, Sleep) vượt qua kiểm thử tích hợp trong $15.7\text{ s}$, và mô hình ngôn ngữ cục bộ \texttt{Qwen2.5-1.5B-Instruct} vận hành thực tế trên GPU GTX 1060 6GB ở tốc độ $7.6\text{ tok/s}$ với $3.4\text{ GB}$ VRAM.
+
+\begin{table}[htbp]
+\centering
+\caption{Tổng hợp kết quả định lượng các thành phần nền tảng nhân NaVILA -- RX238.}
+\label{tab:rx238_core_results}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabularx}{\textwidth}{@{} >{\bfseries}p{3.4cm} p{3.6cm} p{3.6cm} X @{}}
+\toprule
+\rowcolor{bkgray}
+Thành phần & Chỉ số trước / Baseline & Chỉ số sau cải tiến & Nhận xét kỹ thuật \\
+\midrule
+PPO Walking (MuJoCo) & v1: $0.230\text{ m}$ avg, hay đi ngược (min $-0.057\text{ m}$) & \textbf{v4: $0.304\text{ m}$ avg}, max $0.342\text{ m}$, min $+0.222\text{ m}$ & Tăng $+32\%$ quãng đường, $100\%$ tiến thẳng, reward $1509$. \\
+\midrule
+NaVILA 8B (Colab A100) & Zero-shot: $1.79\text{ s}$, $17.43\text{ GiB}$ VRAM & \textbf{LoRA SFT}: loss $1.1728 \rightarrow 0.402$, latency $1.82\text{ s}$ & Hội tụ tốt trên ảnh FPV $0.364\text{ m}$; cần tối ưu tốc độ ở GĐ2. \\
+\midrule
+Qwen2.5-1.5B (GTX 1060) & --- & Load $10.1\text{ s}$, $3.4\text{ GB}$ VRAM, $7.6\text{ tok/s}$ & Chạy được pipeline ngôn ngữ cục bộ không cần Cloud. \\
+\midrule
+Kiểm thử tích hợp & --- & \textbf{14/14 mô-đun PASSED} ($15.7\text{ s}$) & Đảm bảo ổn định hệ thống trước khi chạy phần cứng thật. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[b]{0.47\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{training_loss.png}
+    \caption{Đường cong suy giảm hàm mất mát khi tinh chỉnh LoRA SFT trên tập dữ liệu FPV RX238.}
+    \label{fig:train_loss}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.47\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{tracking_rmse.png}
+    \caption{Sai số bám quỹ đạo (RMSE) trong quá trình kiểm chứng mô phỏng điều khiển khớp.}
+    \label{fig:track_rmse}
+\end{subfigure}
+\caption{Kết quả huấn luyện LoRA SFT nhân NaVILA và đánh giá bám quỹ đạo trên Digital Twin RX238.}
+\label{fig:navila_loss_rmse}
+\end{figure}
+
+\subsection{Thực nghiệm Hiệu chuẩn Tỷ lệ Bước (C2) và Robot thật RX238 đi ngoài đời thực (C3)}
+
+Để trả lời định lượng cho \textbf{Thách thức C2} (chuyển giao tỷ lệ bước đi từ tập nhỏ dữ liệu mô phỏng thay vì đo đạc thủ công) và \textbf{Thách thức C3} (đánh giá khoảng cách góc nhìn $0.364\text{ m}$ cùng dao động thân/trôi góc IMU trên phần cứng thật), Bảng~\ref{tab:c2_c3_real} thiết lập khung đo đạc thống nhất giữa mô phỏng MuJoCo (\texttt{Rx238Sim}) và phần cứng \textbf{RX238 bước đi thực tế ngoài đời thực}.
+
+\begin{editnote}[Điền số liệu đo thực tế từ Robot thật RX238 (Giai đoạn 11/12 -- 15/12)]
+Sau khi chạy code dáng đi thực tế cho robot thật RX238 trên mặt sàn phòng thí nghiệm, nhóm điền số liệu đo được (quãng đường thực, sai số góc lệch, biên độ pitch/roll từ MPU6050, thời gian hiệu chuẩn thủ công vs.\ thu $N$ mẫu MuJoCo) vào Bảng~\ref{tab:c2_c3_real} và chèn thêm ảnh chụp chuỗi bước đi thật của RX238 tại mục này.
+\end{editnote}
+
+\begin{table}[htbp]
+\centering
+\caption{Khung tổng hợp đánh giá Hiệu chuẩn Tỷ lệ Bước (C2) và Thực nghiệm Robot thật RX238 (C3).}
+\label{tab:c2_c3_real}
+\renewcommand{\arraystretch}{1.2}
+\small
+\begin{tabularx}{\textwidth}{@{} >{\bfseries}p{3.4cm} p{2.8cm} p{2.8cm} X @{}}
+\toprule
+\rowcolor{bkgray}
+Kịch bản đo đạc & MuJoCo (\texttt{Rx238Sim}) & Robot thật RX238 & Phân tích Sim-to-Real Gap (C2 \& C3) \\
+\midrule
+Đi thẳng $N$ bước (ước lượng $\Delta x$/bước) & \textit{[Điền $\Delta x_{\text{sim}}$ (m)]} & \textit{[Điền $\Delta x_{\text{real}}$ (m)]} & Đánh giá tỷ lệ chuyển giao từ tập dữ liệu mô phỏng nhỏ so với đo tay (C2). \\
+\midrule
+Rẽ trái/phải $M$ chu kỳ (ước lượng $\Delta\psi$/chu kỳ) & \textit{[Điền $\Delta\psi_{\text{sim}}$ ($^\circ$)]} & \textit{[Điền $\Delta\psi_{\text{real}}$ ($^\circ$)]} & Sai lệch do ma sát đế chân thực tế và độ rơ servo MG995. \\
+\midrule
+Dao động thân (Pitch / Roll cực đại) & \textit{[Điền $\pm\theta_{\text{sim}}$ ($^\circ$)]} & \textit{[Điền $\pm\theta_{\text{real}}$ ($^\circ$)]} & Định lượng rung lắc ảnh hưởng trực tiếp tới khung hình \texttt{head\_cam} $0.364\text{ m}$ (C3). \\
+\midrule
+Trôi góc hướng IMU sau $30\text{ s}$ (Yaw Drift) & Chế độ \texttt{firmware}: \textit{[Điền ($^\circ$)]} & MPU6050 thật: \textit{[Điền ($^\circ$)]} & Xác nhận nhu cầu bổ sung bộ lọc bù/Madgwick cho IMU ở GĐ2. \\
+\bottomrule
+\end{tabularx}
+\end{table}

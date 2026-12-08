@@ -1,47 +1,17 @@
-# HCMUT Thesis/Dissertation Template
+# Dự án LaTeX — Báo cáo Đồ án Chuyên ngành (KHMT — HK261)
 
-Đây là template sử dụng trong trình bày báo cáo luận văn tốt nghiệp cũng như thực tập tốt nghiệp. Ngoài ra, template này cũng có thể được sử dụng cho các báo cáo khác.
+## Cách biên dịch nhanh (Overleaf hoặc TeX Live)
+1. **Trên Overleaf (khuyên dùng cho nhóm 3 người sửa song song):**
+   - Nén toàn bộ thư mục `latex/` thành file `.zip` → chọn **New Project → Upload Project** trên Overleaf.
+   - Trong **Menu → Compiler**, giữ mặc định **`pdfLaTeX`** và **Main document** là **`main.tex`**.
+   - Bấm **Recompile** để xuất PDF đầy đủ tiếng Việt (`babel[vietnamese]` + `T5`), mục lục, biểu đồ `pgfplots`, sơ đồ `TikZ` và tài liệu tham khảo `IEEEtran`.
+2. **Biên dịch cục bộ (nếu máy có cài TeX Live / MiKTeX):**
+   ```bash
+   latexmk -pdf -interaction=nonstopmode main.tex
+   ```
 
-Mẫu này được thiết kế sử dụng cho sinh viên khoa máy tính ở Đại học Bách Khoa, Đại học Quốc Gia Hồ Chí Minh. Các sinh viên khác cũng có thể sử dụng nếu thấy mẫu trình bày hữu ích.
-
-GitHub link: https://github.com/thanhhungqb/thesis-template
-
-Overleaf link: https://www.overleaf.com/read/mhtyqqdbdbmg
-
-# Sử dụng template này
-Nếu bạn thấy mẫu này hữu ích và bắt đầu muốn sử dụng chúng thì bạn có thể làm theo hai cách:
-
-1) Clone từ github theo đường link ở trên
-
-2) Tạo từ template ở Overleaf: https://www.overleaf.com/latex/templates/hcmut-thesis-slash-dissertation-template/zsbhtnzktbsy
-
-3) Clone Overleaf project:
-- Đăng nhập Overleaf (có thể dùng tài khoản Gmail để đăng nhập hoặc [tạo mới tài khoản ](https://www.overleaf.com?r=2f24873e&rm=d&rs=b))
-- Vào lại Overleaf project (refresh trang: https://www.overleaf.com/read/mhtyqqdbdbmg) và tạo bản copy để bắt đầu làm việc
-
-## Một số gợi ý về sử dụng
-- Để đơn giản, demo chỉ bao gồm 1 file `demo-Chapter1.tex` và đặt ngay trong thư mục gốc, tuy nhiên nếu nhiều chương hay mỗi chương lại có nhiều section dài (đủ tách ra nhỏ hơn để viết cho gọn) thì nên tổ chức vào các thư mục con, tuy nhiên cũng không nên tách quá nhỏ vì sẽ rối
-- figures nên được để trong 1 thư mục riêng, e.g., `figs`, và trong đó mỗi chapter nên có 1 thư mục con tương ứng (`figs/intro`, `figs/related-word`, etc.)
-- Thực sự có chút khác biệt về font `Times New Roman` trên `latex`, setup hiện tại là đủ dùng trong phần lớn trường hợp, có thể tham khảo thêm về font tại đây https://tex.stackexchange.com/questions/270571/latex-12pt-is-different-from-actual-font-size-12-on-microsoft-word . Tuy nhiên, điều đó trong phần lớn các trường hợp là không thực sự cần thiết.
-
-## Điều chỉnh lại (số) thứ tự trích dẫn
-
-Thường được làm khi đã hoàn thiện báo cáo, sắp in ra và muốn tự điều chỉnh lại thứ thứ theo mong muốn/quy định hơi khác biệt mà các style có sẵn chưa có:
- ví dụ, `trích dẫn tiếng Việt đưa lên trước` rồi mới tới các tài liệu tiếng Anh
-
-(áp dụng với Overleaf, nếu build offline thì cũng tìm file tương tự)
-
-- vào `Logs and output files` để tìm và lấy về file `output.bbl`
-- copy toàn bộ nội dung file đó, lưu lại với tên mới (e.g., `manually.bbl`)
-- Điều chỉnh lại theo thứ tự mình muốn/quy định, ví dụ, trích dẫn tiếng Việt đưa lên trước
-- mở file `thesisdemo.tex` (hoặc file main mà bạn đã `đổi tên`)
-- comment 2 dòng bibliography tự động sau:
-
-    	\bibliographystyle{plain} % ieeetr
-    	\bibliography{refs} 
-- bỏ comment cho dòng sau để dùng chế độ manually
-        
-        \input{manually.bbl}
-
-
-Hoan nghênh mọi góp ý cũng như đóng góp của các bạn.
+## Danh sách các ô `editnote` cần 3 thành viên điền bổ sung trước khi nộp (21/12/2026)
+- `chapters/frontmatter.tex`: Điền tên **Hội đồng**, **Giảng viên hướng dẫn**, và xác nhận lại bảng phân công 3 thành viên.
+- `chapters/ch3_thiet_ke.tex` (Mục 3.3), `chapters/ch4_hien_thuc.tex` (Mục 4.2), `chapters/ch5_thuc_nghiem.tex` (Mục 5.3 & Bảng 5.4): **Anh Nguyễn Tấn Lộc** điền kiến trúc, benchmark và ưu/nhược điểm của **LCVN Phiên bản 2**.
+- `chapters/ch4_hien_thuc.tex` (Mục 4.3.3) & `chapters/ch5_thuc_nghiem.tex` (Mục 5.5.2, Bảng 5.6): Điền thông số và ảnh chụp **Robot thật RX238 bước đi ngoài đời thực** + kết quả đo **Scale Calibration (C2)** và **IMU Drift (C3)**.
+- Sau khi điền xong, xóa các khối `\begin{editnote}...\end{editnote}` trước khi xuất PDF nộp Khoa.

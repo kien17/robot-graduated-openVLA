@@ -1,0 +1,143 @@
+% ==============================================================================
+% CHƯƠNG 3: NỀN TẢNG ROBOT RX238 VÀ THIẾT KẾ KIẾN TRÚC NHÂN NAVILA - LCVN
+% ==============================================================================
+\chapter{Nền tảng Robot RX238 và Thiết kế Kiến trúc}
+\label{ch:thiet_ke}
+
+\section{Kiến trúc tổng thể và Nền tảng nhân NaVILA -- RX238}
+\label{sec:overall_arch}
+
+Kiến trúc tổng thể của hệ thống được thiết kế theo mô hình phân lớp nhằm kết nối mượt mà từ nền tảng nhân \textbf{NaVILA} ban đầu sang hai phiên bản nghiên cứu mở rộng của \textbf{LCVN}, đồng thời duy trì một giao diện điều khiển thống nhất xuống cả môi trường mô phỏng \textbf{MuJoCo} lẫn phần cứng \textbf{Robot thật RX238 17-DOF}. Hình~\ref{fig:overall_arch} minh họa tổng quan luồng dữ liệu, vị trí của ba vấn đề thách thức (C1, C2, C3) và điểm dự kiến hợp nhất hai phiên bản LCVN trong Giai đoạn 2.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[
+    node distance=0.75cm and 0.9cm,
+    box/.style={rectangle, draw=bkblue, fill=bkgray, rounded corners=3pt, minimum height=1.05cm, text width=3.4cm, align=center, font=\small, line width=0.8pt},
+    corebox/.style={rectangle, draw=bkblue, fill=blue!10, rounded corners=3pt, minimum height=1.15cm, text width=3.8cm, align=center, font=\small\bfseries, line width=1.1pt},
+    v2box/.style={rectangle, draw=warnframe, fill=warnbg, rounded corners=3pt, minimum height=1.15cm, text width=3.5cm, align=center, font=\small, line width=0.9pt},
+    hwbox/.style={rectangle, draw=teal!80!black, fill=teal!8, rounded corners=3pt, minimum height=1.05cm, text width=3.8cm, align=center, font=\small, line width=0.8pt},
+    tag/.style={rectangle, draw=red!70!black, fill=red!8, rounded corners=2pt, font=\scriptsize\bfseries, inner sep=3pt},
+    arr/.style={-{Stealth[length=2.5mm]}, thick, color=bkblue},
+    dasharr/.style={-{Stealth[length=2.5mm]}, thick, dashed, color=warnframe}
+]
+    % Tầng đầu vào
+    \node[box, text width=5.6cm] (input) {Đầu vào đa phương thức\\{\scriptsize Ảnh RGB ban đầu $I_0$ (hoặc chuỗi 8 ảnh) + Câu lệnh ngôn ngữ $L$}};
+
+    % Tầng mô hình: Nhân NaVILA + 2 phiên bản LCVN
+    \node[corebox, below left=1.0cm and 0.3cm of input] (lcvn1) {LCVN Phiên bản 1\\{\scriptsize \normalfont Qwen2.5-VL 7B + FRF Head\\Unwrapped Yaw, Cross-Scale, MBR}};
+    \node[v2box, below right=1.0cm and 0.3cm of input] (lcvn2) {\textbf{LCVN Phiên bản 2}\\{\scriptsize (Nhánh độc lập --- máy anh Lộc)\\Chưa kết hợp với Phiên bản 1}};
+    \node[box, left=0.8cm of lcvn1, text width=3.0cm] (navila) {\textbf{Nhân NaVILA}\\{\scriptsize LLaMA-3-8B + SigLIP\\8-frame Closed-loop}};
+
+    % Điểm ghép GĐ2
+    \node[box, below=1.05cm of $(lcvn1.south)!0.5!(lcvn2.south)$, text width=6.2cm, dashed, draw=warnframe, fill=warnbg] (fusion) {\textbf{Giai đoạn 2 (ĐATN): Hợp nhất Phiên bản 1 + Phiên bản 2}\\{\scriptsize Kết hợp ưu điểm hai bản LCVN + Tầng phản hồi vòng kín}};
+
+    % Tầng Scale Calibration (C2)
+    \node[corebox, below=0.95cm of fusion, text width=7.0cm] (scale) {Tầng Hiệu chuẩn Tỷ lệ Bước đi (Scale Calibration)\\{\scriptsize \normalfont Ánh xạ quỹ đạo $[\Delta x, \Delta y, \Delta\psi]$ $\rightarrow$ Lệnh bước/vận tốc theo dữ liệu nhỏ từ Sim}};
+
+    % Tầng Thực thi: MuJoCo vs Robot thật
+    \node[hwbox, below left=0.95cm and 0.2cm of scale] (sim) {\textbf{Digital Twin MuJoCo (50 Hz)}\\{\scriptsize \texttt{Rx238Sim}, \texttt{head\_cam} ($0.364\text{ m}$)\\IMU 3 chế độ + PPO Walking}};
+    \node[hwbox, below right=0.95cm and 0.2cm of scale] (real) {\textbf{Robot thật RX238 17-DOF}\\{\scriptsize ESP32-S3 + 2$\times$PCA9685 + 17 Servo\\MPU6050 IMU + Hub WebSocket}};
+
+    % Nhãn thách thức
+    \node[tag, right=0.25cm of input] (c1) {C1: Open-loop};
+    \node[tag, right=0.25cm of scale] (c2) {C2: Scale};
+    \node[tag, right=0.25cm of real] (c3) {C3: Viewpoint/IMU};
+
+    % Mũi tên
+    \draw[arr] (input.south) -| (navila.north);
+    \draw[arr] (input.south) -- (lcvn1.north);
+    \draw[arr] (input.south) -- (lcvn2.north);
+    \draw[dasharr] (lcvn1.south) -- (fusion.north west);
+    \draw[dasharr] (lcvn2.south) -- (fusion.north east);
+    \draw[arr] (lcvn1.south) |- ([yshift=0.2cm]scale.north west) -- (scale.north west);
+    \draw[arr] (navila.south) |- (scale.west);
+    \draw[arr] (scale.south) -- (sim.north);
+    \draw[arr] (scale.south) -- (real.north);
+    \draw[arr, <->, color=teal!80!black] (sim.east) -- node[above, font=\scriptsize]{\textit{Single Source}} (real.west);
+\end{tikzpicture}%
+}
+\caption{Kiến trúc tổng thể hệ thống từ nhân NaVILA mở rộng sang 2 phiên bản LCVN, gắn với 3 thách thức cốt lõi (C1--C3) và nền tảng RX238.}
+\label{fig:overall_arch}
+\end{figure}
+
+\subsection{Thiết kế phần cứng Robot 17-DOF RX238 và Giao thức WebSocket}
+
+Robot hình người \textbf{RX238} được thiết kế theo hướng chi phí thấp, gọn nhẹ với tổng chiều cao $0.364\text{--}0.410\text{ m}$ và tổng khối lượng $1.85\text{ kg}$ (trong đó khối thân chiếm $1.10\text{ kg}$, hai chân gồm đùi $0.14\text{ kg}\times 2$, cẳng chân $0.12\text{ kg}\times 2$, bàn chân $0.12\text{ kg}\times 2$, hai tay và đầu phân bố phần còn lại). Cơ cấu chấp hành sử dụng 16 động cơ servo \textbf{MG995} (mô-men xoắn cực đại $1.08\text{ N}\cdot\text{m}$) cho tay, chân, hông và 1 servo \textbf{MG90} ($0.14\text{ N}\cdot\text{m}$) cho khớp cổ \texttt{neck\_yaw}. Các khớp được điều khiển thông qua vi điều khiển \textbf{ESP32-S3} kết nối hai mạch mở rộng PWM \textbf{PCA9685} (giao tiếp I2C), đi kèm cảm biến quán tính 6 trục \textbf{MPU6050} (địa chỉ I2C \texttt{0x68}) và mạch đo điện áp pin \textbf{2S LiPo} qua chân ADC.
+
+Để tách biệt hoàn toàn gánh nặng suy luận AI khỏi vi điều khiển, firmware trên ESP32-S3 được thiết kế theo mô hình \textit{bridge-only}: vi điều khiển chỉ đảm nhận vai trò nhận lệnh góc khớp qua WebSocket, kiểm tra giới hạn an toàn, phát xung PWM và gửi ngược dữ liệu cảm biến (IMU, pin). Toàn bộ kết nối tập trung tại \textbf{Hub WebSocket} (\texttt{features/server/hub.py}) với hai kênh tách biệt \texttt{/ws/robot} (cho ESP32 thật hoặc robot ảo) và \texttt{/ws/web} (cho giao diện điều khiển trình duyệt), giao tiếp theo chuẩn JSON trong \texttt{docs/protocol.md}. Song song đó, tầng lõi AI hỗ trợ gồm bốn loại bộ nhớ (\textit{Working, Episodic, Semantic, Procedural}), bộ giám sát an toàn (\texttt{SafetyMonitor} với kill switch, watchdog tự về tư thế Home và giám sát mức pin), hàng đợi sự kiện (\texttt{EventBus}), chu trình nghỉ (\texttt{SleepManager}) và pipeline ngôn ngữ \texttt{Qwen2.5-1.5B-Instruct}.
+
+\subsection{Thiết kế Digital Twin MuJoCo và Mô hình hóa cho C2, C3}
+
+Toàn bộ thông số cơ khí đo từ bản vẽ CAD (\texttt{models/rx238\_geometry.json}) và thông số hiệu chuẩn xung thực tế từng servo (\texttt{features/configs/calib\_17dof.json}, lưu \texttt{pulse\_home}, \texttt{pulse\_min}, \texttt{pulse\_max}, \texttt{direction}) được hợp nhất qua trình biên dịch tự động \texttt{gen\_mjcf.py} để xuất ra tệp vật lý chuẩn MuJoCo \texttt{models/rx238\_humanoid.xml}. Cách tiếp cận \textit{Single Source of Truth} này đảm bảo ánh xạ song ánh hai chiều giữa góc khớp radian trong mô phỏng và xung điều khiển PCA9685 trên phần cứng thực tế với sai số khứ hồi $\leq 10^{-16}\text{ rad}$.
+
+Trên lõi mô phỏng \texttt{Rx238Sim} chạy chuẩn ở tần số \textbf{50 Hz} ($\Delta t_{\text{sim}} = 0.002\text{ s}$, \texttt{frame\_skip} $= 10$), nhóm thiết kế trực tiếp hai cơ chế phục vụ Thách thức C2 và C3:
+\begin{itemize}
+    \item \textbf{Phục vụ C2 (Hiệu chuẩn tỷ lệ bước từ dữ liệu nhỏ):} Cho phép chạy tự động một tập nhỏ các đoạn di chuyển cơ bản (tiến thẳng $N$ bước, rẽ trái/phải $M$ chu kỳ) trong MuJoCo để ghi nhận chính xác độ dịch chuyển trọng tâm $(\Delta x, \Delta y)$ và góc quay $\Delta\psi$ trung bình mỗi chu kỳ bước. Hệ số tỷ lệ này sau đó được áp dụng trực tiếp để chuyển đổi chuỗi quỹ đạo đầu ra của LCVN thành chuỗi lệnh bước cho RX238 mà không cần đo tay từng tình huống.
+    \item \textbf{Phục vụ C3 (Mô hình hóa góc nhìn thấp và trôi góc IMU):} Tích hợp camera góc nhìn thứ nhất trên đầu robot (\texttt{head\_cam}, cao $0.364\text{ m}$, $\text{FOV}_y = 65^\circ$, phân giải $224\times 224$) để đo lường sự sai khác phối cảnh so với dữ liệu chuẩn, đồng thời cài đặt cảm biến IMU 3 chế độ (\texttt{perfect}, \texttt{realistic} có nhiễu Gaussian và bias gyro, và \texttt{firmware} mô phỏng chính xác thuật toán tích phân gyro của ESP32) để phân tách và định lượng ảnh hưởng của hiện tượng trôi góc.
+\end{itemize}
+
+\section{Thiết kế LCVN --- Phiên bản 1 (Hướng chuyên sâu)}
+\label{sec:lcvn_v1_design}
+
+Phiên bản 1 được thiết kế và phát triển xuyên suốt trong mô-đun \texttt{worldnav/} nhằm giải quyết trực tiếp Thách thức C1 (ước lượng quỹ đạo, khoảng cách và điểm dừng từ một ảnh + một câu lệnh) và Thách thức C2 (thích nghi tỷ lệ bước qua năm nguồn dữ liệu robot khác nhau).
+
+\subsection{Các quyết định cải tiến kiến trúc so với bài báo gốc và bản nháp v1}
+
+Thay vì tối ưu hàm mất mát ngôn ngữ thuần túy một cách gián tiếp, Phiên bản 1 tái thiết kế toàn bộ biểu diễn đầu ra và chuỗi hậu xử lý bám sát cấu trúc toán học của thước đo WorldNav~\eqref{eq:lcvn_score}. Bảng~\ref{tab:v1_design_decisions} tổng hợp các quyết định kỹ thuật then chốt giúp chuyển đổi từ thiết kế sơ khai sang kiến trúc v2 hoàn chỉnh.
+
+\begin{table}[htbp]
+\centering
+\caption{Các quyết định thiết kế cốt lõi trong LCVN Phiên bản 1 (\texttt{worldnav/}).}
+\label{tab:v1_design_decisions}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{} p{2.9cm} p{3.5cm} p{3.7cm} X @{}}
+\toprule
+\rowcolor{bkgray}
+Thành phần & Thiết kế cũ / Bản gốc & Thiết kế Phiên bản 1 & Lý do kỹ thuật \\
+\midrule
+Biểu diễn quỹ đạo & Waypoint thưa, nội suy lại bước cố định $0.10\text{ m}$ & \textbf{Pose tuyệt đối trên lưới thời gian gốc} ($T \leq 27$) & ATE/RPE so khớp theo chỉ số bước $j$; nội suy bước đều làm lệch chỉ số. \\
+\midrule
+Xử lý góc hướng & Chuẩn hóa (wrap) $\psi$ về $[-\pi, \pi]$ sau khi giải mã & \textbf{Unwrapped yaw liên tục + deadband yaw} & Tránh bước nhảy giả $\pm 2\pi$ và loại rung góc nhỏ gây phạt nặng HTF. \\
+\midrule
+Tối ưu độ dài & Không hiệu chỉnh độ dài tuyến đường dự đoán & \textbf{Length shrink} tinh chỉnh theo nguồn ($0.90\text{--}0.98$) & FRF phạt đi thừa nặng gấp đôi đi thiếu; co nhẹ độ dài tăng kỳ vọng điểm. \\
+\midrule
+Kiến trúc đầu ra & Sinh token văn bản thuần (HF generate tuần tự) & \textbf{Qwen2.5-VL-7B + FRF Regression Head} (\texttt{head\_b\_qwen7b\_frf}) & Tối ưu trực tiếp hình học quỹ đạo và hỗ trợ suy luận theo batch tốc độ cao. \\
+\midrule
+Hợp nhất & Đơn mô hình suy luận tham lam (\textit{greedy}) & \textbf{6-model Ensemble + Mirror TTA + Pooled MBR} & Tối ưu trực tiếp kỳ vọng điểm chính thức, giảm phương sai dự đoán open-loop. \\
+\midrule
+Kiểm định & Chọn siêu tham số trực tiếp trên toàn bộ val & \textbf{OOF Validation \& Acceptance Gate} (Phase I/I2) & Chặn tình trạng quá khớp hậu xử lý; chỉ chấp nhận khi \texttt{oof\_delta} $> 0$. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Kiến trúc mô hình \texttt{Qwen2.5-VL} kèm đầu hồi quy FRF và Tổ hợp 6 mô hình}
+
+Lõi nhận thức của Phiên bản 1 sử dụng mô hình thị giác--ngôn ngữ \textbf{Qwen2.5-VL}~\cite{bai2025qwen25vl} ở hai quy mô tham số \textbf{3B} (phục vụ kiểm chứng nhanh và thử nghiệm độ phân giải cao \texttt{v2\_392}) và \textbf{7B} (mô hình chủ lực). Thay vì chỉ trông cậy vào việc sinh chuỗi số dạng văn bản dễ gặp lỗi định dạng và sai số lượng tử hóa ký tự, nhóm xây dựng nhánh đầu hồi quy chuyên biệt \texttt{head\_b\_qwen7b\_frf} trích xuất biểu diễn ẩn đa phương thức từ xương sống Qwen2.5-VL-7B để dự đoán trực tiếp quỹ đạo trên lưới thời gian gốc cùng xác suất dừng tại từng bước (\texttt{stop\_threshold}).
+
+Để giảm thiểu bất định nội tại của bài toán open-loop (C1) và nâng cao khả năng đối xứng trái--phải khi rẽ, Phiên bản 1 thiết kế cơ chế \textbf{Test-Time Augmentation (TTA) đối xứng gương} (\textit{mirror augmentation}): lật ngang ảnh đầu vào $I_0$, đảo các từ chỉ hướng (\textit{left} $\leftrightarrow$ \textit{right}) trong câu lệnh $L$, suy luận quỹ đạo rồi đảo dấu lại trục ngang và góc hướng trước khi trộn với dự đoán gốc. Ở tầng tổng hợp, hệ thống kết hợp \textbf{6 nhánh mô hình thành phần} gồm \texttt{merged24k}, \texttt{e2e}, \texttt{v2\_392}, \texttt{v2\_392\_mirror}, \texttt{qwen7b} và \texttt{qwen7b\_mirror}, sử dụng hai chế độ hợp nhất là \texttt{pool} (trung bình có trọng số theo hệ số \texttt{pool\_alpha}, \texttt{stop\_alpha}) và \texttt{pooled\_mbr} (giải mã Minimum Bayes Risk tối ưu hóa kỳ vọng trực tiếp trên thước đo chính thức).
+
+\subsection{Cơ chế \texttt{cross\_scale} thích nghi đa nguồn robot (Liên kết Thách thức C2)}
+
+Một phát hiện thực nghiệm quan trọng trong Phiên bản 1 là sự khác biệt rất lớn về bước nhảy trung bình và động học giữa các nguồn robot trong LCVN (ví dụ robot ngoài trời \texttt{tartan\_drive} có sải bước lớn hơn nhiều so với robot trong nhà \texttt{stanford} hay \texttt{sacson}). Do đó, Phiên bản 1 tích hợp tầng chuẩn hóa \textbf{\texttt{cross\_scale}} cho phép tinh chỉnh độc lập bộ tham số tỷ lệ (\texttt{step\_mult}, \texttt{shrink\_factor}, \texttt{stop\_threshold}, \texttt{yaw\_shrink}) cho từng miền robot. Cách tiếp cận này xác thực trực tiếp giả thuyết của Thách thức C2: thay vì phải huấn luyện lại toàn bộ mô hình VLM hàng tỷ tham số cho mỗi thân robot mới, ta chỉ cần hiệu chỉnh một tập nhỏ tham số tỷ lệ hành động bằng lượng dữ liệu nhỏ đặc thù cho robot đó.
+
+\section{Thiết kế LCVN --- Phiên bản 2 (Hướng độc lập)}
+\label{sec:lcvn_v2_design}
+
+Song song với Phiên bản 1, thành viên Nguyễn Tấn Lộc phát triển độc lập \textbf{LCVN Phiên bản 2} nhằm khám phá một hướng cải tiến kiến trúc/huấn luyện khác trên cùng bài toán và tập dữ liệu \texttt{fly1113/LCVN}. Mục tiêu của việc duy trì hai phiên bản song song trong Giai đoạn 1 là so sánh khách quan hiệu quả giữa hai triết lý thiết kế trước khi tiến hành hợp nhất ở Giai đoạn 2.
+
+\begin{editnote}[Khung thiết kế LCVN Phiên bản 2 --- Anh Nguyễn Tấn Lộc điền chi tiết]
+Phần này được giữ cấu trúc gọn theo đúng thống nhất nhóm; anh Lộc cập nhật các ý sau từ bản trên máy mình:
+\begin{itemize}
+    \item \textbf{Ý tưởng cốt lõi \& điểm khác biệt:} Phiên bản 2 tiếp cận bài toán open-loop từ góc độ nào khác với bài báo gốc \texttt{LCVN-Uni} và Phiên bản 1 (ví dụ: backbone VLM khác, cách mã hóa hành động/token, cơ chế dự đoán điểm dừng hoặc chiến lược huấn luyện riêng)?
+    \item \textbf{Sơ đồ khối kiến trúc Phiên bản 2:} Mô tả ngắn gọn các khối chính (Encoder ảnh $\rightarrow$ Kết hợp ngôn ngữ $\rightarrow$ Bộ giải mã quỹ đạo $\rightarrow$ Hậu xử lý nếu có).
+    \item \textbf{Điểm bổ trợ dự kiến với Phiên bản 1:} Chỉ rõ khía cạnh mà Phiên bản 2 xử lý tốt (tốc độ, độ chính xác rẽ, hay độ gọn nhẹ) để làm cơ sở ghép với Phiên bản 1 ở Giai đoạn 2.
+\end{itemize}
+\end{editnote}
+
+\subsection{Tổng quan hướng tiếp cận và Kiến trúc Phiên bản 2}
+\textit{[Trình bày tóm tắt trong 2--3 đoạn văn về kiến trúc tổng quan của LCVN Phiên bản 2, nêu rõ các thành phần được nâng cấp so với bài báo gốc \texttt{LCVN-Uni}, lý do chọn kiến trúc và cách xử lý đầu vào $(I_0, L)$ thành chuỗi quỹ đạo đầu ra.]}
+
+\subsection{Phân tích điểm giao thoa tiềm năng với Phiên bản 1}
+\textit{[Trình bày ngắn gọn trong 1--2 đoạn văn về sự khác biệt bản chất giữa Phiên bản 2 và Phiên bản 1 (về phân bố lỗi, độ nhạy với câu lệnh hoặc chi phí tính toán), từ đó chỉ ra giả thuyết hợp nhất cho Giai đoạn 2.]}

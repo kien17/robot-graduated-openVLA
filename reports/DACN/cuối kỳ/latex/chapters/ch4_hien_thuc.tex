@@ -1,0 +1,67 @@
+% ==============================================================================
+% CHƯƠNG 4: HIỆN THỰC HỆ THỐNG
+% ==============================================================================
+\chapter{Hiện thực Hệ thống}
+\label{ch:hien_thuc}
+
+\section{Hiện thực LCVN --- Phiên bản 1 (\texttt{worldnav/}, Phases A--J)}
+\label{sec:impl_lcvn_v1}
+
+Toàn bộ mã nguồn của \textbf{LCVN Phiên bản 1} được tổ chức thành gói phần mềm độc lập \texttt{worldnav/} gồm các mô-đun con tách biệt rõ trách nhiệm: nạp và trích xuất dữ liệu (\texttt{worldnav/data/}), các mô hình đối chiếu cơ sở (\texttt{worldnav/baselines/}), cấu hình thí nghiệm (\texttt{worldnav/configs/}), định nghĩa mô hình và đầu hồi quy (\texttt{worldnav/models/}), vòng lặp huấn luyện (\texttt{worldnav/train/}), suy luận theo lô và hậu xử lý (\texttt{worldnav/infer/}), đánh giá theo metric chính thức (\texttt{worldnav/eval/}), bộ script đóng gói kiểm định (\texttt{worldnav/scripts/}) cùng bộ kiểm thử hồi quy tự động (\texttt{worldnav/tests/}).
+
+\subsection{Xử lý dữ liệu quy mô lớn 85.3 GB và Hạ tầng huấn luyện}
+
+Do tập dữ liệu \texttt{fly1113/LCVN} có dung lượng tới $85.3\text{ GB}$ trong khi máy cục bộ không có GPU và dung lượng đĩa trên Google Colab Pro bị giới hạn, nhóm hiện thực cơ chế \textbf{stream-extract}: trích xuất trực tuyến từng phân vùng dữ liệu (\texttt{tar}) kết hợp lưu đệm ảnh và quỹ đạo đã chuẩn hóa theo cấu trúc pose tuyệt đối trên lưới thời gian gốc. Toàn bộ quá trình huấn luyện và suy luận quy mô lớn được triển khai trên \textbf{Google Colab Pro} sử dụng GPU NVIDIA \textbf{A100-SXM4-40GB} và \textbf{L4}, đồng bộ trọng số checkpoint định kỳ về Google Drive thông qua kết nối SSH/TCP tunnel (\texttt{bore.pub}) để đảm bảo khả năng phục hồi tức thời khi phiên Colab bị ngắt.
+
+\subsection{Tiến trình hiện thực và nâng cấp qua các pha (Phases A đến J)}
+
+Quá trình phát triển Phiên bản 1 được quản trị chặt chẽ theo từng pha thực nghiệm có kiểm thử hồi quy (\textit{regression tests} cho Phases A, B, C, E, G) nhằm đảm bảo mỗi cải tiến đều có thể tái lập và định lượng rõ mức đóng góp.
+
+\textbf{Phases A -- G (Xây dựng lõi suy luận, mô hình nền và tinh chỉnh hậu xử lý):} Trong các pha đầu, nhóm hoàn thiện bộ nạp dữ liệu, cài đặt chuẩn xác hàm chấm điểm chính thức (\texttt{FRF, HTF, SR, ATE, RPE, Score}) và xây dựng các mô hình cơ sở (\texttt{merged24k}, \texttt{e2e}, \texttt{v2\_392} kèm nhánh đối xứng gương \texttt{v2\_392\_mirror}). Ở Phase G, nhóm tối ưu hóa bộ tham số hậu xử lý (\texttt{postprocess\_phase\_g.json}) gồm ngưỡng dừng (\texttt{stop\_threshold}), hệ số co độ dài (\texttt{shrink\_factor}), hệ số bước (\texttt{step\_mult}) và chế độ hợp nhất, đồng thời đóng gói kiểm định tự động tệp đầu ra.
+
+\textbf{Phase H (Nâng cấp xương sống 7B, đầu hồi quy FRF và cơ chế \texttt{cross\_scale}):} Đây là bước nhảy chất lượng quan trọng nhất của Phiên bản 1. Nhóm huấn luyện mô hình \textbf{Qwen2.5-VL-7B} kết hợp đầu hồi quy tối ưu hình học tuyến đường \texttt{head\_b\_qwen7b\_frf} với kích thước lô hiệu dụng $4 \times 4 = 16$, hoàn tất trọn vẹn $3.403 / 3.403$ bước tối ưu hóa (có cơ chế phục hồi chính xác thứ tự mẫu ngẫu nhiên \texttt{--skip-samples 32000} từ checkpoint \texttt{head\_b\_step2000.pt} với \texttt{seed 42}). Sau khi hoàn tất huấn luyện, nhóm chạy toàn bộ chuỗi cache dự đoán cho tổ hợp 6 mô hình (\texttt{merged24k}, \texttt{e2e}, \texttt{v2\_392}, \texttt{v2\_392\_mirror}, \texttt{qwen7b}, \texttt{qwen7b\_mirror}), đánh giá hai cấu hình trọng tâm là \texttt{7b\_tta\_support} và \texttt{cross\_scale}, và kiểm định tính toàn vẹn qua \texttt{verify\_phase\_h\_config.py} và \texttt{validate\_phase\_h\_zips.py}.
+
+\textbf{Phases I, I2 và J (Kiểm định Out-of-Fold và Cổng chấp nhận chống quá khớp):} Để đảm bảo các tham số hậu xử lý (\texttt{shrink\_factor}, \texttt{yaw\_shrink}, \texttt{pool\_alpha}, \texttt{stop\_alpha}, trọng số 6 mô hình) không bị quá khớp trên tập validation, nhóm viết script \texttt{phase\_i\_make\_val\_triplets.py} chia tập đánh giá phục vụ kiểm định chéo ngoài tập huấn luyện (\textbf{OOF validation}). Phase I tinh chỉnh thêm tham số \texttt{yaw\_shrink} (ví dụ $0.75$ trên \texttt{tartan\_drive}) và chế độ \texttt{pooled\_mbr} kết hợp trọng số truy xuất (\texttt{retrieval\_weight} $= 0.15$ trên \texttt{recon}). Đáng chú ý, ở Phase I2, nhóm áp dụng cơ chế \textit{Acceptance Gate}: mọi thử nghiệm tinh chỉnh sâu hơn có độ lệch OOF âm (\texttt{oof\_delta} $< 0$) đều tự động bị loại bỏ (\texttt{accepted: false}) để bảo toàn khả năng tổng quát hóa. Cuối cùng, Phase J chuẩn hóa quy trình đóng gói, kiểm tra phụ thuộc (\texttt{phase\_j\_check\_deps.py}) và kiểm thử khói VRAM cho toàn bộ chuỗi huấn luyện--suy luận.
+
+\section{Hiện thực LCVN --- Phiên bản 2}
+\label{sec:impl_lcvn_v2}
+
+\begin{editnote}[Khung hiện thực LCVN Phiên bản 2 --- Anh Nguyễn Tấn Lộc điền chi tiết]
+Anh Lộc bổ sung ngắn gọn 2--3 đoạn mô tả triển khai thực tế của Phiên bản 2 trên máy mình:
+\begin{itemize}
+    \item Cấu trúc mã nguồn, thư viện và phần cứng GPU đã sử dụng để huấn luyện/suy luận Phiên bản 2.
+    \item Các bước tiền xử lý dữ liệu, cấu hình siêu tham số chính (learning rate, batch size, số epoch/steps) và điểm tinh chỉnh kỹ thuật quan trọng nhất so với bài báo gốc \texttt{LCVN-Uni}.
+\end{itemize}
+\end{editnote}
+
+\subsection{Môi trường triển khai và Cấu hình huấn luyện Phiên bản 2}
+\textit{[Trình bày ngắn gọn cấu hình phần cứng, phiên bản thư viện (PyTorch, Transformers, v.v.), tổ chức thư mục mã nguồn và cấu hình huấn luyện cốt lõi của LCVN Phiên bản 2.]}
+
+\subsection{Các cải tiến kỹ thuật chính so với bài báo gốc}
+\textit{[Mô tả ngắn gọn 2--3 cải tiến kỹ thuật tiêu biểu đã hiện thực trong mã nguồn Phiên bản 2 (ví dụ: hàm mất mát, cơ chế trích xuất đặc trưng hoặc hậu xử lý riêng) giúp nâng điểm so với \texttt{LCVN-Uni}.]}
+
+\section{Hiện thực Nhân NaVILA, Digital Twin MuJoCo và Robot thật RX238}
+\label{sec:impl_rx238}
+
+\subsection{Tái hiện nhân NaVILA và Kết nối vòng kín Cloud A100 -- Local MuJoCo}
+
+Nhân \textbf{NaVILA} (\texttt{a8cheng/navila-llama3-8b-8f}) được tái hiện trên môi trường Google Colab NVIDIA A100-40GB (PyTorch 2.3.0+cu121, FlashAttention-2 v2.5.8, DeepSpeed 0.14.5, Transformers 4.37.2, PEFT 0.9.0). Nhóm đã xử lý triệt để lỗi cứng nhắc về cơ chế Attention trong mã nguồn gốc bằng biến môi trường \texttt{NAVILA\_ATTN\_IMPL} (\texttt{flash\_attention\_2} / \texttt{sdpa} / \texttt{eager}), viết script \texttt{features/simulation/make\_p0\_data.py} sinh dữ liệu 8 khung hình FPV từ MuJoCo (50 mẫu tuân thủ biểu thức chính quy của \texttt{navila\_trainer.py}) và đăng ký tập dữ liệu mới \texttt{"rx238"} vào \texttt{datasets\_mixture.py}. Quá trình tinh chỉnh LoRA SFT ($r=64, \alpha=16$, \texttt{dropout} $= 0.05$, bật đồng thời \texttt{lora\_llm} và \texttt{tune\_mm\_projector}) được triển khai kèm dịch vụ REST API (\texttt{colab/navila\_server.py}, endpoint \texttt{/health} và \texttt{/act}) xuất ra ngoài qua đường hầm \texttt{bore.pub} để điều khiển vòng kín mô phỏng cục bộ.
+
+\subsection{Hiện thực Digital Twin MuJoCo 50 Hz, Thu dữ liệu Scale và Huấn luyện PPO}
+
+Từ bản vẽ CAD (\texttt{rx238\_geometry.json}) và tệp hiệu chuẩn xung thực tế (\texttt{calib\_17dof.json}), công cụ \texttt{gen\_mjcf.py} tự động tính toán tensor quán tính đường chéo (\texttt{diaginertia}) cho từng hình khối và xuất mô hình vật lý \texttt{models/rx238\_humanoid.xml} (204 dòng MJCF). Trong quá trình kiểm chứng, nhóm phát hiện và khắc phục triệt để lỗi hướng bàn tay trái/phải cùng quỹ đạo vẫy tay va chạm thân, đồng thời viết bộ kiểm thử đơn vị tự động (\texttt{test\_rx238\_hands.py}, \texttt{test\_rx238\_wave.py}) đạt tỷ lệ vượt qua $100\%$.
+
+Trên lõi \texttt{Rx238Sim}, nhóm xây dựng ba thành phần thực thi then chốt:
+\begin{itemize}
+    \item \textbf{Môi trường tương tác 3D không xung đột luồng (\texttt{rx238\_interactive\_benchmark.py}, 858 dòng):} Tách luồng nhập lệnh CLI sang \textit{daemon thread} đẩy vào \texttt{queue.Queue}, giữ duy nhất vòng lặp vật lý và đồ họa MuJoCo 3D Viewer trên \textit{Main Thread} ở $50\text{ Hz}$, loại bỏ hoàn toàn lỗi bộ nhớ \texttt{mj\_copyDataVisual}. Bộ sinh quỹ đạo \texttt{RX238MotionGenerator} hỗ trợ 8 nhóm hành vi chuẩn cùng bảng giám sát thông số thời gian thực.
+    \item \textbf{Môi trường học tăng cường PPO (\texttt{Rx238WalkingEnv}):} Chuẩn hóa theo Gymnasium với không gian quan sát 64 chiều, không gian hành động 17 chiều (độ lệch góc khớp $\Delta\theta$ quanh tư thế đứng chuẩn), tích hợp Domain Randomization và hàm thưởng 10 thành phần bám vector vận tốc $[v_x, v_y, \omega_z]$.
+    \item \textbf{Kịch bản thu dữ liệu nhỏ Scale Calibration (C2):} Cho phép thực thi một chuỗi nhỏ các lệnh tiến và quay chuẩn trong \texttt{Rx238Sim} để trích xuất tự động hệ số quy đổi từ chu kỳ bước sang độ dịch chuyển thực $(\Delta x, \Delta y, \Delta\psi)$ của RX238.
+\end{itemize}
+
+\subsection{Hiện thực Firmware ESP32-S3, Hub WebSocket và Dáng đi trên Robot thật RX238}
+
+Trên phần cứng thực tế, nhóm phát triển hai bản firmware Arduino/C++ cho vi điều khiển ESP32-S3. Firmware \texttt{Calib17.ino} phát WiFi SoftAP (\texttt{OttoAI-Calib}) kèm giao diện web hiệu chuẩn trực quan cho từng khớp trong 17 servo (16 kênh PCA9685 địa chỉ \texttt{0x40} và khớp cổ \texttt{neck\_yaw} trên chân \texttt{ledc\_gpio18}, xử lý dự phòng kênh 9 lỗi phần cứng sang \texttt{GPIO9}) và xuất trực tiếp ra tệp \texttt{calib\_17dof.json}. Firmware \texttt{Humanoid17} kết nối WebSocket về \texttt{features/server/hub.py}, tiếp nhận gói tin JSON góc khớp, kiểm tra giới hạn an toàn và phản hồi định kỳ dữ liệu MPU6050 cùng điện áp pin.
+
+\begin{editnote}[Cập nhật mã nguồn dáng đi thực tế trên Robot thật RX238 (Giai đoạn 08/12 -- 15/12)]
+Trong quá trình hoàn thiện báo cáo, nhóm bổ sung trực tiếp đoạn mô tả kỹ thuật về thuật toán dáng đi (\textit{gait controller} / bộ chuyển trọng tâm ZMP hoặc chu kỳ nâng--đặt chân) vừa hoàn thiện giúp robot thật RX238 bước đi ổn định ngoài đời thực, kèm thông số chu kỳ bước, biên độ góc hông/gối/cổ chân và các điều chỉnh thực nghiệm (ma sát đế chân, độ trễ servo MG995).
+\end{editnote}
