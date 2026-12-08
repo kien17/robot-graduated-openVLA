@@ -29,9 +29,16 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--output-npz", required=True, type=Path)
     parser.add_argument("--model-name", default="Qwen/Qwen2.5-VL-3B-Instruct")
     parser.add_argument("--image-size", type=int, default=256)
+    parser.add_argument("--depth-root", type=Path, default=None)
+    parser.add_argument("--depth-image-size", type=int, default=224)
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--chunk-size", type=int, default=1000)
     parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument(
+        "--mirror-tta",
+        action="store_true",
+        help="Run mirrored-image TTA and map poses back before caching.",
+    )
     parser.add_argument("--no-bf16", action="store_true")
     return parser.parse_args()
 

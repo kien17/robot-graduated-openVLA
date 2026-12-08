@@ -58,6 +58,60 @@ def apply_length_shrink(
     return result
 
 
+def smooth_xy_trajectory(
+    poses: np.ndarray,
+    smooth_xy: float = 0.0,
+    passes: int = 1,
+) -> np.ndarray:
+    """Smooth interior XY points while preserving both trajectory endpoints."""
+    result = np.asarray(poses, dtype=float).copy()
+    if result.ndim != 2 or result.shape[1] != 3:
+        raise ValueError("poses must have shape (T, 3)")
+    if smooth_xy <= 0.0 or result.shape[0] < 3:
+        return result
+
+    for _ in range(passes):
+        previous = result[:, :2].copy()
+        result[1:-1, :2] = (
+            (1.0 - smooth_xy) * previous[1:-1]
+            + 0.5 * smooth_xy * (previous[:-2] + previous[2:])
+        )
+    return result
+
+
+def align_yaw_to_tangent(
+    poses: np.ndarray,
+    tangent_blend: float = 0.0,
+    min_step_m: float = 0.02,
+) -> np.ndarray:
+    """Blend trajectory yaw toward the continuously unwrapped XY tangent."""
+    result = np.asarray(poses, dtype=float).copy()
+    if result.ndim != 2 or result.shape[1] != 3:
+        raise ValueError("poses must have shape (T, 3)")
+    if tangent_blend <= 0.0 or result.shape[0] < 2:
+        return result
+
+    tangent_yaw = np.empty(result.shape[0], dtype=float)
+    tangent_yaw[0] = result[0, 2]
+    for index in range(1, result.shape[0]):
+        dx = result[index, 0] - result[index - 1, 0]
+        dy = result[index, 1] - result[index - 1, 1]
+        if math.hypot(dx, dy) >= min_step_m:
+            raw_angle = math.atan2(dy, dx)
+            tangent_yaw[index] = tangent_yaw[index - 1] + wrap_angle(
+                raw_angle - tangent_yaw[index - 1]
+            )
+        else:
+            tangent_yaw[index] = tangent_yaw[index - 1]
+
+    result[:, 2] = (
+        (1.0 - tangent_blend) * result[:, 2]
+        + tangent_blend * tangent_yaw
+    )
+    result[0, 2] = 0.0
+    return result
+
+
 MAX_STEP_HYPOT = 2.46  # server limit: hypot(dx, dy) <= 2.46 m
 MAX_STEP_YAW = 6.29  # server limit: |dyaw| <= 6.29 rad
 _SAFETY = 0.999
@@ -149,9 +203,12 @@ def postprocess_poses_to_actions(
     source: str,
     step_scale: float | None = None,
     deadband_deg: float = 2.0,
+    yaw_shrink: float = 1.0,
     shrink_factor: float = 0.95,
     clamp_margin: float = 1.15,
     closed_loop: bool = False,
+    smooth_xy: float = 0.0,
+    tangent_blend: float = 0.0,
 ) -> list[list[float]]:
     """Run the full pose-to-action post-processing pipeline.
 
@@ -169,12 +226,17 @@ def postprocess_poses_to_actions(
         step_scale = DEFAULT_SOURCE_STEP_SCALE[source_name]
     if step_scale <= 0:
         raise ValueError("step_scale must be positive")
+    if yaw_shrink <= 0:
+        raise ValueError("yaw_shrink must be positive")
 
     poses_metres = scale_normalized_poses(poses, step_scale)
+    poses_metres = smooth_xy_trajectory(poses_metres, smooth_xy)
     poses_metres[:, 2] = unwrap_angles(poses_metres[:, 2])
+    poses_metres = align_yaw_to_tangent(poses_metres, tangent_blend)
     poses_metres = apply_yaw_deadband(
         poses_metres, math.radians(deadband_deg)
     )
+    poses_metres[:, 2] *= float(yaw_shrink)
     poses_metres = apply_length_shrink(poses_metres, shrink_factor)
     if closed_loop:
         actions = closed_loop_poses_to_actions(

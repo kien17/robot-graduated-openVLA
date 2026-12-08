@@ -146,7 +146,8 @@ dmypy.json
 
 # Caches and Datasets
 cache/
-data/
+/data/
+.venv/
 
 # Rollout videos and wandb logs
 rollouts/
@@ -170,3 +171,17 @@ models/checkpoints_mc/
 models/logs/
 models/logs_v2/
 models/logs_mc/
+
+# Local datasets / caches cua worldnav (rat nang, khong commit)
+worldnav/data/extracted/
+worldnav/data/manifests/
+worldnav/data/predictions/
+worldnav/data/raw/
+
+# Submission zips + bundle sinh tu script (khong commit)
+artifacts/phase_h/zips/
+phase_h_bundle.zip
+phase_j_bundle.zip
+
+# Tai lieu nhi phan (khong commit)
+docs/*.docx

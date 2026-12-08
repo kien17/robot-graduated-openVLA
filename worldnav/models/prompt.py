@@ -86,16 +86,24 @@ def build_prompt(
     instruction: str,
     source: str,
     source_stats: dict | None = None,
+    include_depth: bool = False,
 ) -> str:
     """Build the user prompt shown to Qwen2.5-VL."""
     prior = get_source_prior(source, source_stats)
-    return PROMPT_TEMPLATE.format(
+    prompt = PROMPT_TEMPLATE.format(
         source=prior["source"],
         med_step=prior["median_step_length"],
         med_route=prior["median_route_length"],
         med_T=prior["median_T"],
         instruction=str(instruction),
     )
+    if include_depth:
+        prompt += (
+            "\nInputs: Image 1 is the initial RGB camera view; Image 2 is its "
+            "aligned monocular depth map (warmer/brighter colors indicate "
+            "closer surfaces)."
+        )
+    return prompt
 
 
 def build_target(
@@ -116,15 +124,23 @@ def build_messages(
     source: str,
     source_stats: dict | None = None,
     include_image: bool = True,
+    include_depth: bool = False,
 ) -> list[dict]:
-    """Build Qwen2.5-VL chat messages with an optional image placeholder."""
+    """Build Qwen2.5-VL messages with optional RGB and depth placeholders."""
     content: list[dict] = []
-    if include_image:
+    if include_depth:
+        content.extend([{"type": "image"}, {"type": "image"}])
+    elif include_image:
         content.append({"type": "image"})
     content.append(
         {
             "type": "text",
-            "text": build_prompt(instruction, source, source_stats),
+            "text": build_prompt(
+                instruction,
+                source,
+                source_stats,
+                include_depth=include_depth,
+            ),
         }
     )
     return [{"role": "user", "content": content}]

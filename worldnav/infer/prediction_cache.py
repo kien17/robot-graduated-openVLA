@@ -12,10 +12,14 @@ def cache_filename(
     checkpoint_dir: Path,
     manifest: Path,
     image_size: int,
+    depth_image_size: int | None = None,
 ) -> Path:
+    depth_suffix = (
+        f"_rgbd{int(depth_image_size)}" if depth_image_size is not None else ""
+    )
     return (
         Path(cache_dir)
-        / f"{checkpoint_dir.name}_{manifest.stem}_{image_size}.npz"
+        / f"{checkpoint_dir.name}_{manifest.stem}_{image_size}{depth_suffix}.npz"
     )
 
 

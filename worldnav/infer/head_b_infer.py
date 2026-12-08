@@ -19,6 +19,7 @@ from PIL import ImageOps
 
 from worldnav.baselines.heuristic import heuristic_actions
 from worldnav.data.augment import mirror_poses_norm, swap_left_right
+from worldnav.data.depth_utils import load_depth_image
 from worldnav.data.geometry import DEFAULT_SOURCE_STEP_SCALE
 from worldnav.data.lcvn_dataset import load_image, load_manifest_rows
 from worldnav.eval.postprocess import postprocess_poses_to_actions
@@ -39,6 +40,8 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--source-stats", type=Path, default=None)
     parser.add_argument("--image-size", type=int, default=256)
+    parser.add_argument("--depth-root", type=Path, default=None)
+    parser.add_argument("--depth-image-size", type=int, default=224)
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--stop-threshold", type=float, default=0.5)
     parser.add_argument("--deadband-deg", type=float, default=2.0)
@@ -77,7 +80,19 @@ def load_model(args: argparse.Namespace):
     base_model.eval()
 
     ckpt_path = args.checkpoint_dir / "head_b.pt"
-    checkpoint = torch.load(ckpt_path, map_location="cpu")
+    checkpoint = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+    if (
+        checkpoint.get("use_depth", False)
+        and getattr(args, "depth_root", None) is None
+    ):
+        raise ValueError(
+            "this checkpoint requires depth input; provide --depth-root"
+        )
+    args.depth_image_size = int(
+        checkpoint.get(
+            "depth_image_size", getattr(args, "depth_image_size", 224)
+        )
+    )
     if checkpoint.get("lora_state_dict"):
         from worldnav.models.lora_utils import (
             inject_head_b_lora,
@@ -101,6 +116,8 @@ def load_model(args: argparse.Namespace):
         hidden_dim=int(checkpoint["head_hidden_dim"]),
         num_blocks=int(checkpoint["head_blocks"]),
         dropout=float(checkpoint["head_dropout"]),
+        temporal_layers=int(checkpoint.get("temporal_layers", 0)),
+        temporal_heads=int(checkpoint.get("temporal_heads", 8)),
     )
     head.load_state_dict(checkpoint["head_state_dict"])
     model = HeadBModel(base_model, head, num_queries=num_queries)
@@ -118,8 +135,20 @@ def generate_batch(
     images = [
         load_image(row["image_path"], args.image_size) for row in rows
     ]
+    depth_root = getattr(args, "depth_root", None)
+    depth_images = []
+    if depth_root is not None:
+        depth_size = int(getattr(args, "depth_image_size", 224))
+        for row in rows:
+            depth_images.append(load_depth_image(
+                row["image_path"],
+                depth_root,
+                relative_dir=row.get("relative_dir"),
+                image_size=depth_size,
+            ))
     if getattr(args, "mirror_tta", False):
         images = [ImageOps.mirror(image) for image in images]
+        depth_images = [ImageOps.mirror(image) for image in depth_images]
     sources = []
     prompts = []
     for row in rows:
@@ -128,7 +157,12 @@ def generate_batch(
         instruction = str(row.get("instruction", ""))
         if getattr(args, "mirror_tta", False):
             instruction = swap_left_right(instruction)
-        messages = build_messages(instruction, source, source_stats)
+        messages = build_messages(
+            instruction,
+            source,
+            source_stats,
+            include_depth=depth_root is not None,
+        )
         prompts.append(
             processor.apply_chat_template(
                 messages,
@@ -137,9 +171,14 @@ def generate_batch(
             )
         )
     processor.tokenizer.padding_side = "left"
+    processor_images = (
+        [img for pair in zip(images, depth_images) for img in pair]
+        if depth_root is not None
+        else images
+    )
     inputs = processor(
         text=prompts,
-        images=images,
+        images=processor_images,
         return_tensors="pt",
         padding=True,
     )

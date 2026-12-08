@@ -68,12 +68,20 @@ if _HAS_TORCH:
             num_blocks: int = 2,
             dropout: float = 0.1,
             out_dim: int = 4,
+            temporal_layers: int = 0,
+            temporal_heads: int = 8,
         ) -> None:
             super().__init__()
             if hidden_size <= 0:
                 raise ValueError("hidden_size must be positive")
             if num_queries <= 0:
                 raise ValueError("num_queries must be positive")
+            if temporal_layers < 0:
+                raise ValueError("temporal_layers must be non-negative")
+            if temporal_heads <= 0:
+                raise ValueError("temporal_heads must be positive")
+            if temporal_layers > 0 and hidden_size % temporal_heads:
+                raise ValueError("hidden_size must be divisible by temporal_heads")
             self.hidden_size = int(hidden_size)
             self.num_queries = int(num_queries)
             self.out_dim = int(out_dim)
@@ -81,6 +89,23 @@ if _HAS_TORCH:
                 torch.randn(num_queries, hidden_size) * 0.02
             )
             self.dropout = nn.Dropout(float(dropout))
+            self.temporal_encoder = None
+            if temporal_layers > 0:
+                self.step_pos_embed = nn.Parameter(
+                    torch.randn(1, num_queries, hidden_size) * 0.02
+                )
+                layer = nn.TransformerEncoderLayer(
+                    d_model=hidden_size,
+                    nhead=temporal_heads,
+                    dim_feedforward=hidden_size * 2,
+                    dropout=float(dropout),
+                    activation="gelu",
+                    batch_first=True,
+                    norm_first=True,
+                )
+                self.temporal_encoder = nn.TransformerEncoder(
+                    layer, num_layers=int(temporal_layers)
+                )
             self.model = MLPResNet(
                 num_blocks=num_blocks,
                 input_dim=hidden_size,
@@ -90,6 +115,10 @@ if _HAS_TORCH:
 
         def forward(self, hidden_states):
             """Map ``(B, Q, H)`` query hidden states to ``(B, Q, out_dim)``."""
+            if self.temporal_encoder is not None:
+                hidden_states = self.temporal_encoder(
+                    hidden_states + self.step_pos_embed
+                )
             return self.model(self.dropout(hidden_states))
 
         def split_outputs(self, outputs):

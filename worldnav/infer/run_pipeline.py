@@ -20,6 +20,7 @@ from PIL import ImageOps
 
 from worldnav.baselines.retrieval import RetrievalIndex
 from worldnav.data.augment import mirror_poses_norm, swap_left_right
+from worldnav.data.depth_utils import load_depth_image
 from worldnav.data.geometry import DEFAULT_SOURCE_STEP_SCALE
 from worldnav.data.lcvn_dataset import load_image, load_manifest_rows
 from worldnav.eval.ensemble import (
@@ -75,6 +76,8 @@ def parse_args() -> argparse.Namespace:
         "--model-name", default="Qwen/Qwen2.5-VL-3B-Instruct"
     )
     parser.add_argument("--image-size", type=int, default=256)
+    parser.add_argument("--depth-root", type=Path, default=None)
+    parser.add_argument("--depth-image-size", type=int, default=224)
     parser.add_argument(
         "--secondary-image-size",
         type=int,
@@ -234,23 +237,51 @@ def _forward_batch(
     args: argparse.Namespace,
 ) -> list[dict]:
     images = [load_image(row["image_path"], args.image_size) for row in rows]
+    depth_root = getattr(args, "depth_root", None)
+    depth_images = (
+        [
+            load_depth_image(
+                row["image_path"],
+                depth_root,
+                relative_dir=row.get("relative_dir"),
+                image_size=int(getattr(args, "depth_image_size", 224)),
+            )
+            for row in rows
+        ]
+        if depth_root is not None
+        else []
+    )
     if getattr(args, "mirror_tta", False):
         images = [ImageOps.mirror(image) for image in images]
+        depth_images = [ImageOps.mirror(image) for image in depth_images]
     sources = [str(row.get("source") or "lcvn") for row in rows]
     prompts = []
     for row, source in zip(rows, sources):
         instruction = str(row.get("instruction", ""))
         if getattr(args, "mirror_tta", False):
             instruction = swap_left_right(instruction)
-        messages = build_messages(instruction, source, source_stats)
+        messages = build_messages(
+            instruction,
+            source,
+            source_stats,
+            include_depth=depth_root is not None,
+        )
         prompts.append(
             processor.apply_chat_template(
                 messages, tokenize=False, add_generation_prompt=True
             )
         )
     processor.tokenizer.padding_side = "left"
+    processor_images = (
+        [img for pair in zip(images, depth_images) for img in pair]
+        if depth_root is not None
+        else images
+    )
     inputs = processor(
-        text=prompts, images=images, return_tensors="pt", padding=True
+        text=prompts,
+        images=processor_images,
+        return_tensors="pt",
+        padding=True,
     )
     device = next(model.parameters()).device
     inputs = {
@@ -402,6 +433,9 @@ def main() -> None:
             args.checkpoint_dir,
             args.test_manifest,
             args.image_size,
+            depth_image_size=(
+                args.depth_image_size if args.depth_root is not None else None
+            ),
         )
     primary_raw = _infer_all(
         args,
@@ -439,6 +473,11 @@ def main() -> None:
                     args.secondary_checkpoint_dir,
                     args.test_manifest,
                     secondary_image_size,
+                    depth_image_size=(
+                        args.depth_image_size
+                        if args.depth_root is not None
+                        else None
+                    ),
                 )
             if args.secondary_checkpoint_dir is None:
                 if secondary_cache is None:
@@ -477,6 +516,11 @@ def main() -> None:
                     args.tertiary_checkpoint_dir,
                     args.test_manifest,
                     tertiary_image_size,
+                    depth_image_size=(
+                        args.depth_image_size
+                        if args.depth_root is not None
+                        else None
+                    ),
                 )
             if args.tertiary_checkpoint_dir is None:
                 if tertiary_cache is None:

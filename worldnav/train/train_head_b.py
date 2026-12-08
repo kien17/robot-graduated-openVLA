@@ -13,6 +13,7 @@ if __package__ in (None, ""):
 
 import torch
 import torch.nn.functional as F
+from torch.utils.data import DataLoader, Sampler
 from transformers import (
     AutoProcessor,
     Qwen2_5_VLForConditionalGeneration,
@@ -45,11 +46,15 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--output-dir", required=True, type=Path)
     parser.add_argument("--source-stats", type=Path, default=None)
     parser.add_argument("--image-size", type=int, default=256)
+    parser.add_argument("--depth-root", type=Path, default=None)
+    parser.add_argument("--depth-image-size", type=int, default=224)
     parser.add_argument("--max-poses", type=int, default=32)
     parser.add_argument("--max-seq-len", type=int, default=1024)
     parser.add_argument("--head-hidden-dim", type=int, default=0)
     parser.add_argument("--head-blocks", type=int, default=2)
     parser.add_argument("--head-dropout", type=float, default=0.1)
+    parser.add_argument("--temporal-layers", type=int, default=0)
+    parser.add_argument("--temporal-heads", type=int, default=8)
     parser.add_argument("--stop-weight", type=float, default=1.0)
     parser.add_argument("--epochs", type=float, default=1.0)
     parser.add_argument("--batch-size", type=int, default=2)
@@ -66,6 +71,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--num-workers", type=int, default=4)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--resume", type=str, default=None)
+    parser.add_argument(
+        "--skip-samples",
+        type=int,
+        default=0,
+        help="Skip the first N samples of the epoch's shuffled order. "
+        "Use with --init-checkpoint to continue a saved run without trainer state.",
+    )
     parser.add_argument(
         "--init-checkpoint",
         type=Path,
@@ -182,6 +194,19 @@ def load_base_model(args: argparse.Namespace):
     return base_model, processor, lora_config
 
 
+class IndexListSampler(Sampler):
+    """Yield a fixed list of dataset indices in order."""
+
+    def __init__(self, indices: list[int]) -> None:
+        self.indices = list(indices)
+
+    def __iter__(self):
+        return iter(self.indices)
+
+    def __len__(self) -> int:
+        return len(self.indices)
+
+
 class HeadBTrainer(Trainer):
     """SmoothL1 pose loss + BCE stop loss (+ optional metric-aware terms)."""
 
@@ -197,6 +222,7 @@ class HeadBTrainer(Trainer):
         frf_loss: bool = False,
         frf_weight: float = 0.5,
         frf_beta: float = 4.0,
+        skip_samples: int = 0,
         **kwargs,
     ):
         super().__init__(*args, **kwargs)
@@ -209,6 +235,43 @@ class HeadBTrainer(Trainer):
         self.frf_loss = bool(frf_loss)
         self.frf_weight = float(frf_weight)
         self.frf_beta = float(frf_beta)
+        self.skip_samples = int(skip_samples)
+
+    def get_train_dataloader(self) -> DataLoader:
+        loader = super().get_train_dataloader()
+        if self.skip_samples <= 0:
+            return loader
+        all_indices = list(loader.sampler)
+        if self.skip_samples >= len(all_indices):
+            raise ValueError(
+                f"skip_samples={self.skip_samples} >= samples={len(all_indices)}"
+            )
+        remaining = all_indices[self.skip_samples :]
+        print(
+            json.dumps(
+                {
+                    "train_skip_samples": self.skip_samples,
+                    "remaining_samples": len(remaining),
+                }
+            ),
+            flush=True,
+        )
+        kwargs = {
+            "dataset": loader.dataset,
+            "batch_size": self._train_batch_size,
+            "sampler": IndexListSampler(remaining),
+            "collate_fn": loader.collate_fn,
+            "num_workers": loader.num_workers,
+            "pin_memory": loader.pin_memory,
+            "drop_last": self.args.dataloader_drop_last,
+            "timeout": loader.timeout,
+            "worker_init_fn": loader.worker_init_fn,
+            "persistent_workers": loader.persistent_workers,
+            "multiprocessing_context": loader.multiprocessing_context,
+        }
+        if loader.prefetch_factor is not None:
+            kwargs["prefetch_factor"] = loader.prefetch_factor
+        return DataLoader(**kwargs)
 
     def compute_loss(self, model, inputs, return_outputs=False, **kwargs):
         poses = inputs.pop("poses")
@@ -280,6 +343,10 @@ def build_checkpoint_payload(
             str(args.lora_adapter) if args.lora_adapter else None
         ),
         "image_size": args.image_size,
+        "temporal_layers": int(getattr(args, "temporal_layers", 0)),
+        "temporal_heads": int(getattr(args, "temporal_heads", 8)),
+        "use_depth": getattr(args, "depth_root", None) is not None,
+        "depth_image_size": int(getattr(args, "depth_image_size", 224)),
     }
     if lora_config is not None:
         from worldnav.models.lora_utils import lora_state_dict
@@ -367,10 +434,12 @@ def main() -> None:
         hidden_dim=args.head_hidden_dim or hidden_size,
         num_blocks=args.head_blocks,
         dropout=args.head_dropout,
+        temporal_layers=args.temporal_layers,
+        temporal_heads=args.temporal_heads,
     )
     model = HeadBModel(base_model, head, num_queries=args.max_poses)
     if args.init_checkpoint is not None:
-        payload = torch.load(args.init_checkpoint, map_location="cpu")
+        payload = torch.load(args.init_checkpoint, map_location="cpu", weights_only=False)
         head.load_state_dict(payload["head_state_dict"])
         if payload.get("lora_state_dict") and lora_config is not None:
             from worldnav.models.lora_utils import load_lora_state
@@ -388,6 +457,8 @@ def main() -> None:
         source_stats=source_stats,
         limit=args.limit,
         mirror_prob=args.mirror_prob,
+        depth_root=args.depth_root,
+        depth_image_size=args.depth_image_size,
     )
     collator = make_collator(
         processor, mode="head_b", max_length=args.max_seq_len
@@ -423,6 +494,8 @@ def main() -> None:
             source_stats=source_stats,
             limit=args.val_limit,
             mirror_prob=0.0,
+            depth_root=args.depth_root,
+            depth_image_size=args.depth_image_size,
         )
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
@@ -470,6 +543,7 @@ def main() -> None:
         frf_loss=args.frf_loss,
         frf_weight=args.frf_weight,
         frf_beta=args.frf_beta,
+        skip_samples=args.skip_samples,
         callbacks=[
             HeadBSaveCallback(
                 args.output_dir,

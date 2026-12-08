@@ -63,6 +63,9 @@ class RetrievalIndex:
             for source, indices in grouped.items()
         }
         self.inverted: dict[str, list[tuple[int, int]]] = defaultdict(list)
+        self._source_inverted: dict[
+            str, dict[str, tuple[np.ndarray, np.ndarray]]
+        ] = {}
         document_frequency: Counter[str] = Counter()
         for index, tokens in enumerate(self.tokenized):
             counts = Counter(tokens)
@@ -81,6 +84,48 @@ class RetrievalIndex:
         self._source_matrices = {}
         if csr_matrix is not None and self.inverted:
             self._build_sparse_matrix()
+
+    def _source_postings(
+        self, source: str
+    ) -> dict[str, tuple[np.ndarray, np.ndarray]]:
+        postings = self._source_inverted.get(source)
+        if postings is None:
+            postings = {}
+            indices = self.source_indices[source]
+            positions = {int(index): offset for offset, index in enumerate(indices)}
+            for term, entries in self.inverted.items():
+                selected = [
+                    (index, frequency)
+                    for index, frequency in entries
+                    if self.row_sources[index] == source
+                ]
+                if not selected:
+                    continue
+                global_indices = np.fromiter(
+                    (index for index, _ in selected), dtype=np.int64
+                )
+                offsets = np.fromiter(
+                    (positions[index] for index, _ in selected),
+                    dtype=np.intp,
+                )
+                frequencies = np.fromiter(
+                    (frequency for _, frequency in selected), dtype=float
+                )
+                lengths = self.doc_lengths[global_indices]
+                denominator = frequencies + self.k1 * (
+                    1.0
+                    - self.b
+                    + self.b * lengths / max(self.average_length, 1e-9)
+                )
+                scores = (
+                    self.idf[term]
+                    * frequencies
+                    * (self.k1 + 1.0)
+                    / denominator
+                )
+                postings[term] = (offsets, scores)
+            self._source_inverted[source] = postings
+        return postings
 
     def _build_sparse_matrix(self) -> None:
         """Build a CSR matrix of per-document BM25 term weights."""
@@ -204,38 +249,47 @@ class RetrievalIndex:
                 source_bonus=source_bonus,
                 source_filter=source_filter,
             )
-        scores = np.zeros(len(self.rows), dtype=float)
+        if source_filter and source in self.source_indices:
+            source_postings = self._source_postings(source)
+            candidate_indices = self.source_indices[source]
+            candidate_scores = np.zeros(len(candidate_indices), dtype=float)
+        else:
+            source_postings = self.inverted
+            candidate_indices = np.arange(len(self.rows), dtype=np.int64)
+            candidate_scores = np.zeros(len(self.rows), dtype=float)
         for term in set(query_tokens):
-            postings = self.inverted.get(term)
+            postings = source_postings.get(term)
             if not postings:
                 continue
-            idf = self.idf.get(term, 0.0)
-            for index, frequency in postings:
-                if source_filter and self.row_sources[index] != source:
-                    continue
-                length = self.doc_lengths[index]
-                denominator = frequency + self.k1 * (
-                    1.0 - self.b + self.b * length / max(self.average_length, 1e-9)
-                )
-                scores[index] += idf * frequency * (self.k1 + 1.0) / denominator
+            if source_filter and source in self.source_indices:
+                offsets, scores = postings
+                candidate_scores[offsets] += scores
+            else:
+                idf = self.idf.get(term, 0.0)
+                for index, frequency in postings:
+                    length = self.doc_lengths[index]
+                    denominator = frequency + self.k1 * (
+                        1.0
+                        - self.b
+                        + self.b * length / max(self.average_length, 1e-9)
+                    )
+                    candidate_scores[index] += (
+                        idf * frequency * (self.k1 + 1.0) / denominator
+                    )
         if (
             source is not None
             and not source_filter
-            and scores.size
-            and float(scores.max()) > 0.0
+            and candidate_scores.size
+            and float(candidate_scores.max()) > 0.0
         ):
             for index, row_source in enumerate(self.row_sources):
                 if row_source == source:
-                    scores[index] += source_bonus
-        if source_filter and source in self.source_indices:
-            candidate_indices = self.source_indices[source]
-            candidate_scores = scores[candidate_indices]
-        else:
-            candidate_indices = np.arange(len(self.rows), dtype=np.int64)
-            candidate_scores = scores
+                    candidate_scores[index] += source_bonus
         if candidate_scores.size == 0 or float(candidate_scores.max()) <= 0.0:
             return []
-        order = np.argsort(-candidate_scores)[: min(top_m, len(self.rows))]
+        order = np.argsort(-candidate_scores)[
+            : min(top_m, candidate_scores.size)
+        ]
         results = []
         for offset in order:
             score = float(candidate_scores[int(offset)])
