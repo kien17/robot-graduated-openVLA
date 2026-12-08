@@ -1,0 +1,42 @@
+% ==============================================================================
+% CHƯƠNG 6: KẾT LUẬN VÀ KẾ HOẠCH CHO GIAI ĐOẠN SAU (ĐỒ ÁN TỐT NGHIỆP)
+% ==============================================================================
+\chapter{Kết luận và Kế hoạch cho Giai đoạn sau}
+\label{ch:ket_luan}
+
+\section{Tổng kết kết quả Đồ án Chuyên ngành}
+
+Trong khuôn khổ Đồ án Chuyên ngành (HK261), nhóm đã hoàn thành đúng lộ trình nghiên cứu kế thừa từ \textbf{OpenVLA}, xây dựng nền tảng nhân \textbf{NaVILA -- RX238}, sau đó mở rộng đào sâu sang bài toán điều hướng quỹ đạo mở \textbf{LCVN} với \textbf{hai phiên bản nâng cấp độc lập} gắn liền với ba thách thức cốt lõi C1, C2 và C3. Bảng~\ref{tab:summary_outcomes} đối chiếu trực tiếp mục tiêu đặt ra ở Chương~\ref{ch:tong_quan} với các kết quả định lượng và sản phẩm đã đạt được.
+
+\begin{table}[htbp]
+\centering
+\caption{Đối chiếu kết quả đạt được của Đồ án Chuyên ngành theo 3 thách thức cốt lõi.}
+\label{tab:summary_outcomes}
+\renewcommand{\arraystretch}{1.22}
+\small
+\begin{tabularx}{\textwidth}{@{} >{\bfseries}p{3.0cm} X X @{}}
+\toprule
+\rowcolor{bkgray}
+Thách thức / Mục tiêu & Kết quả đã đạt được (Giai đoạn 1 -- ĐACN) & Giới hạn còn lại chuyển sang GĐ2 \\
+\midrule
+C1: Nhận diện quỹ đạo \& điểm dừng Open-loop & \textbf{LCVN Phiên bản 1} (\texttt{worldnav/}, Phases A--J) đạt \textbf{60.3181 điểm} trên \texttt{tartan\_drive} (\texttt{val\_unseen}, $\text{SR}$ tăng từ $24\%$ lên $43\%$, $\text{HTF}=0.9733$); có đối chiếu bài báo gốc và \textbf{Phiên bản 2} độc lập. & Hai phiên bản LCVN chưa được hợp nhất; cảnh trong nhà khuất góc (\texttt{sacson}) vẫn bị giới hạn bởi tính chất open-loop. \\
+\midrule
+C2: Chuyển giao tỷ lệ bước đa robot & Chứng minh hiệu quả \texttt{cross\_scale} vượt trội trên 5/5 nguồn dữ liệu robot trong LCVN; hoàn thiện Digital Twin MuJoCo 50 Hz (\texttt{Rx238Sim}) làm công cụ thu dữ liệu nhỏ ước lượng tỷ lệ bước. & Cần mở rộng đánh giá chuyển giao tự động qua thêm nhiều hình thái/địa hình ngoài phòng thí nghiệm. \\
+\midrule
+C3: Góc nhìn thấp \& động lực học RX238 thật & Hoàn thiện phần cứng 17-DOF, firmware ESP32-S3 (\texttt{Calib17}, \texttt{Humanoid17}), 14/14 mô-đun AI, PPO v4 ($0.304\text{ m}$, $100\%$ tiến thẳng), nhân NaVILA LoRA SFT và khung thực nghiệm robot thật RX238 bước đi ngoài đời thực. & Chưa có bộ lọc bù IMU chống trôi góc trên firmware; PPO chưa thay thế hoàn toàn bộ sinh quỹ đạo động học; chưa lượng tử hóa thực mô hình VLA. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Kế hoạch phát triển cho Giai đoạn 2 (Đồ án Tốt nghiệp)}
+\label{sec:phase2_plan}
+
+Dựa trên các kết quả định lượng và những khoảng trống kỹ thuật đã nhận diện rõ ở Chương~\ref{ch:thuc_nghiem}, nhóm xác lập lộ trình phát triển \textbf{Giai đoạn 2 (Đồ án Tốt nghiệp)} gồm bốn mũi nhọn liên kết chặt chẽ theo thứ tự ưu tiên từ cốt lõi đến triển khai thực tế:
+
+\textbf{Mũi nhọn 1 (Trọng tâm hàng đầu) --- Kết hợp hai phiên bản LCVN (Phiên bản 1 + Phiên bản 2):} Nhóm sẽ tiến hành phân tích ma trận lỗi chéo (\textit{error complementarity analysis}) giữa Phiên bản 1 (mạnh về tối ưu hình học FRF/HTF, \texttt{cross\_scale} và kiểm định OOF) và Phiên bản 2 (độc lập trên nhánh anh Lộc). Từ đó, nhóm thiết kế cơ chế hợp nhất lai (\textit{hybrid ensemble / confidence-weighted fusion}) có kiểm định OOF nghiêm ngặt nhằm tận dụng ưu điểm của hai phiên bản, đặc biệt cải thiện hiệu năng trên các môi trường trong nhà phức tạp như \texttt{sacson} và \texttt{stanford} đồng thời tối ưu chi phí suy luận.
+
+\textbf{Mũi nhọn 2 --- Kiến trúc lai Toàn cục -- Cục bộ trên Robot hình người RX238:} Để khắc phục triệt để hạn chế tích lũy sai số của điều hướng mở (C1) và khoảng cách góc nhìn thấp $0.364\text{ m}$ (C3), nhóm sẽ kết nối \textbf{bản LCVN hợp nhất} đóng vai trò \textit{Global Planner} (vạch ra tuyến đường định hướng tổng thể từ ảnh và câu lệnh ban đầu) với tầng \textbf{NaVILA / PPO} đóng vai trò \textit{Local Closed-loop Controller} (phản hồi theo từng bước để né vật cản mới xuất hiện và giữ thăng bằng ở $50\text{ Hz}$). Giữa hai tầng sẽ bổ sung bộ nội suy quỹ đạo (\textit{Trajectory Interpolator}) làm mượt đường cong vận tốc $[v_x(t), v_y(t), \omega_z(t)]$ nhằm tránh sốc mô-men quán tính gây ngã thân robot $1.85\text{ kg}$.
+
+\textbf{Mũi nhọn 3 --- Nâng cấp phần cứng, IMU và Mở rộng PPO Sim-to-Real:} Ở tầng phần cứng RX238, nhóm sẽ thay thế thuật toán tích phân gyro đơn thuần trên firmware \texttt{Humanoid17} bằng \textbf{bộ lọc bù / Madgwick} kết hợp gia tốc kế của MPU6050 để triệt tiêu hiện tượng trôi góc hướng. Đồng thời, trên mô phỏng MuJoCo, nhóm mở rộng huấn luyện \textbf{Goal-Conditioned PPO} quy mô $1\text{M--}10\text{M}$ bước để thay thế hoàn toàn cơ chế dịch chuyển thân (\texttt{root\_delta}) bằng động lực học tiếp xúc chân thuần túy, hướng tới chuyển giao trực tiếp dáng đi tự ổn định sang robot thật.
+
+\textbf{Mũi nhọn 4 --- Tối ưu tài nguyên và Nhúng biên (Lượng tử hóa thực \& Chưng cất tri thức):} Nhằm đưa hệ thống từ GPU đám mây A100 xuống vận hành thời gian thực ($1\text{--}2\text{ Hz}$) trên phần cứng cục bộ tầm trung, nhóm sẽ triển khai lượng tử hóa thực (\texttt{W4A16} / AWQ hoặc phát triển hàm \textit{Action-Token-Aware QVLA} tương thích kiến trúc LLaVA/Qwen-VL) để giảm VRAM từ $\sim 17.4\text{ GiB}$ xuống dưới $6\text{ GiB}$, song song với việc chưng cất tri thức (\textit{Knowledge Distillation}) từ mạng PPO Teacher sang mạng Student MLP/GRU lượng tử hóa Int8 nhúng trực tiếp lên vi điều khiển ESP32-S3.

@@ -1,0 +1,39 @@
+% ==============================================================================
+% MAIN.TEX — Báo cáo Đồ án Chuyên ngành (Khoa KH&KT Máy tính - ĐH Bách Khoa TP.HCM)
+% ==============================================================================
+\documentclass[12pt, a4paper, oneside]{report}
+
+\input{preamble}
+
+\begin{document}
+
+% ==============================================================================
+% PHẦN MỞ ĐẦU (Đánh số trang La Mã)
+% ==============================================================================
+\pagenumbering{roman}
+\input{chapters/frontmatter}
+
+% ==============================================================================
+% NỘI DUNG CHÍNH (Đánh số trang Ả Rập: 1, 2, 3...)
+% ==============================================================================
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\input{chapters/ch1_tong_quan}
+\input{chapters/ch2_co_so_ly_thuyet}
+\input{chapters/ch3_thiet_ke}
+\input{chapters/ch4_hien_thuc}
+\input{chapters/ch5_thuc_nghiem}
+\input{chapters/ch6_ket_luan}
+
+% ==============================================================================
+% TÀI LIỆU THAM KHẢO
+% ==============================================================================
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Tài liệu tham khảo}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

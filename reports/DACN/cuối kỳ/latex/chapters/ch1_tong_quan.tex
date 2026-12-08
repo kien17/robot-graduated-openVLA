@@ -1,0 +1,70 @@
+% ==============================================================================
+% CHƯƠNG 1: TỔNG QUAN ĐỀ TÀI VÀ CÁC VẤN ĐỀ THÁCH THỨC
+% ==============================================================================
+\chapter{Tổng quan đề tài và Các vấn đề thách thức}
+\label{ch:tong_quan}
+
+\section{Đặt vấn đề và Lộ trình nghiên cứu của nhóm}
+
+Điều hướng tự chủ theo chỉ dẫn ngôn ngữ tự nhiên là một trong những bài toán nền tảng để robot hình người (\textit{humanoid robot}) có thể bước ra khỏi phòng thí nghiệm và tương tác trực tiếp với con người trong không gian sống hằng ngày. Khác với robot bánh xe truyền thống vốn chỉ cần mô hình động học phẳng đơn giản, robot hình người phải đồng thời giải quyết hai lớp bài toán có đặc trưng thời gian hoàn toàn khác biệt: lớp nhận thức ngữ nghĩa đa phương thức (hiểu hình ảnh môi trường kết hợp câu lệnh tiếng người để lập kế hoạch lộ trình ở tần số thấp $0.5\text{--}2\text{ Hz}$) và lớp điều khiển cân bằng động học hai chân (điều phối đồng bộ hàng chục bậc tự do khớp ở tần số cao $50\text{ Hz}$).
+
+Xuất phát từ tên đề tài đăng ký ban đầu --- \textit{``Nghiên cứu và ứng dụng mô hình OpenVLA trong điều hướng tự chủ cho Robot hình người''} --- nhóm bắt đầu bằng việc khảo sát, tái dựng mã nguồn và tích hợp thử nghiệm mô hình \textbf{OpenVLA}~\cite{kim2024openvla}, một trong những mô hình Thị giác -- Ngôn ngữ -- Hành động (\textit{Vision--Language--Action}, VLA) mã nguồn mở tiêu biểu nhất hiện nay. Tuy nhiên, quá trình phân tích chuyên sâu kiến trúc và thử nghiệm thực tế cho thấy việc áp dụng trực tiếp OpenVLA vào bài toán điều hướng robot hình người gặp hai giới hạn cấu trúc căn bản. Thứ nhất, OpenVLA được tiền huấn luyện chủ yếu cho bài toán \textit{thao tác cánh tay robot} (\textit{manipulation}, xuất 7 giá trị độ lệch đầu công tác từ một khung hình tĩnh cục bộ), không được thiết kế để suy luận quỹ đạo di chuyển dài trong không gian rộng. Thứ hai, độ trễ suy luận của mô hình VLA 7B--8B không cho phép xuất trực tiếp góc 17 khớp servo ở tần số $50\text{ Hz}$ mà không làm robot hai chân mất thăng bằng.
+
+Từ nhận định đó, quá trình nghiên cứu của nhóm được triển khai theo một lộ trình kế thừa khoa học gồm ba chặng liên kết chặt chẽ. Ở chặng đầu tiên, nhóm chọn mô hình \textbf{NaVILA}~\cite{cheng2024navila} làm \textbf{nhân nghiên cứu nền tảng}: NaVILA kế thừa triết lý VLA nhưng tách hệ thống thành kiến trúc phân cấp hai tầng chuyên biệt cho robot có chân, gồm tầng hoạch định thị giác--ngôn ngữ nhận chuỗi 8 khung hình lịch sử và tầng điều khiển vận động cấp thấp. Nhóm đã tái hiện thành công NaVILA, tinh chỉnh LoRA trên dữ liệu mô phỏng và ghép nối vòng kín với Digital Twin MuJoCo của robot hình người 17 bậc tự do \textbf{RX238} kết hợp chính sách học tăng cường \textbf{PPO}.
+
+Từ nền tảng nhân NaVILA đó, ở chặng thứ hai --- cũng là trọng tâm của báo cáo Đồ án Chuyên ngành này --- nhóm \textbf{mở rộng nghiên cứu sang bài toán LCVN} (\textit{Language-Conditioned Visual Navigation} / chuẩn WorldNav)~\cite{lcvn2026dataset}. Việc mở rộng sang LCVN cho phép nhóm đào sâu trực diện vào năng lực dự đoán toàn bộ quỹ đạo điều hướng trong chế độ mở (\textit{open-loop}) và bài toán chuyển giao đa hình thái trên năm nguồn dữ liệu robot khác nhau trước khi đưa xuống robot hình người RX238. Đặc biệt, trong giai đoạn này nhóm phát triển độc lập \textbf{hai phiên bản nâng cấp của LCVN} song song trên hai hướng tiếp cận khác nhau (một phiên bản chuyên sâu trên hạ tầng \texttt{worldnav/} và một phiên bản thử nghiệm độc lập khác), đánh giá bài bản so với bài báo gốc \texttt{LCVN-Uni} và phân tích rõ ưu, nhược điểm từng bản nhằm chuẩn bị cho việc \textbf{hợp nhất hai phiên bản} ở giai đoạn Đồ án Tốt nghiệp.
+
+\section{Ba vấn đề thách thức cốt lõi}
+\label{sec:core_challenges}
+
+Qua quá trình khảo sát thực nghiệm và rà soát kiến trúc (được nhóm chốt tại phiên họp ngày 04/12/2026), toàn bộ nội dung nghiên cứu và đánh giá trong Đồ án Chuyên ngành xoay quanh \textbf{ba vấn đề thách thức cốt lõi} sau đây:
+
+\begin{challengebox}{Thách thức 1 (C1): Nhận thức không gian và điểm dừng trong chế độ Open-loop}
+Trong điều kiện chỉ có \textbf{một khung hình RGB ban đầu} và \textbf{một câu lệnh mô tả tự nhiên} (không có ảnh phản hồi trung gian trong suốt quá trình di chuyển), mô hình điều hướng \textit{open-loop} có thể nhận diện chính xác toàn bộ quỹ đạo hay không --- cụ thể là có ước lượng được \textbf{quãng đường cần đi bao xa} và \textbf{điểm dừng chính xác ở đâu} mà không bị đi thừa, đi thiếu hoặc rung hướng quay?
+\end{challengebox}
+
+\begin{challengebox}{Thách thức 2 (C2): Chuyển giao tỷ lệ bước đi đa robot (Cross-Embodiment Scale Calibration)}
+Khi một robot mới đã có khả năng di chuyển cơ bản (tiến, rẽ trái/phải), liệu có thể chỉ cần thu thập \textbf{một lượng nhỏ dữ liệu trong môi trường mô phỏng vật lý} để tự động ước lượng hệ số quy đổi (một bước đi hoặc một chu kỳ lệnh tương ứng với bao nhiêu mét dịch chuyển và bao nhiêu độ quay), từ đó chuyển giao quỹ đạo nhanh sang các robot có hình thái khác nhau thay vì phải đo đạc và hiệu chuẩn thủ công tốn thời gian?
+\end{challengebox}
+
+\begin{challengebox}{Thách thức 3 (C3): Khoảng cách góc nhìn và động lực học trên Robot hình người cỡ nhỏ}
+Các tập dữ liệu điều hướng chuẩn như LCVN hay VLN-CE thường được thu thập từ camera đặt ở tầm cao ($\sim 1.0\text{--}1.5\text{ m}$) trên các nền tảng di chuyển phẳng ổn định. Khi chuyển quỹ đạo xuống thực thi trên robot hình người cỡ nhỏ \textbf{RX238} (chiều cao tổng thể chỉ $0.364\text{--}0.410\text{ m}$, thân dao động mạnh khi bước hai chân, không có cảm biến LiDAR hay bộ mã hóa vòng kín trên servo, và cảm biến IMU MPU6050 dễ bị trôi góc), sự chênh lệch góc nhìn và động lực học này gây ra sai lệch quỹ đạo như thế nào trong mô phỏng MuJoCo và khi vận hành ngoài đời thực?
+\end{challengebox}
+
+Ba thách thức trên tạo thành một mạch liên kết khép kín từ \textit{tầng mô hình nhận thức} (C1), qua \textit{tầng ánh xạ tỷ lệ hành động giữa các nền tảng robot} (C2), tới \textit{tầng hiện thực hóa trên phần cứng robot hình người thực tế} (C3). Đồng thời, chính giới hạn tích lũy sai số của điều hướng mở (C1) kết hợp với nhiễu động lực học và góc nhìn thấp ngoài đời thực (C3) tạo ra động lực khoa học trực tiếp để ở Giai đoạn 2, nhóm kết hợp hai phiên bản LCVN và ghép nối với tầng phản hồi vòng kín.
+
+\section{Mục tiêu và Phạm vi phân giai đoạn}
+
+Để đảm bảo tính khả thi trong khuôn khổ Học kỳ 261 đồng thời xây dựng nền móng vững chắc cho Đồ án Tốt nghiệp (ĐATN), nhóm phân định rạch ròi phạm vi thực hiện theo hai giai đoạn được tổng hợp trong Bảng~\ref{tab:scope_phases}.
+
+\begin{table}[htbp]
+\centering
+\caption{Phân định phạm vi thực hiện giữa Giai đoạn 1 (ĐACN) và Giai đoạn 2 (ĐATN).}
+\label{tab:scope_phases}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{@{} >{\bfseries}p{3.0cm} X X @{}}
+\toprule
+\rowcolor{bkgray}
+Hạng mục & Giai đoạn 1: Đồ án Chuyên ngành (Báo cáo này) & Giai đoạn 2: Đồ án Tốt nghiệp (Kế hoạch tiếp theo) \\
+\midrule
+Nền tảng VLA / Nhân nghiên cứu & Khảo sát OpenVLA; tái hiện và LoRA SFT \textbf{NaVILA} làm nhân ban đầu; khảo sát lượng tử hóa \textbf{QVLA}. & Nâng cấp NaVILA với lượng tử hóa thực (\texttt{W4A16} / Action-Aware QVLA) đạt $1\text{--}2\text{ Hz}$ trên GPU tầm trung. \\
+\midrule
+Mô hình LCVN & Nghiên cứu bài báo gốc \texttt{LCVN-Uni}; phát triển và benchmark độc lập \textbf{2 phiên bản LCVN} (Phiên bản 1 sườn mạnh, Phiên bản 2 độc lập); phân tích ưu/nhược điểm từng bản. & \textbf{Kết hợp 2 phiên bản LCVN} thành một bộ hoạch định toàn cục hợp nhất, tận dụng ưu điểm bổ trợ của cả hai hướng tiếp cận. \\
+\midrule
+Mô phỏng \& Scale (C2) & Hoàn thiện Digital Twin MuJoCo 50 Hz (\texttt{Rx238Sim}); huấn luyện PPO đi bộ cơ bản; chứng minh hiệu chuẩn tỷ lệ bước đi từ tập dữ liệu mô phỏng nhỏ. & Mở rộng Goal-Conditioned PPO (1M--10M steps) loại bỏ hoàn toàn \texttt{root\_delta}; xây dựng tầng nội suy quỹ đạo (\textit{Trajectory Interpolator}). \\
+\midrule
+Robot thật RX238 (C3) & Hoàn thiện phần cứng 17-DOF, firmware ESP32-S3 (\texttt{Calib17}, \texttt{Humanoid17}), Web Hub và \textbf{code cho robot thật đi được ngoài đời thực}; đo đạc sai số góc nhìn và IMU. & Tích hợp vòng kín bản LCVN hợp nhất + tầng phản hồi trên robot thật trong môi trường có vật cản; chưng cất policy tầng thấp xuống ESP32-S3. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Các đóng góp chính và Bố cục báo cáo}
+
+Trong phạm vi Đồ án Chuyên ngành, những đóng góp trọng tâm của nhóm bao gồm:
+\begin{enumerate}
+    \item Xác lập lộ trình kỹ thuật rõ ràng từ \textbf{OpenVLA} qua \textbf{nhân NaVILA} mở rộng sang \textbf{LCVN} nhằm khắc phục hạn chế của VLA thao tác khi đưa vào bài toán điều hướng robot hình người.
+    \item Thiết kế, hiện thực và kiểm định nghiêm ngặt \textbf{LCVN Phiên bản 1} (\texttt{worldnav/}, Phases A--J) với chuỗi cải tiến định lượng từ biểu diễn pose tuyệt đối, \textit{unwrapped yaw}, \textit{length shrink}, đầu hồi quy \texttt{head\_b\_qwen7b\_frf}, cơ chế \texttt{cross\_scale} và kiểm định OOF, đạt \textbf{60.3181 điểm} trên tập chưa thấy \texttt{tartan\_drive}; đồng thời trình bày đối chiếu với \textbf{bài báo gốc LCVN} và \textbf{Phiên bản 2} độc lập.
+    \item Xây dựng hệ sinh thái đồng bộ hóa phần cứng--mô phỏng (\textit{Single Source of Truth}) cho robot hình người 17-DOF \textbf{RX238}, kết nối Digital Twin MuJoCo 50 Hz với phần cứng ESP32-S3 thực tế để kiểm chứng bài toán hiệu chuẩn tỷ lệ bước (C2) và khoảng cách góc nhìn--động lực học ngoài đời thực (C3).
+\end{enumerate}
+
+Phần còn lại của báo cáo được tổ chức thành năm chương. \textbf{Chương 2} hệ thống hóa cơ sở lý thuyết về OpenVLA, nhân NaVILA, bài báo gốc LCVN cùng bộ thước đo FRF/HTF/ATE/RPE/SR, mô phỏng MuJoCo và điều khiển robot hình người. \textbf{Chương 3} trình bày thiết kế nền tảng RX238--NaVILA cùng kiến trúc chi tiết của LCVN Phiên bản 1 (sườn mạnh) và LCVN Phiên bản 2 (sườn nhẹ). \textbf{Chương 4} mô tả quá trình hiện thực mã nguồn của hai phiên bản LCVN, Digital Twin MuJoCo, firmware ESP32-S3 và dáng đi thực tế của RX238. \textbf{Chương 5} công bố các bảng benchmark định lượng, so sánh đối chiếu ba cột (bài báo gốc vs.\ Phiên bản 1 vs.\ Phiên bản 2) và kết quả kiểm chứng C1--C2--C3 trên mô phỏng và robot thật. Cuối cùng, \textbf{Chương 6} tổng kết kết quả đạt được và đề ra kế hoạch chi tiết cho Giai đoạn 2 (ĐATN).

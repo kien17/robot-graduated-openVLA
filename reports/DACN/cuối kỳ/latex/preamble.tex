@@ -1,0 +1,147 @@
+% ==============================================================================
+% PREAMBLE — Báo cáo Đồ án Chuyên ngành (Khoa KH&KT Máy tính - ĐH Bách Khoa TP.HCM)
+% Biên dịch tốt trên Overleaf (pdfLaTeX) và TeX Live
+% ==============================================================================
+
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+
+% Trang A4 theo quy chuẩn báo cáo ĐH Bách Khoa TP.HCM (lề trái 3.5cm đóng gáy)
+\usepackage[a4paper, top=2.5cm, bottom=2.5cm, left=3.5cm, right=2.0cm]{geometry}
+
+% Giãn dòng 1.3 (chuẩn luận văn/đồ án) và thụt đầu dòng hợp lý
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{indentfirst}
+\setlength{\parindent}{1.0cm}
+\setlength{\parskip}{4pt}
+
+% Toán học & ký hiệu
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{siunitx}
+\sisetup{detect-all}
+
+% Bảng biểu chuyên nghiệp (booktabs + tabularx + colortbl + longtable)
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{longtable}
+\usepackage[table]{xcolor}
+\usepackage{colortbl}
+
+% Màu sắc chủ đạo (Xanh Bách Khoa)
+\definecolor{bkblue}{RGB}{3, 43, 145}
+\definecolor{bkcyan}{RGB}{20, 136, 219}
+\definecolor{bkgray}{RGB}{245, 247, 250}
+\definecolor{bkborder}{RGB}{180, 195, 220}
+\definecolor{warnbg}{RGB}{255, 248, 235}
+\definecolor{warnframe}{RGB}{210, 130, 20}
+\definecolor{codebg}{RGB}{248, 249, 252}
+
+% Hình ảnh, float và caption
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{float}
+\usepackage{subcaption}
+\usepackage[font=small, labelfont=bf, labelsep=period]{caption}
+
+% Đồ họa vector TikZ & biểu đồ PGFPlots
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds, calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% Hộp nổi bật tcolorbox (dùng cho 3 Thách thức cốt lõi & Ghi chú phần anh Lộc)
+\usepackage[most]{tcolorbox}
+\newtcolorbox{challengebox}[2][]{
+    enhanced,
+    colback=bkgray,
+    colframe=bkblue,
+    coltitle=white,
+    fonttitle=\bfseries,
+    title={#2},
+    boxrule=0.8pt,
+    arc=3pt,
+    left=8pt, right=8pt, top=6pt, bottom=6pt,
+    #1
+}
+\newtcolorbox{editnote}[1][Ghi chú chỉnh sửa cho thành viên]{
+    enhanced,
+    colback=warnbg,
+    colframe=warnframe,
+    coltitle=black,
+    fonttitle=\bfseries\small,
+    title={#1},
+    boxrule=0.8pt,
+    arc=2pt,
+    left=8pt, right=8pt, top=5pt, bottom=5pt,
+    fontupper=\small
+}
+
+% Global list compaction (theo long-form-best-practices.md)
+\usepackage{enumitem}
+\setlist[itemize]{nosep, leftmargin=*, topsep=2pt, partopsep=0pt}
+\setlist[enumerate]{nosep, leftmargin=*, topsep=2pt, partopsep=0pt}
+
+% Mã nguồn (listings)
+\usepackage{listings}
+\lstset{
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    frame=single,
+    rulecolor=\color{bkborder},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    keywordstyle=\color{bkblue}\bfseries,
+    commentstyle=\color{gray}\itshape,
+    stringstyle=\color{teal},
+    tabsize=2,
+    captionpos=b
+}
+
+% Tiêu đề chương/mục trang trọng
+\usepackage{titlesec}
+\titleformat{\chapter}[display]
+    {\normalfont\huge\bfseries\color{bkblue}}
+    {\chaptertitlename\ \thechapter}{10pt}{\LARGE}
+\titlespacing*{\chapter}{0pt}{-20pt}{18pt}
+
+% Header & Footer chuẩn đồ án
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\textit{Đồ án Chuyên ngành KHMT --- HK261}}
+\fancyhead[R]{\footnotesize\textit{\nouppercase{\leftmark}}}
+\fancyfoot[L]{\footnotesize\textit{Khoa KH\&KT Máy tính --- ĐH Bách Khoa TP.HCM}}
+\fancyfoot[R]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\setlength{\headheight}{14pt}
+
+% Trích dẫn & Liên kết
+\usepackage{url}
+\usepackage[numbers, sort&compress]{natbib}
+\usepackage[
+    colorlinks=true,
+    linkcolor=bkblue,
+    citecolor=bkblue,
+    urlcolor=bkcyan,
+    bookmarksnumbered=true,
+    pdftitle={Nghien cuu va ung dung mo hinh OpenVLA trong dieu huong tu chu cho Robot hinh nguoi},
+    pdfauthor={Nguyen Tran Trung Kien, Truong Luc Gia Bao, Nguyen Tan Loc}
+]{hyperref}
+
+% Khung bìa đẹp bằng TikZ
+\newcommand{\drawcoverborder}{
+    \begin{tikzpicture}[remember picture, overlay]
+        \draw[line width=2.2pt, color=bkblue]
+            ($(current page.north west)+(2.2cm,-1.8cm)$) rectangle
+            ($(current page.south east)+(-1.5cm,1.8cm)$);
+        \draw[line width=0.8pt, color=bkcyan]
+            ($(current page.north west)+(2.38cm,-1.98cm)$) rectangle
+            ($(current page.south east)+(-1.68cm,1.98cm)$);
+    \end{tikzpicture}
+}
