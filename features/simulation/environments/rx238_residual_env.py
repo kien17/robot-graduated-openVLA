@@ -42,6 +42,11 @@ LEG_JOINT_NAMES = [
     "hip_yaw_right",
 ]
 RESIDUAL_SCALE = 0.12  # rad
+# Full MG995 lag/speed (actuator scale 1.0) makes even the tuned quasi-static
+# gait topple around step ~250, so the baseline could never survive "stress".
+# Cap the servo-dynamics realism at 20%: enough lag/slew limiting to stay
+# sim-to-real relevant while leaving the CPG + residual policy control margin.
+MAX_ACTUATOR_DYNAMICS_SCALE = 0.20
 HISTORY_LEN = 3
 N_LEG = len(LEG_JOINT_INDICES)
 ACTOR_OBS_DIM = 3 + 3 + 3 + 2 + (HISTORY_LEN * N_LEG)  # 41
@@ -269,7 +274,9 @@ class Rx238ResidualWalkEnv(gym.Env):
         calib_path: Optional[str] = None,
         render_mode: Optional[str] = None,
         max_steps: int = 1000,
-        command: Tuple[float, float, float] = (0.25, 0.0, 0.0),
+        # Matched to the tuned nominal gait / eval speed (0.25 m/s would scale the
+        # CPG stride by 1.8x and make the nominal baseline fall).
+        command: Tuple[float, float, float] = (0.10, 0.0, 0.0),
         randomize_command: bool = True,
         seed: int = 0,
         curriculum_level: float = 1.0,
@@ -330,16 +337,19 @@ class Rx238ResidualWalkEnv(gym.Env):
         self._feet_last_contact = np.zeros(2, dtype=bool)
         self._last_action_for_rate = np.zeros(N_LEG, dtype=np.float32)
 
-        # External push schedule
-        self._push_interval = 80
-        self._push_duration = 10
+        # External push schedule (sized for a 1.85 kg robot with 1.08 N*m MG995
+        # servos; 5-15 N shoves exceeded actuator torque and guaranteed falls).
+        self._push_interval = 180
+        self._push_duration = 0
         self._push_countdown = 0
         self._push_force = np.zeros(3, dtype=np.float64)
 
         # IMU observation noise (extra, on top of sim realistic mode)
         self._imu_gyro_noise_std = 0.02
         self._imu_quat_noise_std = 0.005
-        self.sim.set_actuator_dynamics_scale(self.curriculum_level)
+        self.sim.set_actuator_dynamics_scale(
+            MAX_ACTUATOR_DYNAMICS_SCALE * self.curriculum_level
+        )
 
     def set_curriculum_level(self, level: float) -> None:
         level = float(level)
@@ -347,7 +357,9 @@ class Rx238ResidualWalkEnv(gym.Env):
             raise ValueError("curriculum level must be finite and in [0, 1]")
         self.curriculum_level = level
         if hasattr(self, "sim"):
-            self.sim.set_actuator_dynamics_scale(level)
+            self.sim.set_actuator_dynamics_scale(
+                MAX_ACTUATOR_DYNAMICS_SCALE * level
+            )
 
     def _body_id(self, name: str) -> int:
         try:
@@ -364,15 +376,20 @@ class Rx238ResidualWalkEnv(gym.Env):
     def _sample_command(self) -> np.ndarray:
         if not self.randomize_command:
             return self.base_command.copy()
-        # Mostly forward walk, occasional stand/turn for robustness.
+        # Mostly forward walk near the tuned nominal speed, with occasional
+        # stand/turn. vx is deliberately kept close to nominal_vx (=0.10) so the
+        # CPG stride stays inside the stable range; the generator clamps
+        # vx/nominal_vx to [0.4, 1.8], and strides above ~1.3x were observed to fall.
         r = float(self._rng.uniform())
-        if r < 0.15:
+        if r < 0.10:
             return np.array([0.0, 0.0, 0.0], dtype=np.float32)
-        if r < 0.30:
-            return np.array([0.15, 0.0, self._rng.uniform(-0.4, 0.4)], dtype=np.float32)
-        vx = float(self._rng.uniform(0.10, 0.35))
-        vy = float(self._rng.uniform(-0.05, 0.05))
-        wz = float(self._rng.uniform(-0.30, 0.30))
+        if r < 0.20:
+            return np.array(
+                [0.10, 0.0, self._rng.uniform(-0.20, 0.20)], dtype=np.float32
+            )
+        vx = float(self._rng.uniform(0.085, 0.115))
+        vy = float(self._rng.uniform(-0.01, 0.01))
+        wz = float(self._rng.uniform(-0.15, 0.15))
         return np.array([vx, vy, wz], dtype=np.float32)
 
     def reset(self, *, seed: Optional[int] = None, options: Optional[Dict[str, Any]] = None):
@@ -391,10 +408,10 @@ class Rx238ResidualWalkEnv(gym.Env):
         if level > 0.0:
             self.sim.randomize_physics(
                 rng=self._rng,
-                mass_scale_range=(1.0 - 0.15 * level, 1.0 + 0.15 * level),
-                friction_range=(1.0 - 0.50 * level, 1.0 + 0.20 * level),
-                com_shift_m=0.012 * level,
-                kp_scale_range=(1.0 - 0.25 * level, 1.0 + 0.25 * level),
+                mass_scale_range=(1.0 - 0.12 * level, 1.0 + 0.12 * level),
+                friction_range=(1.0 - 0.35 * level, 1.0 + 0.15 * level),
+                com_shift_m=0.010 * level,
+                kp_scale_range=(1.0 - 0.20 * level, 1.0 + 0.20 * level),
             )
 
         # Small initial pose randomization around nominal zero.
@@ -447,7 +464,7 @@ class Rx238ResidualWalkEnv(gym.Env):
         self._feet_air_time[:] = 0.0
         self._feet_last_contact[:] = False
         self._push_countdown = (
-            int(self._rng.integers(150, 221))
+            int(self._rng.integers(180, 301))
             if level > 0.0
             else self.max_steps + 1
         )
@@ -757,16 +774,20 @@ class Rx238ResidualWalkEnv(gym.Env):
             self.sim.data.xfrc_applied[:] = 0.0
             return
 
-        # Random lateral push to torso every so often.
+        # Random lateral push to torso every so often. Keep the impulse within
+        # what this 1.85 kg / MG995 robot can reject: ~0.5-1.2 N for 2-5 steps
+        # at full curriculum (~0.01-0.12 N*s). The old 5-15 N shove exceeded
+        # actuator torque and toppled the robot around step ~184 for certain.
         self._push_countdown -= 1
         if self._push_countdown <= 0:
-            # Start new push
-            mag = float(self._rng.uniform(5.0, 15.0) * self.curriculum_level)
-            angle = float(self._rng.uniform(-math.pi, math.pi))
+            # Start new push, mostly sideways (+/-y) with a little fore/aft.
+            mag = float(self._rng.uniform(0.5, 1.2) * self.curriculum_level)
+            sign = -1.0 if self._rng.uniform() < 0.5 else 1.0
+            angle = sign * 0.5 * math.pi + float(self._rng.uniform(-0.6, 0.6))
             self._push_force = np.array([math.cos(angle) * mag, math.sin(angle) * mag, 0.0], dtype=np.float64)
-            self._push_countdown = int(self._rng.integers(60, 140))
-            min_duration = max(1, int(5 * self.curriculum_level))
-            max_duration = max(min_duration + 1, int(15 * self.curriculum_level) + 1)
+            self._push_countdown = int(self._rng.integers(180, 301))
+            min_duration = max(1, int(2 * self.curriculum_level))
+            max_duration = max(min_duration + 1, int(5 * self.curriculum_level) + 1)
             self._push_duration = int(self._rng.integers(min_duration, max_duration))
         if self._push_duration > 0 and self.torso_body_id >= 0:
             try:

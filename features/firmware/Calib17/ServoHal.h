@@ -24,7 +24,11 @@ class ServoHal {
   static uint16_t angleToPulse(int angle_deg);
   void setTargetPulse(int idx, uint16_t pulse);
   void adjustFirst16Degrees(int degrees, bool from_home);
+  // applyPoseRad: dung cho MotionEngine/BalanceController (goc "sim" + kSimSign).
   void applyPoseRad(const float* rad_angles);
+  // applyRawRad: dung cho RL/CPG da xuat dung truc MJCF (khong nhan kSimSign).
+  // dir_override[i] = +1/-1 de dao chieu phan cung tung khop; nullptr => mac dinh +1.
+  void applyRawRad(const float* rad_angles, const int8_t* dir_override = nullptr);
   void resetToHome();
   void stopAll();
 

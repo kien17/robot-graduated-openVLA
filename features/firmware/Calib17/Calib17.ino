@@ -28,6 +28,7 @@
 #include "MotionEngine.h"
 #include "CameraStream.h"
 #include "BalanceController.h"
+#include "RlWalkController.h"
 #include "CalibWeb.h"
 
 SemaphoreHandle_t g_i2c_mutex = nullptr;
@@ -38,6 +39,7 @@ ImuSensor         g_imu;
 MotionEngine      g_motion;
 CameraStream      g_camera;
 BalanceController g_balance;
+RlWalkController  g_rl_walk;
 CalibWeb          g_web(80);
 
 // ---------------------------------------------------------------------------
@@ -57,12 +59,19 @@ static void taskServo(void* arg) {
     if (kill) {
       g_motion.abort();
       g_balance.resetIntegral();
+      g_rl_walk.abort();
     } else if (g_motion.phase() != MP_IDLE) {
       g_motion.tick(now);
     } else if (!g_servo.snapshot().sweep_active) {
-      float bal_rad[NUM_CH];
-      if (g_balance.update(g_imu.snapshot(), dt_s, bal_rad)) {
-        g_servo.applyPoseRad(bal_rad);
+      float walk_rad[NUM_CH];
+      if (g_rl_walk.update(g_imu.snapshot(), dt_s, walk_rad)) {
+        // RL/CPG output is already in MJCF joint axis frame; do NOT apply kSimSign again.
+        g_servo.applyRawRad(walk_rad, g_rl_walk.jointDirs());
+      } else {
+        float bal_rad[NUM_CH];
+        if (g_balance.update(g_imu.snapshot(), dt_s, bal_rad)) {
+          g_servo.applyPoseRad(bal_rad);
+        }
       }
     }
     g_servo.tick(now, kill);
@@ -100,6 +109,7 @@ void setup() {
 
   g_servo.begin(g_i2c_mutex, &g_storage);
   g_motion.begin(&g_servo);
+  g_rl_walk.begin();
 
   g_imu.begin(g_i2c_mutex);
   Serial.printf("[imu] MPU6050: %s\n", g_imu.isOk() ? "OK (0x68)" : "khong thay - bo qua");
@@ -115,10 +125,11 @@ void setup() {
   g_camera.startStreamServer(81);
   g_camera.startTask();
 
-  g_web.begin(&g_storage, &g_servo, &g_imu, &g_motion, &g_camera, &g_balance);
+  g_web.begin(&g_storage, &g_servo, &g_imu, &g_motion, &g_camera, &g_balance, &g_rl_walk);
   Serial.println("=== Calib17 ready ===");
 
-  xTaskCreatePinnedToCore(taskServo, "servo", 4096, nullptr, 8, nullptr, 1);
+  // 8192 words/bytes stack margin: RL walk MLP uses ~0.8KB local stack.
+  xTaskCreatePinnedToCore(taskServo, "servo", 8192, nullptr, 8, nullptr, 1);
 }
 
 void loop() {

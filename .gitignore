@@ -170,3 +170,5 @@ models/checkpoints_mc/
 models/logs/
 models/logs_v2/
 models/logs_mc/
+# Residual RL checkpoints: avoid committing hundreds of periodic zips
+models/checkpoints_rx238_residual*/**/*.zip

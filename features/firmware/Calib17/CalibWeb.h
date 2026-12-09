@@ -10,13 +10,15 @@
 #include "MotionEngine.h"
 #include "CameraStream.h"
 #include "BalanceController.h"
+#include "RlWalkController.h"
 
 class CalibWeb {
  public:
   CalibWeb(uint16_t port = 80);
 
   void begin(CalibStorage* storage, ServoHal* servo, ImuSensor* imu,
-             MotionEngine* motion, CameraStream* camera, BalanceController* balance);
+             MotionEngine* motion, CameraStream* camera, BalanceController* balance,
+             RlWalkController* walk = nullptr);
   void handleClient();
 
  private:
@@ -37,6 +39,7 @@ class CalibWeb {
   void handleApiReset();
   void handleApiCamSnapshot();
   void handleApiBalance();
+  void handleApiWalk();
 
   WebServer server_;
   CalibStorage* storage_;
@@ -45,8 +48,9 @@ class CalibWeb {
   MotionEngine* motion_;
   CameraStream* camera_;
   BalanceController* balance_;
+  RlWalkController* walk_;
 
-  StaticJsonDocument<6144> state_doc_;
+  StaticJsonDocument<8192> state_doc_;
   String state_buf_;
 };
 

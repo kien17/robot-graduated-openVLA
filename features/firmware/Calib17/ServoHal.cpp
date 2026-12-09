@@ -172,6 +172,36 @@ void ServoHal::applyPoseRad(const float* rad_angles) {
   portEXIT_CRITICAL(&mux_);
 }
 
+void ServoHal::applyRawRad(const float* rad_angles, const int8_t* dir_override) {
+  // Goc dau vao da o dung truc MJCF (RlWalkController/CPG da dao sign noi bo).
+  // Chi ap dung dir_override (+1/-1) de bu huong lap phan cung thuc te.
+  if (!rad_angles) return;
+  CalibEntry cal[NUM_CH];
+  if (storage_) storage_->copyAll(cal);
+
+  uint16_t next_tgt[NUM_CH];
+  for (int i = 0; i < NUM_CH; i++) {
+    uint16_t home = storage_ ? cal[i].pulse_home : PWM_DEFAULT_HOME;
+    float dir = (dir_override ? (float)dir_override[i] : 1.0f);
+    if (dir >= 0.0f) dir = 1.0f; else dir = -1.0f;
+    float p = (float)home + rad_angles[i] * dir * 57.29578f * kTickPerDeg[i];
+    float lo = kSafeMin[i], hi = kSafeMax[i];
+    if (storage_ && cal[i].pulse_min < cal[i].pulse_max) {
+      lo = fmaxf(lo, (float)cal[i].pulse_min);
+      hi = fminf(hi, (float)cal[i].pulse_max);
+    }
+    if (lo > hi) {
+      next_tgt[i] = constrain(home, kSafeMin[i], kSafeMax[i]);
+    } else {
+      next_tgt[i] = (uint16_t)lroundf(constrain(p, lo, hi));
+    }
+  }
+
+  portENTER_CRITICAL(&mux_);
+  for (int i = 0; i < NUM_CH; i++) tgt_pulse_[i] = next_tgt[i];
+  portEXIT_CRITICAL(&mux_);
+}
+
 void ServoHal::stopAll() {
   portENTER_CRITICAL(&mux_);
   sweep_active_ = false;

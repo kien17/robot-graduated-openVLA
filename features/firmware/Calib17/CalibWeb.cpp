@@ -10,18 +10,21 @@ CalibWeb::CalibWeb(uint16_t port)
       imu_(nullptr),
       motion_(nullptr),
       camera_(nullptr),
-      balance_(nullptr) {
-  state_buf_.reserve(4096);
+      balance_(nullptr),
+      walk_(nullptr) {
+  state_buf_.reserve(6144);
 }
 
 void CalibWeb::begin(CalibStorage* storage, ServoHal* servo, ImuSensor* imu,
-                     MotionEngine* motion, CameraStream* camera, BalanceController* balance) {
+                     MotionEngine* motion, CameraStream* camera, BalanceController* balance,
+                     RlWalkController* walk) {
   storage_ = storage;
   servo_ = servo;
   imu_ = imu;
   motion_ = motion;
   camera_ = camera;
   balance_ = balance;
+  walk_ = walk;
 
   server_.on("/",               [this]() { handleRoot(); });
   server_.on("/api/state",      [this]() { handleApiState(); });
@@ -36,6 +39,7 @@ void CalibWeb::begin(CalibStorage* storage, ServoHal* servo, ImuSensor* imu,
   server_.on("/api/save",   HTTP_POST, [this]() { handleApiSave(); });
   server_.on("/api/reset",  HTTP_POST, [this]() { handleApiReset(); });
   server_.on("/api/balance", HTTP_POST, [this]() { handleApiBalance(); });
+  server_.on("/api/walk",   HTTP_POST, [this]() { handleApiWalk(); });
   server_.on("/api/cam/snapshot", [this]() { handleApiCamSnapshot(); });
 
   server_.begin();
@@ -93,6 +97,22 @@ void CalibWeb::handleApiState() {
     bal["ankle_w"]     = bcf.ankle_weight;
     bal["hip_w"]       = bcf.hip_weight;
     bal["dir"]         = bcf.dir;
+  }
+
+  if (walk_) {
+    JsonObject w = state_doc_.createNestedObject("walk");
+    w["active"] = walk_->active();
+    w["use_rl"] = walk_->useRl();
+    w["phase"]  = walk_->phase();
+    w["pose_test"] = walk_->poseTestActive();
+    w["pose"] = walk_->poseName();
+    w["crouch_trim"] = walk_->crouchTrim();
+    w["imu_roll_dir"] = (int)walk_->imuRollDir();
+    w["imu_pitch_dir"] = (int)walk_->imuPitchDir();
+    JsonArray jdirs = w.createNestedArray("joint_dir");
+    for (int i = 0; i < NUM_CH; i++) {
+      jdirs.add((int)walk_->jointDir(i));
+    }
   }
 
   JsonArray chans = state_doc_.createNestedArray("channels");
@@ -211,6 +231,7 @@ void CalibWeb::handleApiSweep() {
 
 void CalibWeb::handleApiStop() {
   if (balance_) balance_->setEnabled(false);
+  if (walk_) walk_->stop();
   motion_->abort();
   servo_->stopAll();
   respondJson("{\"ok\":true}");
@@ -270,4 +291,104 @@ void CalibWeb::handleApiBalance() {
 
   balance_->setConfig(cfg);
   respondJson("{\"ok\":true}");
+}
+
+void CalibWeb::handleApiWalk() {
+  if (!walk_) return respondErr("no walk");
+  StaticJsonDocument<512> doc;
+  if (deserializeJson(doc, server_.arg("plain")) != DeserializationError::Ok) {
+    return respondErr("bad json");
+  }
+
+  const char* action = doc["action"] | "";
+  if (strcmp(action, "stop") == 0) {
+    walk_->stop();
+    if (servo_) servo_->stopAll();
+    return respondJson("{\"ok\":true,\"active\":false}");
+  }
+
+  if (strcmp(action, "config") == 0) {
+    if (doc.containsKey("crouch_trim")) {
+      walk_->setCrouchTrim(doc["crouch_trim"].as<float>());
+    }
+    if (doc.containsKey("imu_roll_dir")) {
+      walk_->setImuRollDir((int8_t)(doc["imu_roll_dir"].as<int>() >= 0 ? 1 : -1));
+    }
+    if (doc.containsKey("imu_pitch_dir")) {
+      walk_->setImuPitchDir((int8_t)(doc["imu_pitch_dir"].as<int>() >= 0 ? 1 : -1));
+    }
+    if (doc.containsKey("flip_joint")) {
+      int idx = doc["flip_joint"].as<int>();
+      if (idx < 0 || idx >= NUM_CH) return respondErr("idx");
+      walk_->flipJointDir(idx);
+    }
+    if (doc.containsKey("set_joint_dir")) {
+      // Optional explicit set: {"set_joint_dir":{"idx":0,"dir":-1}}
+      JsonVariant v = doc["set_joint_dir"];
+      int idx = v["idx"] | -1;
+      int dir = v["dir"] | 1;
+      if (idx < 0 || idx >= NUM_CH) return respondErr("idx");
+      walk_->setJointDir(idx, (int8_t)(dir >= 0 ? 1 : -1));
+    }
+    StaticJsonDocument<256> out;
+    out["ok"] = true;
+    out["crouch_trim"] = walk_->crouchTrim();
+    out["imu_roll_dir"] = (int)walk_->imuRollDir();
+    out["imu_pitch_dir"] = (int)walk_->imuPitchDir();
+    String resp;
+    serializeJson(out, resp);
+    return respondJson(resp);
+  }
+
+  if (strcmp(action, "pose_test") == 0) {
+    const char* pose = doc["pose"] | "crouch";
+    if (digitalRead(KILL_PIN) == LOW) return respondErr("kill active");
+    if (motion_ && motion_->phase() != MP_IDLE) return respondErr("motion busy");
+    if (servo_ && servo_->snapshot().sweep_active) return respondErr("sweep busy");
+    if (balance_) {
+      balance_->setEnabled(false);
+      balance_->resetIntegral();
+    }
+    if (!walk_->startPoseTest(pose)) return respondErr("bad pose");
+    StaticJsonDocument<128> out;
+    out["ok"] = true;
+    out["active"] = true;
+    out["pose_test"] = true;
+    out["pose"] = walk_->poseName();
+    String resp;
+    serializeJson(out, resp);
+    return respondJson(resp);
+  }
+
+  if (strcmp(action, "start") != 0) {
+    return respondErr("bad action");
+  }
+
+  if (digitalRead(KILL_PIN) == LOW) return respondErr("kill active");
+  if (motion_ && motion_->phase() != MP_IDLE) return respondErr("motion busy");
+  if (servo_ && servo_->snapshot().sweep_active) return respondErr("sweep busy");
+  if (imu_ && !imu_->snapshot().ok) return respondErr("imu not ok");
+
+  float vx = doc["vx"] | 0.10f;
+  float vy = doc["vy"] | 0.0f;
+  float wz = doc["wz"] | 0.0f;
+  bool use_rl = doc["use_rl"] | false;
+
+  if (vx < -0.10f) vx = -0.10f;
+  if (vx >  0.25f) vx =  0.25f;
+  if (vy < -0.10f) vy = -0.10f;
+  if (vy >  0.10f) vy =  0.10f;
+  if (wz < -0.40f) wz = -0.40f;
+  if (wz >  0.40f) wz =  0.40f;
+
+  if (balance_) {
+    balance_->setEnabled(false);
+    balance_->resetIntegral();
+  }
+  walk_->start(vx, vy, wz, use_rl);
+
+  String resp = "{\"ok\":true,\"active\":true,\"use_rl\":";
+  resp += use_rl ? "true" : "false";
+  resp += "}";
+  respondJson(resp);
 }

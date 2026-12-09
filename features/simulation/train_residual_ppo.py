@@ -25,7 +25,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from stable_baselines3 import PPO
-from stable_baselines3.common.callbacks import BaseCallback, CheckpointCallback
+from stable_baselines3.common.callbacks import BaseCallback
 from stable_baselines3.common.monitor import Monitor
 from stable_baselines3.common.policies import MultiInputActorCriticPolicy
 from stable_baselines3.common.torch_layers import BaseFeaturesExtractor
@@ -302,7 +302,37 @@ class FixedSeedEvalCallback(BaseCallback):
         return True
 
 
-def build_model(env, learning_rate: float = 3e-4, n_steps: int = 1024, batch_size: int = 256, device: str = "auto"):
+def _init_residual_actor(
+    model: PPO,
+    weight_scale: float = 0.01,
+    log_std_init: float = -2.0,
+) -> None:
+    """Start PPO at the nominal gait baseline (i.e. ~zero residual).
+
+    SB3 initializes the actor head with orthogonal weights, which immediately
+    emits a random residual and perturbs the hand-tuned CPG gait. Scaling the
+    output layer by 0.01 and zeroing its bias makes the deterministic policy
+    start at zero residual, so the first rollouts reproduce Baseline behavior.
+    A small log_std keeps exploration gentle around that operating point.
+    """
+    policy = model.policy
+    with torch.no_grad():
+        action_net = getattr(policy, "action_net", None)
+        if isinstance(action_net, nn.Linear):
+            action_net.weight.mul_(weight_scale)
+            action_net.bias.zero_()
+        log_std = getattr(policy, "log_std", None)
+        if log_std is not None:
+            log_std.fill_(log_std_init)
+
+
+def build_model(
+    env,
+    learning_rate: float = 1e-4,
+    n_steps: int = 1024,
+    batch_size: int = 256,
+    device: str = "auto",
+):
     policy_kwargs = dict(
         net_arch=dict(pi=[64, 64], vf=[64, 64]),
         activation_fn=nn.Tanh,
@@ -316,7 +346,7 @@ def build_model(env, learning_rate: float = 3e-4, n_steps: int = 1024, batch_siz
         n_epochs=5,
         gamma=0.99,
         gae_lambda=0.95,
-        clip_range=0.2,
+        clip_range=0.15,
         ent_coef=0.0,
         vf_coef=0.5,
         max_grad_norm=0.5,
@@ -324,6 +354,7 @@ def build_model(env, learning_rate: float = 3e-4, n_steps: int = 1024, batch_siz
         policy_kwargs=policy_kwargs,
         device=device,
     )
+    _init_residual_actor(model)
     return model
 
 
@@ -440,7 +471,7 @@ def parse_args():
     p.add_argument("--smoke-test", action="store_true", help="Run a quick 2048-step sanity check")
     p.add_argument("--save-dir", type=str, default="models/checkpoints_rx238_residual")
     p.add_argument("--device", type=str, default="auto", choices=["auto", "cpu", "cuda"])
-    p.add_argument("--learning-rate", type=float, default=3e-4)
+    p.add_argument("--learning-rate", type=float, default=1e-4)
     p.add_argument("--eval-freq", type=int, default=25000, help="Timesteps between fixed-seed evaluations")
     p.add_argument("--eval-episodes", type=int, default=3, help="Fixed seeds per evaluation condition")
     p.add_argument("--curriculum-fraction", type=float, default=0.5, help="Fraction of training used to ramp disturbances")
@@ -492,13 +523,8 @@ def main():
     if args.smoke_test:
         callbacks.append(SmokeTestCallback(target_steps=total_timesteps))
     else:
-        callbacks.append(
-            CheckpointCallback(
-                save_freq=max(25000 // max(1, n_envs), 1),
-                save_path=str(save_dir),
-                name_prefix="rx238_residual_ppo",
-            )
-        )
+        # No per-checkpoint zips: only best_model.zip + final_model.zip are
+        # written (plus eval_history.jsonl / best_metrics.json / policy.*).
         evaluation_callback = FixedSeedEvalCallback(
             save_dir=save_dir,
             eval_freq=max(args.eval_freq // max(1, n_envs), 1),
@@ -512,8 +538,6 @@ def main():
     model.learn(total_timesteps=total_timesteps, callback=callbacks, progress_bar=False)
     elapsed = time.time() - t0
 
-    if not args.smoke_test:
-        model.save(str(save_dir / "last_model.zip"))
     ckpt_path = save_dir / ("smoke_model.zip" if args.smoke_test else "final_model.zip")
     selected_model = model
     if evaluation_callback is not None and evaluation_callback.has_best_model:

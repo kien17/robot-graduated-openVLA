@@ -1,0 +1,39 @@
+{
+  "timesteps": 175000,
+  "selection_score": 594.0404003559069,
+  "baseline_score": 593.6411311539453,
+  "conditions": {
+    "nominal": {
+      "baseline": {
+        "mean_steps": 500.0,
+        "fall_rate": 0.0,
+        "mean_dx_m": 0.3864055163617333,
+        "mean_return": 1993.685662475329,
+        "mean_max_tilt_deg": 6.011428721520002
+      },
+      "policy": {
+        "mean_steps": 500.0,
+        "fall_rate": 0.0,
+        "mean_dx_m": 0.37806247068620924,
+        "mean_return": 1996.4724488772736,
+        "mean_max_tilt_deg": 6.319409807800594
+      }
+    },
+    "stress": {
+      "baseline": {
+        "mean_steps": 500.0,
+        "fall_rate": 0.0,
+        "mean_dx_m": 0.36272353286982845,
+        "mean_return": 1984.2581942928664,
+        "mean_max_tilt_deg": 9.680743509137827
+      },
+      "policy": {
+        "mean_steps": 500.0,
+        "fall_rate": 0.0,
+        "mean_dx_m": 0.37426073216104533,
+        "mean_return": 1996.3727216691047,
+        "mean_max_tilt_deg": 9.958271609191652
+      }
+    }
+  }
+}

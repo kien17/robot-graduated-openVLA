@@ -106,6 +106,39 @@ static const char PAGE_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
   <span class="btn" onclick="applyBal()">Áp dụng PID</span>
  </div>
 
+ <div class="card box"><h2>Walk / Pose Test (an toàn, ramp 0.8s)</h2>
+  <div id="walk-st" class="kv">walk: idle</div>
+  <div style="margin:6px 0">
+   <span class="btn warn" onclick="poseTest('crouch')">1. Test Khuỵu</span>
+   <span class="btn" onclick="poseTest('lean_left')">2. Nghiêng Trái</span>
+   <span class="btn" onclick="poseTest('lift_right')">3. Nhấc Phải</span>
+   <span class="btn" onclick="poseTest('lean_right')">4. Nghiêng Phải</span>
+   <span class="btn" onclick="poseTest('lift_left')">5. Nhấc Trái</span>
+   <span class="btn danger" onclick="walkStop()">STOP WALK/POSE</span>
+  </div>
+  <div style="margin:6px 0">
+   crouch_trim (rad) <input inputmode="decimal" id="w-trim" value="0.0" style="width:70px">
+   <span class="btn" onclick="applyWalkCfg()">Áp dụng trim</span>
+   <span class="btn" onclick="flipImu('roll')">Đảo IMU Roll</span>
+   <span class="btn" onclick="flipImu('pitch')">Đảo IMU Pitch</span>
+   <span class="kv">IMU dir: R=<b id="w-imu-r">+1</b> P=<b id="w-imu-p">+1</b></span>
+  </div>
+  <div class="kv" style="margin:4px 0">Đảo dấu phần cứng từng khớp chân (joint_dir, áp dụng cho RL/pose-test):</div>
+  <div id="joint-dir-row" style="line-height:2">
+   <span class="btn" onclick="flipJoint(0)">0 ankle_roll_l <b id="jd0">+1</b></span>
+   <span class="btn" onclick="flipJoint(1)">1 ankle_roll_r <b id="jd1">+1</b></span>
+   <span class="btn" onclick="flipJoint(2)">2 ankle_pitch_l <b id="jd2">+1</b></span>
+   <span class="btn" onclick="flipJoint(3)">3 ankle_pitch_r <b id="jd3">+1</b></span>
+   <span class="btn" onclick="flipJoint(4)">4 knee_l <b id="jd4">+1</b></span>
+   <span class="btn" onclick="flipJoint(5)">5 knee_r <b id="jd5">+1</b></span>
+   <span class="btn" onclick="flipJoint(6)">6 hip_pitch_l <b id="jd6">+1</b></span>
+   <span class="btn" onclick="flipJoint(7)">7 hip_pitch_r <b id="jd7">+1</b></span>
+   <span class="btn" onclick="flipJoint(14)">14 hip_yaw_l <b id="jd14">+1</b></span>
+   <span class="btn" onclick="flipJoint(15)">15 hip_yaw_r <b id="jd15">+1</b></span>
+  </div>
+  <div class="kv" style="margin-top:6px;color:#f0c36a">Lưu ý: test trên giá đỡ/treo chân. "Nghiêng trái" = đổ trọng tâm sang chân trái. Nếu khớp nào đi ngược, bấm nút đảo dấu khớp đó rồi test lại.</div>
+ </div>
+
  <div class="card"><h2>EXPORT JSON (dán vào features/configs/calib/robot17_calib.json)</h2>
   <textarea id="expout" placeholder="bấm EXPORT JSON…"></textarea><br>
   <span class="btn" onclick="copyExp()">Copy</span>
@@ -207,6 +240,36 @@ function setBal(en){post('/api/balance',balPayload(en)).then(()=>toast(en?'BẬT
 function applyBal(){post('/api/balance',balPayload()).then(()=>toast('đã cập nhật PID'))}
 function zeroPitch(){post('/api/balance',{zero_pitch:true}).then(()=>toast('đã đặt Target = Pitch hiện tại'))}
 
+async function poseTest(pose){
+ const r=await post('/api/walk',{action:'pose_test',pose:pose});
+ toast(r.ok?('Pose test: '+pose):('Pose lỗi: '+(r.err||'lỗi')));
+}
+async function walkStop(){
+ const r=await post('/api/walk',{action:'stop'});
+ toast(r.ok?'Đã STOP walk/pose':'STOP lỗi');
+}
+async function applyWalkCfg(){
+ const trim=parseFloat($('w-trim').value||0);
+ const r=await post('/api/walk',{action:'config',crouch_trim:trim});
+ toast(r.ok?('Đã áp dụng crouch_trim='+trim.toFixed(2)):'Lỗi config');
+}
+async function flipImu(axis){
+ const payload={action:'config'};
+ if(axis==='roll'){
+  const cur=parseInt(($('w-imu-r').textContent||'1'),10);
+  payload.imu_roll_dir = (cur>=0)?-1:1;
+ } else {
+  const cur=parseInt(($('w-imu-p').textContent||'1'),10);
+  payload.imu_pitch_dir = (cur>=0)?-1:1;
+ }
+ const r=await post('/api/walk',payload);
+ toast(r.ok?('Đã đảo IMU '+axis):'Lỗi đảo IMU');
+}
+async function flipJoint(idx){
+ const r=await post('/api/walk',{action:'config',flip_joint:idx});
+ toast(r.ok?('Đảo dấu khớp '+idx):('Lỗi đảo khớp: '+(r.err||'')));
+}
+
 const yn=b=>b?'<span class="ok">●</span>':'<span class="no">●</span>';
 
 async function refresh(){
@@ -221,6 +284,22 @@ async function refresh(){
    const b=state.balance;
    $('bal-st').innerHTML=(b.enabled?(b.fall_cutoff?'<span class="no">FALL CUTOFF</span>':'<span class="ok">ACTIVE</span>'):'OFF')
     +' · pitch '+b.pitch.toFixed(2)+'° · err '+b.error.toFixed(2)+'° · out '+b.output_deg.toFixed(2)+'°';
+  }
+  if(state.walk){
+   const w=state.walk;
+   const mode = !w.active ? 'idle' : (w.pose_test ? ('POSE TEST: '+w.pose) : (w.use_rl ? 'RL WALK' : 'CPG WALK'));
+   $('walk-st').innerHTML='walk: <b>'+mode+'</b> · active '+(w.active?'YES':'NO')+' · phase '+(w.phase||0).toFixed(2)
+    +' · crouch_trim '+(w.crouch_trim||0).toFixed(2)+' rad';
+   if(document.activeElement!==$('w-trim')) $('w-trim').value=(w.crouch_trim||0).toFixed(2);
+   $('w-imu-r').textContent=(w.imu_roll_dir>=0?'+1':'-1');
+   $('w-imu-p').textContent=(w.imu_pitch_dir>=0?'+1':'-1');
+   if(w.joint_dir){
+    const ids=[0,1,2,3,4,5,6,7,14,15];
+    for(const id of ids){
+     const el=$('jd'+id);
+     if(el && w.joint_dir[id]!==undefined) el.textContent=(w.joint_dir[id]>=0?'+1':'-1');
+    }
+   }
   }
   if(!$('tbl').rows.length) renderTable(); else updateRows();
  }catch(e){}

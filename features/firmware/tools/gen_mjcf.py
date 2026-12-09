@@ -179,7 +179,11 @@ class MjcfBuilder:
         z["shoulder"] = z["hip"] + s["torso"]
         z["neck_yaw"] = z["shoulder"] + s["neck"]
         z["head_center"] = z["neck_yaw"] + s["head_offset"]
-        z["head_top"] = z["head_center"] + g["head_radius"]
+        head_box = g.get("head_box")
+        if head_box:
+            z["head_top"] = z["head_center"] + head_box[2] / 2.0
+        else:
+            z["head_top"] = z["head_center"] + g["head_radius"]
         return z
 
     def add(self, line="", indent=0):
@@ -309,11 +313,21 @@ class MjcfBuilder:
 
         cam = self.geom["camera"]
         head_dz = s["torso"] + s["neck"]
+        head_box = g.get("head_box")
         self.add(f'    <body name="head" pos="0 0 {fmt(head_dz)}">', 2)
-        self.inertial_sphere(m["head"] * ms, g["head_radius"], (0, 0, s["head_offset"]), 3)
+        if head_box:
+            hd, hw, hh = head_box
+            self.inertial_box(m["head"] * ms, (hd, hw, hh), (0, 0, s["head_offset"]), 3)
+        else:
+            self.inertial_sphere(m["head"] * ms, g["head_radius"], (0, 0, s["head_offset"]), 3)
         self.joint_xml("neck_yaw", 3)
-        self.add(f'      <geom name="head_geom" type="sphere" pos="0 0 {fmt(s["head_offset"])}" '
-                 f'size="{fmt(g["head_radius"])}" material="mat_shell"/>', 3)
+        if head_box:
+            hd, hw, hh = head_box
+            self.add(f'      <geom name="head_geom" type="box" pos="0 0 {fmt(s["head_offset"])}" '
+                     f'size="{fmt(hd / 2.0)} {fmt(hw / 2.0)} {fmt(hh / 2.0)}" material="mat_shell"/>', 3)
+        else:
+            self.add(f'      <geom name="head_geom" type="sphere" pos="0 0 {fmt(s["head_offset"])}" '
+                     f'size="{fmt(g["head_radius"])}" material="mat_shell"/>', 3)
         if cam["enabled"]:
             xy = "" if cam["look"] == "down" else ' xyaxes="0 -1 0 0 0 1"'
             self.add(f'      <camera name="head_cam" pos="{vec3(cam["pos"])}"{xy} '
@@ -342,8 +356,10 @@ class MjcfBuilder:
         nm = side_name(side)
 
         self.add(f'    <!-- ===== TAY {nm.upper()} ===== -->')
-        # 1. Khớp vai 1 (shoulder_pitch): nâng/hạ tay quanh X (T-pose <-> hạ sườn)
-        self.add(f'    <body name="shoulder_{nm}" pos="0 {fmt(side * st["shoulder"] / 2.0)} {fmt(s["torso"])}">', 2)
+        # 1. Khớp vai 1 (shoulder_pitch): vung tay truoc/sau quanh truc Y.
+        # Gan tai VACH BEN THAN (y=+-68mm), khong phai tam bap tay.
+        mount_y = st.get("shoulder_mount_y", st["shoulder"] / 2.0)
+        self.add(f'    <body name="shoulder_{nm}" pos="0 {fmt(side * mount_y)} {fmt(s["torso"])}">', 2)
         sm_sh = m["upper_arm"] * ms * 0.35
         self.inertial_sphere(sm_sh, r["connector"], (0, 0, 0), 3)
         self.add(f'      <geom name="shoulder_{nm}_geom" type="sphere" size="{fmt(r["connector"])}" '
@@ -351,8 +367,12 @@ class MjcfBuilder:
         # 2 ben vai lap doi nghich nhau quanh truc Y: left=(0, 1, 0), right=(0, -1, 0)
         self.joint_xml(f"shoulder_pitch_{nm}", 3, axis=(0, side, 0))
 
-        # 2. Khớp vai 2 (elbow_yaw: khớp số 11 & 12): NGAY TẠI KHỚP VAI, xoay bắp tay quanh Z
-        self.add(f'      <body name="upper_arm_{nm}" pos="0 0 0">', 3)
+        # 2. Ga chu U xanh: day bap tay ra ngoai 22mm + xuong 12mm -> tam bap tay
+        # van o y=+-90mm, thap hon truc vai 12mm. Khớp elbow_yaw (khớp 10/11) dat
+        # tai dau tren bap tay, KHONG con trung voi shoulder_pitch.
+        ua_y = side * 0.022
+        ua_z = -0.012
+        self.add(f'      <body name="upper_arm_{nm}" pos="0 {fmt(ua_y)} {fmt(ua_z)}">', 3)
         sm_ua = m["upper_arm"] * ms * 0.65
         self.inertial_capsule(sm_ua, r["upper_arm"], (0, 0, 0, 0, 0, -s["upper_arm"]), 4)
         self.add(f'        <geom name="upper_arm_{nm}_geom" type="capsule" '
@@ -360,7 +380,7 @@ class MjcfBuilder:
                  f'material="mat_limb"/>', 4)
         self.joint_xml(f"elbow_yaw_{nm}", 4)
 
-        # 3. Khớp khuỷu tay (forearm_yaw: khớp số 13 & 14): gập cẳng tay quanh Y
+        # 3. Khớp khuỷu tay (forearm_yaw: khớp số 12/13): gập cẳng tay quanh X
         self.add(f'        <body name="forearm_{nm}" pos="0 0 {fmt(-s["upper_arm"])}">', 4)
         fm = m["forearm"] * ms
         hand_len = s.get("hand", 0.040)
@@ -429,12 +449,14 @@ class MjcfBuilder:
                  f'material="mat_foot"/>', 6)
         self.joint_xml(f"ankle_pitch_{nm}", 6)
 
-        # Sole / foot plate (ankle roll)
+        # Sole / foot plate (ankle roll). offset_y_outward: 2 mep trong sat nhau,
+        # duoi servo MG995 nho ra mep ngoai -> chinh tam de chan ra ngoai 6mm.
         fx = f.get("offset_x", 0.0)
+        fy = side * f.get("offset_y_outward", 0.0)
         self.add(f'            <body name="sole_{nm}" pos="0 0 {fmt(-s["sole"])}">', 6)
         self.inertial_box(m["foot"] * ms, (f["length"], f["width"], f["height"]),
-                          (fx, 0, -f["height"] / 2.0), 7)
-        self.add(f'              <geom name="sole_{nm}_geom" type="box" pos="{fmt(fx)} 0 {fmt(-f["height"] / 2.0)}" '
+                          (fx, fy, -f["height"] / 2.0), 7)
+        self.add(f'              <geom name="sole_{nm}_geom" type="box" pos="{fmt(fx)} {fmt(fy)} {fmt(-f["height"] / 2.0)}" '
                  f'size="{fmt(f["length"] / 2.0)} {fmt(f["width"] / 2.0)} {fmt(f["height"] / 2.0)}" '
                  f'material="mat_foot" friction="2.2 0.02 0.002"/>', 7)
         self.joint_xml(f"ankle_roll_{nm}", 7)
