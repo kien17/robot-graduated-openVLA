@@ -33,6 +33,8 @@ import mujoco
 _SIM_DIR = Path(__file__).resolve().parent
 REPO_ROOT = _SIM_DIR.parents[1]
 
+from features.simulation.actuator_model import MG995ActuatorModel
+
 DEFAULT_MODEL = REPO_ROOT / "models" / "rx238_humanoid.xml"
 DEFAULT_GEOM = REPO_ROOT / "models" / "rx238_geometry.json"
 DEFAULT_CALIB = REPO_ROOT / "features" / "configs" / "calib_17dof.json"
@@ -78,6 +80,8 @@ class Rx238Sim:
         calib_path=None,
         imu_mode=None,
         seed=0,
+        realistic_servo=False,
+        servo_cfg=None,
     ):
         self.model_path = Path(model_path or DEFAULT_MODEL)
         if not self.model_path.is_file():
@@ -107,7 +111,30 @@ class Rx238Sim:
         self.target_enabled = np.ones(17, dtype=bool)
         self._fw_quat = np.array([1.0, 0.0, 0.0, 0.0])
 
+        # Realistic MG995 actuator model (optional, off by default for compatibility).
+        self.realistic_servo = bool(realistic_servo)
+        self.servo_cfg = dict(servo_cfg or {})
+        self._actuator_model = None
+
+        # Store nominal physics for randomization/restore.
+        self._nominal_body_mass = self.model.body_mass.copy()
+        self._nominal_dof_damping = self.model.dof_damping.copy()
+        self._nominal_geom_friction = self.model.geom_friction.copy()
+        self._nominal_actuator_gainprm = self.model.actuator_gainprm.copy()
+        self._nominal_actuator_biasprm = self.model.actuator_biasprm.copy()
+        self._nominal_body_ipos = self.model.body_ipos.copy()
+
         self.reset()
+
+        # Create actuator model after reset so initial state is deterministic.
+        if self.realistic_servo:
+            cfg = {
+                "num_joints": 17,
+                "dt": self.control_dt,
+            }
+            cfg.update(self.servo_cfg)
+            self._actuator_model = MG995ActuatorModel(**cfg)
+            self._actuator_model.reset(initial=np.zeros(17))
 
     # ---------------------------------------------------------- cấu hình
     def _load_config(self, geometry_path, calib_path):
@@ -236,9 +263,12 @@ class Rx238Sim:
 
     # ---------------------------------------------------------- điều khiển
     def _apply_ctrl(self):
+        cmd = self.target
+        if self._actuator_model is not None:
+            cmd = self._actuator_model.step(self.target)
         self.data.ctrl[:] = 0.0
         self.data.ctrl[self.actuator_ids] = np.where(
-            self.target_enabled, self.target, 0.0
+            self.target_enabled, cmd, 0.0
         )
 
     def step(self):
@@ -254,6 +284,9 @@ class Rx238Sim:
         self.target[:] = 0.0
         self.target_enabled[:] = True
         self._fw_quat = np.array([1.0, 0.0, 0.0, 0.0])
+        if self._actuator_model is not None:
+            self._actuator_model.reset(initial=np.zeros(17))
+        self.data.ctrl[:] = 0.0
         mujoco.mj_forward(self.model, self.data)
         return self.get_state()
 
@@ -306,6 +339,76 @@ class Rx238Sim:
             self.target_enabled[:] = True
         else:
             self.target_enabled[:] = np.asarray(mask, dtype=bool).reshape(-1)
+        return self.get_state()
+
+    # ---------------------------------------------------------- sim-to-real
+    def randomize_physics(
+        self,
+        rng=None,
+        mass_scale_range=(0.85, 1.15),
+        friction_range=(0.5, 1.2),
+        com_shift_m=0.012,
+        kp_scale_range=(0.75, 1.25),
+    ):
+        """Randomize physical parameters for sim-to-real robustness.
+
+        This mutates the MuJoCo model in place. Call restore_nominal_physics()
+        to return to the original model parameters.
+        """
+        rng = self._rng if rng is None else rng
+        if not hasattr(rng, "uniform"):
+            rng = np.random.default_rng(rng)
+
+        mass_scale = float(rng.uniform(*mass_scale_range))
+        friction_scale = float(rng.uniform(*friction_range))
+        kp_scale = float(rng.uniform(*kp_scale_range))
+
+        self.restore_nominal_physics()
+
+        # Scale body masses (skip world body 0).
+        self.model.body_mass[:] = self._nominal_body_mass * mass_scale
+        self.model.body_mass[0] = self._nominal_body_mass[0]
+
+        # Randomize COM slightly on torso body only (avoid shifting tiny limb/foot links).
+        body_ipos = self._nominal_body_ipos.copy()
+        if body_ipos.shape[0] > 1 and com_shift_m > 0:
+            torso_id = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "torso")
+            if torso_id < 1:
+                torso_id = 1
+            body_ipos[torso_id] = body_ipos[torso_id] + rng.uniform(-com_shift_m, com_shift_m, size=3)
+        self.model.body_ipos[:] = body_ipos
+
+        # Scale geom friction (slide, spin, roll).
+        friction = self._nominal_geom_friction.copy()
+        friction[:] = np.clip(friction * friction_scale, 0.0, 5.0)
+        self.model.geom_friction[:] = friction
+
+        # Scale actuator PD gains (position actuators): gainprm[0]=kp, biasprm[1]=-kp, biasprm[2]=-kd
+        gainprm = self._nominal_actuator_gainprm.copy()
+        biasprm = self._nominal_actuator_biasprm.copy()
+        gainprm[:, 0] = gainprm[:, 0] * kp_scale
+        biasprm[:, 1] = biasprm[:, 1] * kp_scale
+        biasprm[:, 2] = biasprm[:, 2] * kp_scale
+        self.model.actuator_gainprm[:] = gainprm
+        self.model.actuator_biasprm[:] = biasprm
+
+        mujoco.mj_forward(self.model, self.data)
+        return {
+            "mass_scale": mass_scale,
+            "friction_scale": friction_scale,
+            "kp_scale": kp_scale,
+            "com_shift_m": float(com_shift_m),
+        }
+
+    def restore_nominal_physics(self):
+        """Restore physics parameters captured at simulator construction."""
+        self.model.body_mass[:] = self._nominal_body_mass
+        self.model.dof_damping[:] = self._nominal_dof_damping
+        self.model.geom_friction[:] = self._nominal_geom_friction
+        self.model.actuator_gainprm[:] = self._nominal_actuator_gainprm
+        self.model.actuator_biasprm[:] = self._nominal_actuator_biasprm
+        self.model.body_ipos[:] = self._nominal_body_ipos
+        mujoco.mj_forward(self.model, self.data)
         return self.get_state()
 
     # ---------------------------------------------------------- trạng thái

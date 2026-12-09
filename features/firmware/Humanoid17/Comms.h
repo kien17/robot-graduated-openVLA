@@ -7,10 +7,12 @@
 #include "MotionPlayer.h"
 #include "Safety.h"
 #include "Sensors.h"
+#include "GaitController.h"
 
 // Giao tiep voi hub tren PC:
 //  - ESP32 = WebSocket CLIENT -> ws://<hub_ip>:<hub_port>/ws/robot
 //  - Nhan: set_joints / motion / home / stop / task / config
+//          + walk / stop_walk / gait_params (truong "cmd" hoac "type")
 //  - Gui: sensor (10Hz) / status (1Hz) / config_resp / error
 // Toan bo I/O mang duoc goi tu NET TASK (khong goi tu task khac).
 class Comms {
@@ -18,7 +20,8 @@ class Comms {
   Comms();
 
   void begin(const char* ssid, const char* pass, const char* host, uint16_t port,
-             ServoDriver* servo, MotionPlayer* motion, Safety* safety);
+             ServoDriver* servo, MotionPlayer* motion, Safety* safety,
+             GaitController* gait);
   void loop();
   bool connected() const;
 
@@ -47,6 +50,7 @@ class Comms {
   ServoDriver* servo_;
   MotionPlayer* motion_;
   Safety* safety_;
+  GaitController* gait_;
 
   ImuData last_imu_;
   float last_battery_;

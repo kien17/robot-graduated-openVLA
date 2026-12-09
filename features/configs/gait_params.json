@@ -1,0 +1,41 @@
+{
+  "_doc": [
+    "RX238 17-DOF - tham so dang di ban tinh (quasi-static CPG) + bu PD tu IMU.",
+    "Goc don vi radian, thoi gian giay. Thu tu khop 0..16 theo calib_17dof.json.",
+    "crouch_ankle_rad nen xap xi crouch_knee_rad - crouch_hip_rad de ban chan song song san.",
+    "stride_hip_rad la TONG bien do hip_pitch (tu +s/2 den -s/2) trong pha tru.",
+    "step_period_s la 1 chu ky day du (buoc trai + buoc phai).",
+    "sway_roll_rad la goc nghieng than MONG MUON (rad) sang chan tru; vong kin IMU se bam theo."
+  ],
+  "crouch_knee_rad": 0.30,
+  "crouch_hip_rad": 0.15,
+  "crouch_ankle_rad": 0.15,
+  "step_period_s": 1.10,
+  "sway_roll_rad": 0.10,
+  "lift_knee_rad": 0.75,
+  "stride_hip_rad": 0.30,
+  "arm_swing_rad": 0.25,
+  "imu_kp_pitch": 0.60,
+  "imu_kd_pitch": 0.04,
+  "imu_kp_roll": 3.0,
+  "imu_kd_roll": 0.05,
+  "ramp_in_s": 1.00,
+
+  "_extra_doc": [
+    "Cac khoa duoi day la tinh chinh noi bo, khong bat buoc boi hop dong.",
+    "stance_fraction: ti le chu ky 1 chan o pha tru (0.5..1.0).",
+    "hip_roll_gain: he so hip_yaw (truc X = hip roll) trong vong kin nghieng ngang.",
+    "hip_lift_rad: do nang hong khi lang chan (giup ban chan roi khoi san).",
+    "ankle_roll_clamp / hip_roll_clamp: gioi han lenh nghieng.",
+    "imu_clamp_rad: gioi han bien do bu PD pitch."
+  ],
+  "stance_fraction": 0.62,
+  "hip_roll_gain": 0.50,
+  "hip_lift_rad": 0.35,
+  "hip_pitch_assist": 0.20,
+  "ankle_roll_clamp": 0.30,
+  "hip_roll_clamp": 0.22,
+  "imu_clamp_rad": 0.15,
+  "nominal_vx": 0.10,
+  "push_gain": 0.55
+}

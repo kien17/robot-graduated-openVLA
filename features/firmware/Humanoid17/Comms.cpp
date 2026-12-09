@@ -1,5 +1,6 @@
 #include <WiFi.h>
 #include <WebSocketsClient.h>
+#include <math.h>
 #include "Comms.h"
 
 // features/configs/robot_config.yaml: protocol.sensor_report_hz = 10, heartbeat_interval = 1.0
@@ -40,14 +41,16 @@ void Comms::onConnected() {
 
 Comms::Comms()
     : port_(8080), servo_(nullptr), motion_(nullptr), safety_(nullptr),
-      last_battery_(0.0f), state_("boot"), pending_status_(false),
-      last_wifi_try_ms_(0), last_sensor_ms_(0), last_status_ms_(0) {
+      gait_(nullptr), last_battery_(0.0f), state_("boot"),
+      pending_status_(false), last_wifi_try_ms_(0), last_sensor_ms_(0),
+      last_status_ms_(0) {
   last_imu_ = ImuData();
   last_imu_.quat[0] = 1.0f;
 }
 
 void Comms::begin(const char* ssid, const char* pass, const char* host, uint16_t port,
-                  ServoDriver* servo, MotionPlayer* motion, Safety* safety) {
+                  ServoDriver* servo, MotionPlayer* motion, Safety* safety,
+                  GaitController* gait) {
   strncpy(ssid_, ssid, sizeof(ssid_) - 1); ssid_[sizeof(ssid_) - 1] = '\0';
   strncpy(pass_, pass, sizeof(pass_) - 1); pass_[sizeof(pass_) - 1] = '\0';
   strncpy(host_, host, sizeof(host_) - 1); host_[sizeof(host_) - 1] = '\0';
@@ -55,6 +58,7 @@ void Comms::begin(const char* ssid, const char* pass, const char* host, uint16_t
   servo_ = servo;
   motion_ = motion;
   safety_ = safety;
+  gait_ = gait;
   g_comms = this;
 
   WiFi.mode(WIFI_STA);
@@ -117,10 +121,12 @@ void Comms::handleText(uint8_t* payload, size_t length) {
     return;
   }
 
-  const char* type = doc["type"] | "";
+  // Ho tro ca giao thuc cu ("type") va lenh moi ("cmd"); uu tien "cmd".
+  const char* cmd = doc["cmd"] | "";
+  if (cmd == nullptr || cmd[0] == '\0') cmd = doc["type"] | "";
   if (safety_) safety_->kick();  // moi lenh hop le reset watchdog
 
-  if (strcmp(type, "set_joints") == 0) {
+  if (strcmp(cmd, "set_joints") == 0) {
     JsonArray arr = doc["angles"].as<JsonArray>();
     float angles[ROBOT17_NUM_JOINTS];
     int i = 0;
@@ -135,31 +141,81 @@ void Comms::handleText(uint8_t* payload, size_t length) {
       return;
     }
     float speed = doc["speed"] | 1.0f;
+    if (gait_) gait_->abort();  // lenh tay uu tien hon gait
     if (motion_) motion_->stop();
     if (servo_) servo_->setTargets(angles, ROBOT17_NUM_JOINTS, speed);
     state_ = "running";
-  } else if (strcmp(type, "motion") == 0) {
+  } else if (strcmp(cmd, "motion") == 0) {
     const char* name = doc["name"] | "";
+    if (gait_) gait_->abort();
     if (motion_ && motion_->play(name)) {
       state_ = "running";
     } else {
       sendError("invalid_motion", name);
     }
-  } else if (strcmp(type, "home") == 0) {
+  } else if (strcmp(cmd, "home") == 0) {
+    if (gait_) gait_->abort();
     if (motion_) motion_->stop();
     if (servo_) servo_->homeAll();
     state_ = "homing";
-  } else if (strcmp(type, "stop") == 0) {
+  } else if (strcmp(cmd, "stop") == 0) {
+    if (gait_) gait_->abort();
     if (motion_) motion_->stop();
     if (servo_) servo_->freeze();
     state_ = "stopped";
-  } else if (strcmp(type, "config") == 0) {
+  } else if (strcmp(cmd, "estop") == 0) {
+    // Dung khan cap: huy gait/motion va dong bang tai vi tri hien tai.
+    if (gait_) gait_->abort();
+    if (motion_) motion_->stop();
+    if (servo_) servo_->freeze();
+    state_ = "error";
+  } else if (strcmp(cmd, "walk") == 0) {
+    float vx = doc["vx"] | 0.0f;
+    float vy = doc["vy"] | 0.0f;
+    float wz = doc["wz"] | 0.0f;
+    if (isnan(vx)) vx = 0.0f;
+    if (isnan(vy)) vy = 0.0f;
+    if (isnan(wz)) wz = 0.0f;
+    if (gait_) {
+      if (motion_) motion_->stop();
+      gait_->setVelocity(vx, vy, wz);
+      state_ = "running";
+    } else {
+      sendError("no_gait", "Gait controller not ready");
+    }
+  } else if (strcmp(cmd, "stop_walk") == 0) {
+    if (gait_) {
+      gait_->stop();  // ramp ve tu the an toan
+      state_ = "stopped";
+    } else {
+      sendError("no_gait", "Gait controller not ready");
+    }
+  } else if (strcmp(cmd, "gait_params") == 0) {
+    if (gait_) {
+      // Cap nhat nong tung truong (tune ngoai doi, khong nap lai code)
+      GaitParams p = gait_->params();
+      if (doc.containsKey("crouch"))          p.crouch = doc["crouch"].as<float>();
+      if (doc.containsKey("step_period_s"))   p.step_period_s = doc["step_period_s"].as<float>();
+      if (doc.containsKey("sway_roll_rad"))   p.sway_roll_rad = doc["sway_roll_rad"].as<float>();
+      if (doc.containsKey("lift_knee_rad"))   p.lift_knee_rad = doc["lift_knee_rad"].as<float>();
+      if (doc.containsKey("stride_hip_rad"))  p.stride_hip_rad = doc["stride_hip_rad"].as<float>();
+      if (doc.containsKey("imu_kp_pitch"))    p.imu_kp_pitch = doc["imu_kp_pitch"].as<float>();
+      if (doc.containsKey("imu_kd_pitch"))    p.imu_kd_pitch = doc["imu_kd_pitch"].as<float>();
+      if (doc.containsKey("imu_kp_roll"))     p.imu_kp_roll = doc["imu_kp_roll"].as<float>();
+      if (doc.containsKey("imu_kd_roll"))     p.imu_kd_roll = doc["imu_kd_roll"].as<float>();
+      if (doc.containsKey("ramp_in_s"))       p.ramp_in_s = doc["ramp_in_s"].as<float>();
+      gait_->setParams(p);  // setParams tu clamp trong gioi han an toan
+      state_ = "running";
+    } else {
+      sendError("no_gait", "Gait controller not ready");
+    }
+  } else if (strcmp(cmd, "config") == 0) {
     sendConfig();
-  } else if (strcmp(type, "task") == 0) {
+  } else if (strcmp(cmd, "task") == 0) {
     // task xu ly o hub/AI server; ESP32 chi bao da nhan
     state_ = "running";
   } else {
-    sendError("unknown_type", type);
+    sendError("unknown_type", cmd);
   }
 }
 
@@ -198,8 +254,12 @@ void Comms::sendSensor() {
   for (int i = 0; i < 3; i++) ac.add(last_imu_.accel[i]);
   JsonArray gy = imu.createNestedArray("gyro");
   for (int i = 0; i < 3; i++) gy.add(last_imu_.gyro[i]);
+  imu["roll"] = last_imu_.roll;
+  imu["pitch"] = last_imu_.pitch;
+  imu["yaw"] = last_imu_.yaw;
 
   doc["battery"] = last_battery_;
+  doc["gait_active"] = (gait_ != nullptr) ? gait_->active() : false;
   sendJson(doc);
 }
 

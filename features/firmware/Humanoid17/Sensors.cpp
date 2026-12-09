@@ -18,7 +18,7 @@
 #define BATTERY_ADC_PIN 34
 #define BATTERY_DIVIDER 2.0f
 
-Sensors::Sensors() : roll_(0), pitch_(0), yaw_(0), last_imu_ms_(0), imu_ok_(false) {}
+Sensors::Sensors() : roll_(0), pitch_(0), yaw_(0), last_imu_us_(0), imu_ok_(false) {}
 
 void Sensors::begin() {
   pinMode(BATTERY_ADC_PIN, INPUT);
@@ -41,7 +41,7 @@ void Sensors::begin() {
     readImu(d);
     delay(5);
   }
-  last_imu_ms_ = millis();
+  last_imu_us_ = micros();
   Serial.println("[Sensors] MPU6050 OK");
 }
 
@@ -69,7 +69,14 @@ bool Sensors::readImu(ImuData& out) {
   }
 
   uint8_t buf[14];
-  if (!readBytes(MPU6050_ADDR, MPU6050_REG_ACCEL_XOUT_H, buf, 14)) return false;
+  if (!readBytes(MPU6050_ADDR, MPU6050_REG_ACCEL_XOUT_H, buf, 14)) {
+    // Giu huong da loc gan nhat thay vi tra ve 0 (tranh nhay can bang gia).
+    out.quat[0] = 1.0f;
+    out.roll = roll_;
+    out.pitch = pitch_;
+    out.yaw = yaw_;
+    return false;
+  }
 
   int16_t axr = (int16_t)((buf[0] << 8) | buf[1]);
   int16_t ayr = (int16_t)((buf[2] << 8) | buf[3]);
@@ -85,15 +92,20 @@ bool Sensors::readImu(ImuData& out) {
   float gy = (gyr / GYRO_SCALE_500) * DEG2RAD;
   float gz = (gzr / GYRO_SCALE_500) * DEG2RAD;
 
-  unsigned long now = millis();
-  float dt = (now - last_imu_ms_) / 1000.0f;
-  last_imu_ms_ = now;
-  if (dt <= 0 || dt > 0.5f) dt = 0.01f;
+  unsigned long now_us = micros();
+  float dt = (now_us - last_imu_us_) / 1000000.0f;
+  last_imu_us_ = now_us;
+  // Clamp dt thuc do: tranh buoc nhay lon khi treo task / khoi dong.
+  if (dt < 0.001f) dt = 0.001f;
+  if (dt > 0.1f) dt = 0.1f;
 
   updateOrientation(ax, ay, az, gx, gy, gz, dt);
 
   out.accel[0] = ax; out.accel[1] = ay; out.accel[2] = az;
   out.gyro[0] = gx;  out.gyro[1] = gy;  out.gyro[2] = gz;
+  out.roll = roll_;
+  out.pitch = pitch_;
+  out.yaw = yaw_;
 
   // Euler (roll,pitch,yaw) -> quaternion (ZYX)
   float cy = cosf(yaw_ * 0.5f),  sy = sinf(yaw_ * 0.5f);
@@ -103,11 +115,22 @@ bool Sensors::readImu(ImuData& out) {
   out.quat[1] = sr * cp * cy - cr * sp * sy;  // x
   out.quat[2] = cr * sp * cy + sr * cp * sy;  // y
   out.quat[3] = cr * cp * sy - sr * sp * cy;  // z
+
+  // Chuan hoa de tranh troi so sau nhieu vong cap nhat
+  float qn = sqrtf(out.quat[0] * out.quat[0] + out.quat[1] * out.quat[1] +
+                   out.quat[2] * out.quat[2] + out.quat[3] * out.quat[3]);
+  if (qn > 1e-6f) {
+    out.quat[0] /= qn;
+    out.quat[1] /= qn;
+    out.quat[2] /= qn;
+    out.quat[3] /= qn;
+  }
   return true;
 }
 
 void Sensors::updateOrientation(float ax, float ay, float az, float gx, float gy, float gz, float dt) {
-  // Bo loc bo sung don gian (accel chinh roll/pitch, gyro tich phan)
+  // Complementary filter chuan: gyro tich phan (ngan han) + accel (dai han).
+  // alpha = 0.98 -> tin gyro 98%, accel 2% moi buoc.
   float acc_roll = atan2f(ay, az);
   float acc_pitch = atan2f(-ax, sqrtf(ay * ay + az * az));
 
@@ -115,6 +138,14 @@ void Sensors::updateOrientation(float ax, float ay, float az, float gx, float gy
   roll_ = alpha * (roll_ + gx * dt) + (1.0f - alpha) * acc_roll;
   pitch_ = alpha * (pitch_ + gy * dt) + (1.0f - alpha) * acc_pitch;
   yaw_ += gz * dt;
+
+  // Giu yaw trong [-pi, pi] de khong tran so.
+  const float kTwoPi = 2.0f * 3.14159265f;
+  if (yaw_ > 3.14159265f) {
+    yaw_ -= kTwoPi;
+  } else if (yaw_ < -3.14159265f) {
+    yaw_ += kTwoPi;
+  }
 }
 
 float Sensors::readBatteryVolts() {
