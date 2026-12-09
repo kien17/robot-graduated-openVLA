@@ -106,15 +106,21 @@ static const char PAGE_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
   <span class="btn" onclick="applyBal()">Áp dụng PID</span>
  </div>
 
- <div class="card box"><h2>Walk / Pose Test (an toàn, ramp 0.8s)</h2>
+ <div class="card box"><h2>Walk CPG / Residual RL v9 (Deep-Crouch + Virtual Encoder, 50Hz)</h2>
   <div id="walk-st" class="kv">walk: idle</div>
   <div style="margin:6px 0">
-   <span class="btn warn" onclick="poseTest('crouch')">1. Test Khuỵu</span>
+   vx <input inputmode="decimal" id="w-vx" value="0.10" style="width:58px">
+   wz <input inputmode="decimal" id="w-wz" value="0.00" style="width:58px">
+   <span class="btn" onclick="walkStart(false)">Walk CPG (Baseline)</span>
+   <span class="btn warn" onclick="walkStart(true)">Walk CPG + RL (v9)</span>
+   <span class="btn danger" onclick="walkStop()">STOP &amp; Đứng lên HOME</span>
+  </div>
+  <div style="margin:6px 0">
+   <span class="btn" onclick="poseTest('crouch')">1. Test Khuỵu</span>
    <span class="btn" onclick="poseTest('lean_left')">2. Nghiêng Trái</span>
    <span class="btn" onclick="poseTest('lift_right')">3. Nhấc Phải</span>
    <span class="btn" onclick="poseTest('lean_right')">4. Nghiêng Phải</span>
    <span class="btn" onclick="poseTest('lift_left')">5. Nhấc Trái</span>
-   <span class="btn danger" onclick="walkStop()">STOP WALK/POSE</span>
   </div>
   <div style="margin:6px 0">
    crouch_trim (rad) <input inputmode="decimal" id="w-trim" value="0.0" style="width:70px">
@@ -240,6 +246,12 @@ function setBal(en){post('/api/balance',balPayload(en)).then(()=>toast(en?'BẬT
 function applyBal(){post('/api/balance',balPayload()).then(()=>toast('đã cập nhật PID'))}
 function zeroPitch(){post('/api/balance',{zero_pitch:true}).then(()=>toast('đã đặt Target = Pitch hiện tại'))}
 
+async function walkStart(useRl){
+ const vx=parseFloat($('w-vx').value||0.10);
+ const wz=parseFloat($('w-wz').value||0.0);
+ const r=await post('/api/walk',{action:'start',vx:vx,vy:0.0,wz:wz,use_rl:useRl});
+ toast(r.ok?(useRl?'Bắt đầu Walk CPG+RL (v7)':'Bắt đầu Walk CPG'):('Walk lỗi: '+(r.err||'lỗi')));
+}
 async function poseTest(pose){
  const r=await post('/api/walk',{action:'pose_test',pose:pose});
  toast(r.ok?('Pose test: '+pose):('Pose lỗi: '+(r.err||'lỗi')));

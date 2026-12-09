@@ -44,7 +44,7 @@
       "vn": "Cổ chân trên (trái)",
       "driver": "pca9685",
       "channel": 2,
-      "pulse_home": 335,
+      "pulse_home": 365,
       "pulse_min": 155,
       "pulse_max": 515,
       "direction": 1

@@ -1,4 +1,4 @@
-﻿#ifndef CALIB17_RL_WALK_CONTROLLER_H
+#ifndef CALIB17_RL_WALK_CONTROLLER_H
 #define CALIB17_RL_WALK_CONTROLLER_H
 
 #include <Arduino.h>
@@ -112,9 +112,17 @@ class RlWalkController {
   float phase_;
   float lean_;
 
-  // RL history (3 x 10), oldest -> newest
-  float action_hist_[3 * RX238_RESIDUAL_ACT_DIM];
+  // RL history (2 x 10 = 20), oldest -> newest (matches v9 rx238_residual_env.py)
+  float action_hist_[2 * RX238_RESIDUAL_ACT_DIM];
   float last_action_[RX238_RESIDUAL_ACT_DIM];
+
+  // Virtual Encoder state for 10 leg joints (delay=2, tau=0.055s, max_speed=3.5 rad/s)
+  float virt_buf_[2][RX238_RESIDUAL_ACT_DIM];
+  float virt_q_[RX238_RESIDUAL_ACT_DIM];
+  float virt_dq_[RX238_RESIDUAL_ACT_DIM];
+
+  // Last commanded pose (used to smoothly stand up to HOME on stop())
+  float last_out_rad_[NUM_CH];
 
   // diagnostic pose-test state
   bool pose_test_active_;
