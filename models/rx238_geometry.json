@@ -26,6 +26,7 @@
     "sole": 0.044,
     "shank": 0.06,
     "thigh": 0.068,
+    "knee_v_offset_x": 0.034,
     "hip_bracket": 0.04,
     "torso": 0.107,
     "neck": 0.02,
@@ -107,7 +108,7 @@
       70
     ],
     "hip_yaw": [
-      -45,
+      -5,
       45
     ],
     "shoulder_pitch": [

@@ -425,12 +425,30 @@ class MjcfBuilder:
                  f'fromto="0 0 0 0 0 {fmt(-hip_b)}" size="{fmt(r["connector"])}" '
                  f'material="mat_bracket"/>', 3)
 
-        # Thigh (hip pitch)
+        # Thigh (hip pitch) — cum goi chu ">" co dinh 90 do tai tam op xanh (nho ve truoc +X)
+        kv_x = float(s.get("knee_v_offset_x", 0.0))
+        th_len = s["thigh"]
         self.add(f'      <body name="thigh_{nm}" pos="0 0 {fmt(-hip_b)}">', 3)
-        self.inertial_capsule(m["thigh"] * ms, r["thigh"], (0, 0, 0, 0, 0, -s["thigh"]), 4)
-        self.add(f'        <geom name="thigh_{nm}_geom" type="capsule" '
-                 f'fromto="0 0 0 0 0 {fmt(-s["thigh"])}" size="{fmt(r["thigh"])}" '
-                 f'material="mat_torso"/>', 4)
+        if kv_x > 1e-6:
+            mid_z = -th_len / 2.0
+            # CoM of the 90-deg V-bracket + 2 servos + blue shield sits forward (+X)
+            ith = inertia_capsule(m["thigh"] * ms, r["thigh"], th_len)
+            self.add(f'        <inertial pos="{fmt(kv_x * 0.55)} 0 {fmt(mid_z)}" mass="{fmt(m["thigh"] * ms)}" '
+                     f'diaginertia="{fmt(ith[0])} {fmt(ith[1])} {fmt(ith[2])}"/>', 4)
+            self.add(f'        <geom name="thigh_{nm}_upper_geom" type="capsule" '
+                     f'fromto="0 0 0 {fmt(kv_x)} 0 {fmt(mid_z)}" size="{fmt(r["thigh"] * 0.85)}" '
+                     f'material="mat_bracket"/>', 4)
+            self.add(f'        <geom name="thigh_{nm}_lower_geom" type="capsule" '
+                     f'fromto="{fmt(kv_x)} 0 {fmt(mid_z)} 0 0 {fmt(-th_len)}" size="{fmt(r["thigh"] * 0.85)}" '
+                     f'material="mat_bracket"/>', 4)
+            self.add(f'        <geom name="knee_shield_{nm}_geom" type="box" '
+                     f'pos="{fmt(kv_x + 0.004)} 0 {fmt(mid_z)}" size="0.004 0.022 0.022" '
+                     f'material="mat_torso"/>', 4)
+        else:
+            self.inertial_capsule(m["thigh"] * ms, r["thigh"], (0, 0, 0, 0, 0, -th_len), 4)
+            self.add(f'        <geom name="thigh_{nm}_geom" type="capsule" '
+                     f'fromto="0 0 0 0 0 {fmt(-th_len)}" size="{fmt(r["thigh"])}" '
+                     f'material="mat_torso"/>', 4)
         self.joint_xml(f"hip_pitch_{nm}", 4)
 
         # Shank (knee pitch)
