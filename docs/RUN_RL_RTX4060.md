@@ -128,52 +128,10 @@ Trong thư mục `models/checkpoints_rx238_residual/` sẽ có:
 
 ---
 
-## 5. Chạy thử gait baseline trên Humanoid17
-
-Runner này chỉ gửi lệnh gait baseline cố định; **không nạp hoặc chạy PPO**. Không dùng checkpoint RL trên robot: các checkpoint hiện có chưa vượt baseline trong đánh giá.
-
-Trước khi chạy:
-
-1. Nạp firmware `features/firmware/Humanoid17/Humanoid17.ino`. Firmware Calib17 hiện tại không cung cấp giao thức gait WebSocket cần thiết; preflight sẽ dừng nếu không nhận được cấu hình Humanoid17 hợp lệ.
-2. Humanoid17 phát Wi-Fi `Humanoid17-Setup`; mật khẩu được tạo lần đầu, lưu trong NVS và in ra Serial Monitor ở 115200 baud. Kết nối PC vào mạng đó. Mật khẩu giữ nguyên qua khởi động lại, trừ khi xóa NVS; không đăng mật khẩu AP công khai.
-3. Đặt IPv4 của Wi-Fi adapter trên PC thành `192.168.4.2`, subnet mask `255.255.255.0`; để trống gateway và DNS. Firmware dùng địa chỉ này làm `HUB_HOST`.
-4. Đảm bảo robot được treo bằng tether, có servo power cutoff độc lập luôn trong tầm với, và thứ tự dây/khớp đã được kiểm tra thực tế. Runner chỉ so sánh thứ tự khớp firmware báo cáo với `features/configs/robot17_joints.json`; nó không thể xác minh dây servo thực tế.
-5. Từ thư mục gốc repo, chạy hub trong một terminal riêng và để terminal đó hoạt động:
-
-   ```powershell
-   python features/server/hub.py --host 0.0.0.0 --port 8080
-   ```
-
-   Hub cần được giới hạn trong mạng AP robot; runner dry-run vẫn cần robot Humanoid17 kết nối và gửi telemetry để preflight hoàn tất.
-6. Trong virtual environment đang dùng để chạy hub/runner, cài dependency WebSocket nếu chưa có:
-
-   ```powershell
-   python -m pip install "aiohttp>=3.9,<4"
-   ```
-
-Chạy trước ở chế độ dry-run (mặc định). Chế độ này chỉ đọc cấu hình/trạng thái và ghi log, không gửi lệnh đi bộ:
-
-```powershell
-python -m features.hardware.humanoid17_baseline_test --hub-url ws://127.0.0.1:8080/ws/web
-```
-
-Chỉ sau khi kiểm tra an toàn tại chỗ và preflight dry-run thành công, có thể chủ động xác nhận một lần thử ngắn:
-
-```powershell
-python -m features.hardware.humanoid17_baseline_test --hub-url ws://127.0.0.1:8080/ws/web --arm --confirm-tether --confirm-independent-cutoff --confirm-channel-order
-```
-
-Runner sẽ yêu cầu nhập chính xác `START WALK TEST`. Lệnh được giới hạn ở `vx=0.10`, mặc định 3 giây (tối đa 5 giây); dừng khi telemetry cũ hoặc góc nghiêng vượt ngưỡng mặc định 20°. Sau khi kết thúc, runner gửi `stop_walk` và đợi telemetry xác nhận gait đã dừng. Nếu kết nối hoặc xác nhận dừng thất bại, dùng servo power cutoff độc lập ngay. Log được ghi dưới `logs/robot_tests/`.
-
-Không chạy lệnh có `--arm` khi Calib17 còn được nạp, khi chưa xác nhận an toàn phần cứng, hoặc khi người vận hành không trực tiếp sẵn sàng dừng robot.
-
----
-
-## 6. Xử lý lỗi thường gặp
+## 5. Xử lý lỗi thường gặp
 
 | Lỗi | Nguyên nhân | Cách khắc phục |
 |---|---|---|
-| `ModuleNotFoundError: No module named 'aiohttp'` khi chạy runner | `.venv` chưa có dependency WebSocket của hub | Kích hoạt đúng `.venv`, rồi chạy `python -m pip install "aiohttp>=3.9,<4"` |
 | `OSError: [WinError 4551] An Application Control policy has blocked this file` khi `import mujoco` | Windows Smart App Control chặn `mujoco.dll` chưa ký | Chạy trên **WSL2 (Ubuntu)** hoặc máy Linux, hoặc tắt Smart App Control trên máy dev |
 | `ModuleNotFoundError: No module named 'stable_baselines3'` | Chưa kích hoạt đúng `.venv_rl` | Chạy `source .venv_rl/bin/activate` và cài lại `pip install stable-baselines3` |
 | Train chậm trên Windows khi tăng `--n-envs` | Windows dùng `DummyVecEnv` thay vì `SubprocVecEnv` | Chuyển sang **WSL2 / Ubuntu** để chạy song song nhiều core CPU |

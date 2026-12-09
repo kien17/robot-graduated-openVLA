@@ -1,42 +1,12 @@
 #include <WiFi.h>
 #include <WebSocketsClient.h>
-#include <esp_system.h>
-#include <Preferences.h>
 #include <math.h>
 #include "Comms.h"
 
 // features/configs/robot_config.yaml: protocol.sensor_report_hz = 10, heartbeat_interval = 1.0
 #define SENSOR_INTERVAL_MS 100
 #define STATUS_INTERVAL_MS 1000
-
-static const char kApPasswordChars[] =
-    "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
-static const size_t kApPasswordLength = 12;
-
-static void generateApPassword(char* password, size_t buffer_size) {
-  const size_t char_count = sizeof(kApPasswordChars) - 1;
-  for (size_t i = 0; i + 1 < buffer_size; ++i) {
-    password[i] = kApPasswordChars[esp_random() % char_count];
-  }
-  password[buffer_size - 1] = '\0';
-}
-
-static bool loadOrCreateApPassword(char* password, size_t buffer_size) {
-  Preferences preferences;
-  if (!preferences.begin("humanoid17", false)) return false;
-
-  String stored_password = preferences.getString("ap_password", "");
-  if (stored_password.length() == kApPasswordLength) {
-    stored_password.toCharArray(password, buffer_size);
-    preferences.end();
-    return true;
-  }
-
-  generateApPassword(password, buffer_size);
-  bool stored = preferences.putString("ap_password", password) > 0;
-  preferences.end();
-  return stored;
-}
+#define WIFI_RETRY_MS 5000
 
 static WebSocketsClient webSocket;
 static Comms* g_comms = nullptr;
@@ -70,19 +40,19 @@ void Comms::onConnected() {
 }
 
 Comms::Comms()
-    : port_(8080), ap_started_(false), servo_(nullptr), motion_(nullptr),
-      safety_(nullptr), gait_(nullptr), last_battery_(0.0f), state_("boot"),
-      pending_status_(false), last_sensor_ms_(0),
+    : port_(8080), servo_(nullptr), motion_(nullptr), safety_(nullptr),
+      gait_(nullptr), last_battery_(0.0f), state_("boot"),
+      pending_status_(false), last_wifi_try_ms_(0), last_sensor_ms_(0),
       last_status_ms_(0) {
   last_imu_ = ImuData();
   last_imu_.quat[0] = 1.0f;
 }
 
-void Comms::begin(const char* ap_ssid, const char* host, uint16_t port,
+void Comms::begin(const char* ssid, const char* pass, const char* host, uint16_t port,
                   ServoDriver* servo, MotionPlayer* motion, Safety* safety,
                   GaitController* gait) {
-  strncpy(ap_ssid_, ap_ssid, sizeof(ap_ssid_) - 1);
-  ap_ssid_[sizeof(ap_ssid_) - 1] = '\0';
+  strncpy(ssid_, ssid, sizeof(ssid_) - 1); ssid_[sizeof(ssid_) - 1] = '\0';
+  strncpy(pass_, pass, sizeof(pass_) - 1); pass_[sizeof(pass_) - 1] = '\0';
   strncpy(host_, host, sizeof(host_) - 1); host_[sizeof(host_) - 1] = '\0';
   port_ = port;
   servo_ = servo;
@@ -91,42 +61,34 @@ void Comms::begin(const char* ap_ssid, const char* host, uint16_t port,
   gait_ = gait;
   g_comms = this;
 
-  WiFi.mode(WIFI_AP);
+  WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);
-
-  const IPAddress ap_ip(192, 168, 4, 1);
-  const IPAddress ap_subnet(255, 255, 255, 0);
-  char ap_password[kApPasswordLength + 1];
-  if (!loadOrCreateApPassword(ap_password, sizeof(ap_password))) {
-    Serial.println("[Comms] Failed to load or save AP password");
-    state_ = "error";
-    return;
-  }
-  if (!WiFi.softAPConfig(ap_ip, ap_ip, ap_subnet) ||
-      !WiFi.softAP(ap_ssid_, ap_password, 1, false, 1)) {
-    Serial.println("[Comms] Failed to start WiFi access point");
-    state_ = "error";
-    return;
-  }
-  ap_started_ = true;
-  Serial.printf("[Comms] AP SSID: %s\n", ap_ssid_);
-  Serial.printf("[Comms] AP password: %s\n", ap_password);
-  Serial.printf("[Comms] AP IP: %s\n", WiFi.softAPIP().toString().c_str());
-  Serial.printf("[Comms] Hub target: %s:%u\n", host_, port_);
+  ensureWifi();
 
   webSocket.begin(host_, port_, "/ws/robot");
   webSocket.setReconnectInterval(1000);
   webSocket.onEvent(onWebSocketEvent);
   webSocket.enableHeartbeat(15000, 3000, 2);
 
+  last_wifi_try_ms_ = millis();
   last_sensor_ms_ = millis();
   last_status_ms_ = millis();
+}
+
+void Comms::ensureWifi() {
+  if (WiFi.status() == WL_CONNECTED) return;
+  unsigned long now = millis();
+  if (now - last_wifi_try_ms_ < WIFI_RETRY_MS) return;
+  last_wifi_try_ms_ = now;
+  Serial.printf("[Comms] WiFi connecting to '%s'...\n", ssid_);
+  WiFi.disconnect(true);
+  WiFi.begin(ssid_, pass_);
 }
 
 bool Comms::connected() const { return webSocket.isConnected(); }
 
 void Comms::loop() {
-  if (!ap_started_) return;
+  ensureWifi();
   webSocket.loop();
 
   unsigned long now = millis();

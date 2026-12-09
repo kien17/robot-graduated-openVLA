@@ -29,8 +29,7 @@
 // ==== Cau hinh mang (dong bo voi features/configs/robot_config.yaml: hardware.esp32) ====
 #define WIFI_SSID       "OttoAI"
 #define WIFI_PASSWORD   "otto1234"
-#define AP_SSID         "Humanoid17-Setup"
-#define HUB_HOST        "192.168.4.2"     // Dat IP WiFi cua PC chay hub thanh dia chi nay
+#define HUB_HOST        "192.168.1.100"   // IP cua PC chay features/server/hub.py
 #define HUB_PORT        8080
 
 // ==== An toan (configs: hardware.safety) ====
@@ -197,7 +196,7 @@ void setup() {
   comms.setState("ready");
 
   // 4. Mang
-  comms.begin(AP_SSID, HUB_HOST, HUB_PORT, &servo, &motion,
+  comms.begin(WIFI_SSID, WIFI_PASSWORD, HUB_HOST, HUB_PORT, &servo, &motion,
               &safety, &gait);
   Serial.println("[main] comms started");
 
