@@ -82,11 +82,17 @@ bool ServoHal::begin(SemaphoreHandle_t i2c_mutex, CalibStorage* storage) {
                   PCA9685_ADDR, PIN_I2C_SDA, PIN_I2C_SCL);
   }
 
-  // Ghim cung kenh LEDC (Core 3.x) de tranh xung dot voi LEDC_CHANNEL_2 / TIMER_1 cua Camera
-  ledcAttachChannel(NECK_GPIO, SERVO_LEDC_FREQ, SERVO_LEDC_RES, NECK_LEDC_CHANNEL);
-  ledcAttachChannel(SHOULDER_RIGHT_GPIO, SERVO_LEDC_FREQ, SERVO_LEDC_RES, SHOULDER_RIGHT_LEDC_CH);
+  // Ghim cung kenh LEDC (Core 3.x, max 14-bit tren ESP32-S3) tranh LEDC_TIMER_0 cua Camera
+  bool neck_ok = ledcAttachChannel(NECK_GPIO, SERVO_LEDC_FREQ, SERVO_LEDC_RES, NECK_LEDC_CHANNEL);
+  bool sr_ok   = ledcAttachChannel(SHOULDER_RIGHT_GPIO, SERVO_LEDC_FREQ, SERVO_LEDC_RES, SHOULDER_RIGHT_LEDC_CH);
+  Serial.printf("[servo] LEDC neck(GPIO%d ch%d)=%s | shoulder_R(GPIO%d ch%d)=%s\n",
+                NECK_GPIO, NECK_LEDC_CHANNEL, neck_ok ? "OK" : "FAIL",
+                SHOULDER_RIGHT_GPIO, SHOULDER_RIGHT_LEDC_CH, sr_ok ? "OK" : "FAIL");
 
   resetToHome();
+  // Xuat xung HOME ban dau ra 2 kenh LEDC
+  writePulseHW(NUM_PCA_CH, getTargetPulse(NUM_PCA_CH));
+  writePulseHW(SHOULDER_RIGHT_CH, getTargetPulse(SHOULDER_RIGHT_CH));
   return pca_ok_;
 }
 
@@ -203,15 +209,16 @@ void ServoHal::sweepTickLocked(uint32_t now_ms) {
 
 void ServoHal::writePulseHW(int idx, uint16_t pulse) {
   pulse = constrain(pulse, (uint16_t)PWM_HARD_LO, (uint16_t)PWM_HARD_HI);
+  const uint32_t max_duty = (1UL << SERVO_LEDC_RES) - 1UL;
   if (idx == SHOULDER_RIGHT_CH) {
-    ledcWrite(SHOULDER_RIGHT_GPIO, (uint32_t)pulse * 65535UL / 4096UL);
+    ledcWrite(SHOULDER_RIGHT_GPIO, (uint32_t)pulse * max_duty / 4096UL);
   } else if (idx < NUM_PCA_CH) {
     if (pca_ok_ && i2c_mutex_ && xSemaphoreTake(i2c_mutex_, portMAX_DELAY) == pdTRUE) {
       pca_.setPWM(idx, 0, pulse);
       xSemaphoreGive(i2c_mutex_);
     }
   } else {
-    ledcWrite(NECK_GPIO, (uint32_t)pulse * 65535UL / 4096UL);
+    ledcWrite(NECK_GPIO, (uint32_t)pulse * max_duty / 4096UL);
   }
 }
 

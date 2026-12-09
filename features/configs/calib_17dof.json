@@ -121,7 +121,7 @@
       "vn": "Bắp tay (phải)",
       "driver": "pca9685",
       "channel": 9,
-      "pulse_home": 460,
+      "pulse_home": 360,
       "pulse_min": 150,
       "pulse_max": 600,
       "direction": 1
@@ -199,7 +199,7 @@
       "driver": "ledc_gpio18",
       "channel": 16,
       "pin": 18,
-      "pulse_home": 380,
+      "pulse_home": 305,
       "pulse_min": 150,
       "pulse_max": 600,
       "direction": 1

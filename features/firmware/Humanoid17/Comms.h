@@ -19,7 +19,7 @@ class Comms {
  public:
   Comms();
 
-  void begin(const char* ssid, const char* pass, const char* host, uint16_t port,
+  void begin(const char* ap_ssid, const char* host, uint16_t port,
              ServoDriver* servo, MotionPlayer* motion, Safety* safety,
              GaitController* gait);
   void loop();
@@ -40,12 +40,10 @@ class Comms {
   void sendSensor();
   void sendConfig();
   void sendJson(JsonDocument& doc);
-  void ensureWifi();
-
-  char ssid_[33];
-  char pass_[65];
+  char ap_ssid_[33];
   char host_[64];
   uint16_t port_;
+  bool ap_started_;
 
   ServoDriver* servo_;
   MotionPlayer* motion_;
@@ -57,7 +55,6 @@ class Comms {
   const char* state_;
   bool pending_status_;
 
-  unsigned long last_wifi_try_ms_;
   unsigned long last_sensor_ms_;
   unsigned long last_status_ms_;
 };

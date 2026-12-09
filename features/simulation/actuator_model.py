@@ -72,8 +72,11 @@ class MG995ActuatorModel:
         )
         self._validate_config()
         self._rng = np.random.default_rng(0)
+        self._dynamics_scale = 1.0
         self._delay_steps = self.cfg.delay_steps
         self._tau = self.cfg.tau
+        self._deadband_rad = self.cfg.deadband_rad
+        self._max_speed_rad_s = self.cfg.max_speed_rad_s
         self._buffer: Deque[np.ndarray] = deque()
         self._output = np.zeros(self.cfg.num_joints, dtype=np.float64)
         self.reset()
@@ -112,6 +115,17 @@ class MG995ActuatorModel:
     def output(self) -> np.ndarray:
         return self._output.copy()
 
+    def set_dynamics_scale(self, scale: float) -> None:
+        scale = float(scale)
+        if not np.isfinite(scale) or not 0.0 <= scale <= 1.0:
+            raise ValueError("dynamics scale must be finite and in [0, 1]")
+        self._dynamics_scale = scale
+        self._delay_steps = int(round(self.cfg.delay_steps * scale))
+        self._tau = 0.005 + (self.cfg.tau - 0.005) * scale
+        self._deadband_rad = self.cfg.deadband_rad * scale
+        self._max_speed_rad_s = self.cfg.max_speed_rad_s + (30.0 - self.cfg.max_speed_rad_s) * (1.0 - scale)
+        self._buffer = self._make_buffer(self._output)
+
     def _make_buffer(self, value: np.ndarray) -> Deque[np.ndarray]:
         # Buffer holds pending commands; oldest is popped first.
         # delay_steps=N means N control-step delay:
@@ -136,12 +150,16 @@ class MG995ActuatorModel:
             self._rng = np.random.default_rng(seed)
 
         if randomize:
-            self._delay_steps = int(self._rng.integers(self.cfg.delay_steps_min, self.cfg.delay_steps_max + 1))
-            self._tau = float(self._rng.uniform(self.cfg.tau_min, self.cfg.tau_max))
+            base_delay = int(self._rng.integers(self.cfg.delay_steps_min, self.cfg.delay_steps_max + 1))
+            base_tau = float(self._rng.uniform(self.cfg.tau_min, self.cfg.tau_max))
         else:
             # Use configured values directly; min/max bounds are for randomization.
-            self._delay_steps = int(self.cfg.delay_steps)
-            self._tau = float(self.cfg.tau)
+            base_delay = int(self.cfg.delay_steps)
+            base_tau = float(self.cfg.tau)
+        self._delay_steps = int(round(base_delay * self._dynamics_scale))
+        self._tau = 0.005 + (base_tau - 0.005) * self._dynamics_scale
+        self._deadband_rad = self.cfg.deadband_rad * self._dynamics_scale
+        self._max_speed_rad_s = self.cfg.max_speed_rad_s + (30.0 - self.cfg.max_speed_rad_s) * (1.0 - self._dynamics_scale)
 
         if initial is None:
             init = np.full(self.cfg.num_joints, self.cfg.output_init, dtype=np.float64)
@@ -162,7 +180,7 @@ class MG995ActuatorModel:
         target with the deadband as a small lost-motion offset.
         """
         err = desired - self._output
-        db = self.cfg.deadband_rad
+        db = self._deadband_rad
         if db <= 0:
             return desired
         adjusted = self._output.copy()
@@ -192,7 +210,7 @@ class MG995ActuatorModel:
         candidate = self._output + alpha * (desired - self._output)
 
         # Physical speed limit.
-        max_delta = self.cfg.max_speed_rad_s * self.cfg.dt
+        max_delta = self._max_speed_rad_s * self.cfg.dt
         delta = np.clip(candidate - self._output, -max_delta, max_delta)
         self._output = self._output + delta
         return self.output

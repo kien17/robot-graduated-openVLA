@@ -82,11 +82,14 @@ static void scanI2C() {
 
 void setup() {
   Serial.begin(115200);
-  delay(300);
+  delay(1000);
   Serial.println("\n=== Calib17 boot (modular) ===");
 
   pinMode(KILL_PIN, INPUT_PULLUP);
   g_i2c_mutex = xSemaphoreCreateMutex();
+
+  // Khoi tao Camera DAU TIEN (dung LEDC_TIMER_0/CH_0 giong code test) truoc Servo & WiFi
+  g_camera.begin();
 
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
   Wire.setClock(I2C_CLOCK);
@@ -109,7 +112,7 @@ void setup() {
     WiFi.begin(STA_SSID, STA_PASS);
   }
 
-  g_camera.begin();
+  g_camera.startStreamServer(81);
   g_camera.startTask();
 
   g_web.begin(&g_storage, &g_servo, &g_imu, &g_motion, &g_camera, &g_balance);

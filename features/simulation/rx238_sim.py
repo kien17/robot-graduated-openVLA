@@ -271,6 +271,10 @@ class Rx238Sim:
             self.target_enabled, cmd, 0.0
         )
 
+    def set_actuator_dynamics_scale(self, scale: float) -> None:
+        if self._actuator_model is not None:
+            self._actuator_model.set_dynamics_scale(scale)
+
     def step(self):
         """Tien 1 buoc dieu khien (mac dinh 50 Hz)."""
         self._apply_ctrl()

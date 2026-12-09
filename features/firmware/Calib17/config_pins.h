@@ -51,10 +51,10 @@
 // ===========================================================================
 // LEDC Servo & Kill Switch (tach theo che do Camera de tranh trung chan)
 // ===========================================================================
-#define NECK_LEDC_CHANNEL      0           // Ghim cung ch0, Timer 0 (Core 3.x)
+#define NECK_LEDC_CHANNEL      2           // Ch2/Ch3 -> Timer 1 (de danh Timer 0 + Ch0 cho Camera)
 #define SHOULDER_RIGHT_CH      9
-#define SHOULDER_RIGHT_LEDC_CH 1           // Ghim cung ch1, Timer 0 (Core 3.x)
-#define SERVO_LEDC_RES         16          // bit
+#define SHOULDER_RIGHT_LEDC_CH 3           // Ghim cung ch3, Timer 1 (Core 3.x)
+#define SERVO_LEDC_RES         14          // bit (ESP32-S3 LEDC toi da 14-bit)
 #define SERVO_LEDC_FREQ        50          // Hz
 
 #if ENABLE_CAMERA

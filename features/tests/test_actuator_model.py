@@ -52,6 +52,23 @@ def test_reset_randomize_bounds():
         assert 0.04 <= model.tau <= 0.07
 
 
+def test_dynamics_scale_interpolates_ideal_and_realistic_response():
+    model = MG995ActuatorModel(num_joints=1, dt=0.02)
+    model.set_dynamics_scale(0.0)
+    assert model.delay_steps == 0
+    assert model.tau == pytest.approx(0.005)
+    assert model.step(np.array([1.0]))[0] == pytest.approx(0.6)
+
+    model.set_dynamics_scale(1.0)
+    assert model.delay_steps == 2
+    assert model.tau == pytest.approx(0.055)
+
+    model.set_dynamics_scale(0.5)
+    model.reset()
+    assert model.delay_steps == 1
+    assert model.tau == pytest.approx(0.03)
+
+
 def test_rx238_sim_realistic_servo_runs_100_steps():
     sim = Rx238Sim(realistic_servo=True, servo_cfg={"delay_steps": 2, "tau": 0.05})
     try:

@@ -109,7 +109,7 @@
       "vn": "Vai phải",
       "channel": 9,
       "driver": "ledc_gpio9",
-      "pulse_home": 460,
+      "pulse_home": 360,
       "pulse_min": 200,
       "pulse_max": 520,
       "direction": 1
@@ -186,7 +186,7 @@
       "vn": "Cổ (MG90)",
       "channel": 16,
       "driver": "ledc_gpio18",
-      "pulse_home": 380,
+      "pulse_home": 305,
       "pulse_min": 150,
       "pulse_max": 600,
       "direction": 1

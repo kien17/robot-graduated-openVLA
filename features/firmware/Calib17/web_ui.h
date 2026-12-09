@@ -43,8 +43,13 @@ static const char PAGE_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
   <span class="btn" onclick="doSave()">SAVE (NVS)</span>
   <span class="btn" onclick="doReset()">RESET tất cả</span>
   <span class="btn" onclick="doExport()">EXPORT JSON</span>
-  <span class="btn" onclick="window.open('/api/cam/snapshot','_blank')">XEM ẢNH CAM</span>
+  <span class="btn" onclick="toggleCam()">Bật/Tắt Live Cam</span>
+  <span class="btn" onclick="window.open('/api/cam/snapshot','_blank')">Chụp ảnh tĩnh</span>
   <span style="float:right" class="kv">AP: <b id="st-ip">?</b> · client: <b id="st-cli">?</b></span>
+ </div>
+
+ <div class="card" id="cam-card" style="display:none;text-align:center"><h2>Camera trực tiếp (OV3660 Stream :81/stream)</h2>
+  <img id="cam-live" src="" style="max-width:100%;max-height:280px;border:1px solid #2d333b;border-radius:6px;background:#000">
  </div>
 
  <div class="card"><h2>Khớp (PCA9685 + LEDC trực tiếp)</h2>
@@ -185,6 +190,12 @@ function doSave(){post('/api/save').then(()=>toast('đã lưu NVS'))}
 function doReset(){if(confirm('Reset toàn bộ calibration?'))post('/api/reset').then(()=>toast('đã reset'))}
 async function doExport(){let r=await fetch('/api/export');$('expout').value=await r.text();toast('đã export')}
 function copyExp(){const t=$('expout');t.select();document.execCommand('copy');toast('đã copy')}
+let camShown=false;
+function toggleCam(){
+ camShown=!camShown;
+ $('cam-card').style.display=camShown?'block':'none';
+ $('cam-live').src=camShown?(location.protocol+'//'+location.hostname+':81/stream?t='+Date.now()):'';
+}
 function balPayload(en){
  const o={kp:parseFloat($('b-kp').value||0),ki:parseFloat($('b-ki').value||0),kd:parseFloat($('b-kd').value||0),
   target:parseFloat($('b-tgt').value||0),ankle_w:parseFloat($('b-aw').value||1),hip_w:parseFloat($('b-hw').value||0.5),

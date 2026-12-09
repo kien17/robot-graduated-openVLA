@@ -1,7 +1,7 @@
 # Hướng dẫn chạy & train Residual RL cho RX238 trên máy GPU RTX 4060
 
 > **Trả lời nhanh: CHẠY RẤT TỐT!**
-> Mạng policy của RX238 là MLP nhỏ `[64, 64]` (input 41 chiều, output 10 khớp chân), chỉ chiếm **< 500 MB VRAM** trên RTX 4060 (8 GB). Thời gian train 500,000 bước mất khoảng **5–15 phút** (nhanh nhất trên Linux/WSL2 nhờ chạy đa nhân CPU cho MuJoCo).
+> Actor policy của RX238 là MLP nhỏ `[64, 64]` (input 41 chiều, output 10 khớp chân), chỉ chiếm **< 500 MB VRAM** trên RTX 4060 (8 GB). Critic khi train nhận thêm 3 chiều vận tốc thân từ simulator. Thời gian train 500,000 bước mất khoảng **5–15 phút** (nhanh nhất trên Linux/WSL2 nhờ chạy đa nhân CPU cho MuJoCo).
 
 ---
 
@@ -85,9 +85,20 @@ python features/simulation/train_residual_ppo.py --timesteps 300000 --n-envs 1 -
 
 ### Kết quả đầu ra sau khi train xong
 Trong thư mục `models/checkpoints_rx238_residual/` sẽ có:
-- `final_model.zip`: Checkpoint đầy đủ của Stable-Baselines3 để train tiếp hoặc eval.
+- `final_model.zip`: Checkpoint được chọn để eval; chỉ được xem là cải thiện nếu vượt baseline.
+- `last_model.zip`: Checkpoint cuối cùng của lần train để train tiếp hoặc so sánh.
+- `best_model.zip` và `best_metrics.json`: Chỉ được tạo khi có checkpoint vượt baseline zero-residual.
 - `policy.json`: Trọng số mạng Actor MLP thuần JSON (dùng cho Python/PC).
-- `policy.h`: **File C header chứa trọng số float32** (41 → 64 → 64 → 10, activation `tanh`, scale `0.12 rad`) — sẵn sàng nhúng thẳng vào firmware ESP32-S3 (chạy inference < 1 ms ở 50 Hz).
+- `policy.h`: File C header chứa trọng số actor float32 (41 → 64 → 64 → 10, activation `tanh`, scale `0.12 rad`). Actor không nhận vận tốc thân từ simulator; critic dùng thông tin privileged này chỉ trong huấn luyện.
+
+### Curriculum và đánh giá model
+
+- Train bắt đầu với physics danh định, actuator gần lý tưởng, không jitter tư thế và không có lực đẩy; servo delay/lag, physics randomization, jitter và lực đẩy tăng tuyến tính trong 50% đầu quá trình train.
+- Actor chỉ nhận IMU, lệnh, gait phase và lịch sử action; critic nhận thêm vận tốc thân từ simulator. Termination penalty là `-10`, theo hướng cấu hình Berkeley Humanoid Lite.
+- Lực đẩy đầu tiên chỉ xuất hiện sau ít nhất 150 bước điều khiển, để robot qua giai đoạn ramp-up gait.
+- Mỗi 25,000 bước, đánh giá deterministic trên cùng 3 seed ở điều kiện nominal và stress; ghi nhận thời gian sống, số lần ngã, quãng đường X và reward.
+- Lịch sử đánh giá nằm trong `eval_history.jsonl`; chỉ checkpoint vượt baseline mới được lưu thành `best_model.zip`.
+- Nếu chưa checkpoint nào vượt baseline, `final_model.zip`/`policy.*` chỉ là model cuối để tham khảo, không phải model đã được xác nhận cải thiện; `best_model.zip` sẽ không được tạo. `last_model.zip` luôn giữ trạng thái cuối để đối chiếu.
 
 ---
 
@@ -117,10 +128,52 @@ Trong thư mục `models/checkpoints_rx238_residual/` sẽ có:
 
 ---
 
-## 5. Xử lý lỗi thường gặp
+## 5. Chạy thử gait baseline trên Humanoid17
+
+Runner này chỉ gửi lệnh gait baseline cố định; **không nạp hoặc chạy PPO**. Không dùng checkpoint RL trên robot: các checkpoint hiện có chưa vượt baseline trong đánh giá.
+
+Trước khi chạy:
+
+1. Nạp firmware `features/firmware/Humanoid17/Humanoid17.ino`. Firmware Calib17 hiện tại không cung cấp giao thức gait WebSocket cần thiết; preflight sẽ dừng nếu không nhận được cấu hình Humanoid17 hợp lệ.
+2. Humanoid17 phát Wi-Fi `Humanoid17-Setup`; mật khẩu được tạo lần đầu, lưu trong NVS và in ra Serial Monitor ở 115200 baud. Kết nối PC vào mạng đó. Mật khẩu giữ nguyên qua khởi động lại, trừ khi xóa NVS; không đăng mật khẩu AP công khai.
+3. Đặt IPv4 của Wi-Fi adapter trên PC thành `192.168.4.2`, subnet mask `255.255.255.0`; để trống gateway và DNS. Firmware dùng địa chỉ này làm `HUB_HOST`.
+4. Đảm bảo robot được treo bằng tether, có servo power cutoff độc lập luôn trong tầm với, và thứ tự dây/khớp đã được kiểm tra thực tế. Runner chỉ so sánh thứ tự khớp firmware báo cáo với `features/configs/robot17_joints.json`; nó không thể xác minh dây servo thực tế.
+5. Từ thư mục gốc repo, chạy hub trong một terminal riêng và để terminal đó hoạt động:
+
+   ```powershell
+   python features/server/hub.py --host 0.0.0.0 --port 8080
+   ```
+
+   Hub cần được giới hạn trong mạng AP robot; runner dry-run vẫn cần robot Humanoid17 kết nối và gửi telemetry để preflight hoàn tất.
+6. Trong virtual environment đang dùng để chạy hub/runner, cài dependency WebSocket nếu chưa có:
+
+   ```powershell
+   python -m pip install "aiohttp>=3.9,<4"
+   ```
+
+Chạy trước ở chế độ dry-run (mặc định). Chế độ này chỉ đọc cấu hình/trạng thái và ghi log, không gửi lệnh đi bộ:
+
+```powershell
+python -m features.hardware.humanoid17_baseline_test --hub-url ws://127.0.0.1:8080/ws/web
+```
+
+Chỉ sau khi kiểm tra an toàn tại chỗ và preflight dry-run thành công, có thể chủ động xác nhận một lần thử ngắn:
+
+```powershell
+python -m features.hardware.humanoid17_baseline_test --hub-url ws://127.0.0.1:8080/ws/web --arm --confirm-tether --confirm-independent-cutoff --confirm-channel-order
+```
+
+Runner sẽ yêu cầu nhập chính xác `START WALK TEST`. Lệnh được giới hạn ở `vx=0.10`, mặc định 3 giây (tối đa 5 giây); dừng khi telemetry cũ hoặc góc nghiêng vượt ngưỡng mặc định 20°. Sau khi kết thúc, runner gửi `stop_walk` và đợi telemetry xác nhận gait đã dừng. Nếu kết nối hoặc xác nhận dừng thất bại, dùng servo power cutoff độc lập ngay. Log được ghi dưới `logs/robot_tests/`.
+
+Không chạy lệnh có `--arm` khi Calib17 còn được nạp, khi chưa xác nhận an toàn phần cứng, hoặc khi người vận hành không trực tiếp sẵn sàng dừng robot.
+
+---
+
+## 6. Xử lý lỗi thường gặp
 
 | Lỗi | Nguyên nhân | Cách khắc phục |
 |---|---|---|
+| `ModuleNotFoundError: No module named 'aiohttp'` khi chạy runner | `.venv` chưa có dependency WebSocket của hub | Kích hoạt đúng `.venv`, rồi chạy `python -m pip install "aiohttp>=3.9,<4"` |
 | `OSError: [WinError 4551] An Application Control policy has blocked this file` khi `import mujoco` | Windows Smart App Control chặn `mujoco.dll` chưa ký | Chạy trên **WSL2 (Ubuntu)** hoặc máy Linux, hoặc tắt Smart App Control trên máy dev |
 | `ModuleNotFoundError: No module named 'stable_baselines3'` | Chưa kích hoạt đúng `.venv_rl` | Chạy `source .venv_rl/bin/activate` và cài lại `pip install stable-baselines3` |
 | Train chậm trên Windows khi tăng `--n-envs` | Windows dùng `DummyVecEnv` thay vì `SubprocVecEnv` | Chuyển sang **WSL2 / Ubuntu** để chạy song song nhiều core CPU |

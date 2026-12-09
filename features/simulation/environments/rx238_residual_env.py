@@ -2,7 +2,8 @@
 Residual RL walking environment for RX238.
 
 Action: 10-dim residual on leg joints added on top of Rx238GaitGenerator output.
-Observation: IMU + command + gait phase + action history (41 dims), no joint pos/vel.
+Actor observation: IMU + command + gait phase + action history (41 dims).
+Critic observation adds simulator body velocity (44 dims).
 Rewards: Berkeley Humanoid Lite-inspired anti-cheat walking rewards.
 """
 from __future__ import annotations
@@ -43,7 +44,10 @@ LEG_JOINT_NAMES = [
 RESIDUAL_SCALE = 0.12  # rad
 HISTORY_LEN = 3
 N_LEG = len(LEG_JOINT_INDICES)
-OBS_DIM = 3 + 3 + 3 + 2 + (HISTORY_LEN * N_LEG)  # 41
+ACTOR_OBS_DIM = 3 + 3 + 3 + 2 + (HISTORY_LEN * N_LEG)  # 41
+PRIVILEGED_VELOCITY_DIM = 3
+CRITIC_OBS_DIM = ACTOR_OBS_DIM + PRIVILEGED_VELOCITY_DIM
+OBS_DIM = CRITIC_OBS_DIM
 
 
 def _quat_conjugate(q: np.ndarray) -> np.ndarray:
@@ -268,6 +272,7 @@ class Rx238ResidualWalkEnv(gym.Env):
         command: Tuple[float, float, float] = (0.25, 0.0, 0.0),
         randomize_command: bool = True,
         seed: int = 0,
+        curriculum_level: float = 1.0,
     ):
         super().__init__()
         self.render_mode = render_mode
@@ -275,6 +280,7 @@ class Rx238ResidualWalkEnv(gym.Env):
         self.base_command = np.array(command, dtype=np.float32)
         self.randomize_command = bool(randomize_command)
         self._rng = np.random.default_rng(seed)
+        self.set_curriculum_level(curriculum_level)
 
         sim_kwargs = dict(
             model_path=model_path,
@@ -292,7 +298,16 @@ class Rx238ResidualWalkEnv(gym.Env):
         self.gait = _GaitGeneratorAdapter(dt=self.dt)
 
         self.action_space = spaces.Box(low=-1.0, high=1.0, shape=(N_LEG,), dtype=np.float32)
-        self.observation_space = spaces.Box(low=-np.inf, high=np.inf, shape=(OBS_DIM,), dtype=np.float32)
+        self.observation_space = spaces.Dict(
+            {
+                "policy": spaces.Box(
+                    low=-np.inf, high=np.inf, shape=(ACTOR_OBS_DIM,), dtype=np.float32
+                ),
+                "critic": spaces.Box(
+                    low=-np.inf, high=np.inf, shape=(CRITIC_OBS_DIM,), dtype=np.float32
+                ),
+            }
+        )
 
         # MuJoCo ids for contacts / forces.
         self.torso_body_id = self._body_id("torso")
@@ -324,6 +339,15 @@ class Rx238ResidualWalkEnv(gym.Env):
         # IMU observation noise (extra, on top of sim realistic mode)
         self._imu_gyro_noise_std = 0.02
         self._imu_quat_noise_std = 0.005
+        self.sim.set_actuator_dynamics_scale(self.curriculum_level)
+
+    def set_curriculum_level(self, level: float) -> None:
+        level = float(level)
+        if not math.isfinite(level) or not 0.0 <= level <= 1.0:
+            raise ValueError("curriculum level must be finite and in [0, 1]")
+        self.curriculum_level = level
+        if hasattr(self, "sim"):
+            self.sim.set_actuator_dynamics_scale(level)
 
     def _body_id(self, name: str) -> int:
         try:
@@ -362,32 +386,27 @@ class Rx238ResidualWalkEnv(gym.Env):
                 pass
 
         self.sim.reset()
-        if hasattr(self.sim, "restore_nominal_physics"):
-            try:
-                self.sim.restore_nominal_physics()
-            except Exception:
-                pass
-        if hasattr(self.sim, "randomize_physics"):
-            try:
-                self.sim.randomize_physics(rng=self._rng)
-            except TypeError:
-                try:
-                    self.sim.randomize_physics()
-                except Exception:
-                    pass
-            except Exception:
-                pass
+        level = self.curriculum_level
+        self.sim.restore_nominal_physics()
+        if level > 0.0:
+            self.sim.randomize_physics(
+                rng=self._rng,
+                mass_scale_range=(1.0 - 0.15 * level, 1.0 + 0.15 * level),
+                friction_range=(1.0 - 0.50 * level, 1.0 + 0.20 * level),
+                com_shift_m=0.012 * level,
+                kp_scale_range=(1.0 - 0.25 * level, 1.0 + 0.25 * level),
+            )
 
         # Small initial pose randomization around nominal zero.
         qpos = self.sim.data.qpos.copy()
         qvel = self.sim.data.qvel.copy()
-        qpos[0] = float(self._rng.uniform(-0.01, 0.01))
-        qpos[1] = float(self._rng.uniform(-0.01, 0.01))
-        qpos[2] = self.target_height + float(self._rng.uniform(-0.01, 0.01))
+        qpos[0] = float(self._rng.uniform(-0.01, 0.01) * level)
+        qpos[1] = float(self._rng.uniform(-0.01, 0.01) * level)
+        qpos[2] = self.target_height + float(self._rng.uniform(-0.01, 0.01) * level)
         # slight yaw/pitch/roll perturbation
-        yaw = float(self._rng.uniform(-0.15, 0.15))
-        pitch = float(self._rng.uniform(-0.05, 0.05))
-        roll = float(self._rng.uniform(-0.05, 0.05))
+        yaw = float(self._rng.uniform(-0.15, 0.15) * level)
+        pitch = float(self._rng.uniform(-0.05, 0.05) * level)
+        roll = float(self._rng.uniform(-0.05, 0.05) * level)
         cy, sy = math.cos(yaw * 0.5), math.sin(yaw * 0.5)
         cp, sp = math.cos(pitch * 0.5), math.sin(pitch * 0.5)
         cr, sr = math.cos(roll * 0.5), math.sin(roll * 0.5)
@@ -398,7 +417,7 @@ class Rx238ResidualWalkEnv(gym.Env):
             cr * cp * sy - sr * sp * cy,
         ], dtype=np.float64)
         for i, adr in enumerate(self.sim.qpos_adr):
-            qpos[adr] = float(self._rng.uniform(-0.03, 0.03))
+            qpos[adr] = float(self._rng.uniform(-0.03, 0.03) * level)
         qvel[:] = 0.0
         self.sim.data.qpos[:] = qpos
         self.sim.data.qvel[:] = qvel
@@ -427,10 +446,15 @@ class Rx238ResidualWalkEnv(gym.Env):
         self._episode_steps = 0
         self._feet_air_time[:] = 0.0
         self._feet_last_contact[:] = False
-        self._push_countdown = int(self._rng.integers(40, 100))
+        self._push_countdown = (
+            int(self._rng.integers(150, 221))
+            if level > 0.0
+            else self.max_steps + 1
+        )
         self._push_force[:] = 0.0
-        self._imu_gyro_noise_std = float(self._rng.uniform(0.01, 0.04))
-        self._imu_quat_noise_std = float(self._rng.uniform(0.002, 0.01))
+        self._push_duration = 0
+        self._imu_gyro_noise_std = float(self._rng.uniform(0.01, 0.04) * level)
+        self._imu_quat_noise_std = float(self._rng.uniform(0.002, 0.01) * level)
 
         obs = self._get_obs()
         info = {"cmd": self.current_cmd.copy(), "phase": self.gait.phase}
@@ -475,7 +499,7 @@ class Rx238ResidualWalkEnv(gym.Env):
         obs = self._get_obs()
         reward, reward_terms = self._compute_reward(action, state, contacts, base_q)
         terminated = self._is_terminated(state)
-        truncated = self.step_count >= self.max_steps
+        truncated = self.step_count + 1 >= self.max_steps
 
         self._last_action_for_rate = self.prev_action.copy()
         self.prev_action = action.copy()
@@ -493,7 +517,7 @@ class Rx238ResidualWalkEnv(gym.Env):
         return obs, float(reward), bool(terminated), bool(truncated), info
 
     # ----------------------------- observation -----------------------------
-    def _get_obs(self) -> np.ndarray:
+    def _get_obs(self) -> Dict[str, np.ndarray]:
         imu = self.sim.get_imu()
         if imu is None:
             quat = np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float64)
@@ -508,11 +532,19 @@ class Rx238ResidualWalkEnv(gym.Env):
         quat = quat / max(1e-8, float(np.linalg.norm(quat)))
 
         projected_gravity = _quat_rotate_inverse(quat, np.array([0.0, 0.0, -1.0]))
+        root_quat = np.asarray(self.sim.data.qpos[3:7], dtype=np.float64)
+        body_linvel = _quat_rotate_inverse(root_quat, self.sim.data.qvel[:3])
+        body_angvel = _quat_rotate_inverse(root_quat, self.sim.data.qvel[3:6])
+        velocity = np.clip(
+            np.array([body_linvel[0], body_linvel[1], body_angvel[2]], dtype=np.float32),
+            -2.0,
+            2.0,
+        )
         phase = float(self.gait.phase)
         phase_sin_cos = np.array([math.sin(2.0 * math.pi * phase), math.cos(2.0 * math.pi * phase)], dtype=np.float32)
 
         hist = np.concatenate(list(self.action_history), dtype=np.float32)
-        obs = np.concatenate(
+        policy_obs = np.concatenate(
             [
                 projected_gravity.astype(np.float32),
                 gyro.astype(np.float32),
@@ -522,8 +554,11 @@ class Rx238ResidualWalkEnv(gym.Env):
             ],
             dtype=np.float32,
         )
-        obs = np.nan_to_num(obs, nan=0.0, posinf=10.0, neginf=-10.0)
-        return obs
+        critic_obs = np.concatenate([policy_obs, velocity], dtype=np.float32)
+        return {
+            "policy": np.nan_to_num(policy_obs, nan=0.0, posinf=10.0, neginf=-10.0),
+            "critic": np.nan_to_num(critic_obs, nan=0.0, posinf=10.0, neginf=-10.0),
+        }
 
     # ----------------------------- reward/termination -----------------------------
     def _foot_contacts(self) -> np.ndarray:
@@ -669,7 +704,7 @@ class Rx238ResidualWalkEnv(gym.Env):
         r_height = 0.75 * height_reward
         r_alive = 0.25 * alive
         r_lin_z = -0.05 * lin_z_pen
-        r_termination = -5.0 if terminated else 0.0
+        r_termination = -10.0 if terminated else 0.0
 
         total = (
             r_track_lin
@@ -716,15 +751,23 @@ class Rx238ResidualWalkEnv(gym.Env):
 
     # ----------------------------- domain randomization extras -----------------------------
     def _apply_random_push(self) -> None:
+        if self.curriculum_level <= 0.0:
+            self._push_force[:] = 0.0
+            self._push_duration = 0
+            self.sim.data.xfrc_applied[:] = 0.0
+            return
+
         # Random lateral push to torso every so often.
         self._push_countdown -= 1
         if self._push_countdown <= 0:
             # Start new push
-            mag = float(self._rng.uniform(5.0, 15.0))  # Newtons, small
+            mag = float(self._rng.uniform(5.0, 15.0) * self.curriculum_level)
             angle = float(self._rng.uniform(-math.pi, math.pi))
             self._push_force = np.array([math.cos(angle) * mag, math.sin(angle) * mag, 0.0], dtype=np.float64)
             self._push_countdown = int(self._rng.integers(60, 140))
-            self._push_duration = int(self._rng.integers(5, 15))
+            min_duration = max(1, int(5 * self.curriculum_level))
+            max_duration = max(min_duration + 1, int(15 * self.curriculum_level) + 1)
+            self._push_duration = int(self._rng.integers(min_duration, max_duration))
         if self._push_duration > 0 and self.torso_body_id >= 0:
             try:
                 # xfrc_applied is (nbody, 6): [torque(3), force(3)]
