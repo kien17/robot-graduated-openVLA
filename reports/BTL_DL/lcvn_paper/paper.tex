@@ -1,0 +1,80 @@
+% ==============================================================================
+% IEEE Two-Column Manuscript — Deep Learning Course Project (BTL DL)
+% Style: IEEEtran (journal, 10pt) — Ready for Q1 extension after Phase K
+% ==============================================================================
+\documentclass[journal,10pt]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{algorithm}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{siunitx}
+\usepackage{enumitem}
+\setlist[itemize]{nosep, leftmargin=*, topsep=2pt, partopsep=0pt}
+\setlist[enumerate]{nosep, leftmargin=*, topsep=2pt, partopsep=0pt}
+
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+\definecolor{ieeeblue}{RGB}{0, 68, 136}
+\definecolor{ieeecyan}{RGB}{0, 128, 192}
+\definecolor{ieeeteal}{RGB}{0, 128, 128}
+\definecolor{ieeegray}{RGB}{244, 246, 249}
+
+\usepackage[
+    colorlinks=true,
+    linkcolor=ieeeblue,
+    citecolor=ieeeblue,
+    urlcolor=ieeecyan
+]{hyperref}
+
+\emergencystretch=1.5em
+
+\begin{document}
+
+\title{Metric-Aligned Open-Loop Visual Navigation: Parallel Trajectory Regression, Cross-Scale Adaptation, and Out-of-Fold Gated Ensembling for Multi-Embodiment Robots}
+
+\author{Nguyen~Tran~Trung~Kien$^{1,\dagger}$ and~Truong~Luc~Gia~Bao$^{1}$%
+\thanks{$^{1}$Faculty of Computer Science and Engineering, Ho Chi Minh City University of Technology (HCMUT), Vietnam National University Ho Chi Minh City (VNU-HCM). Student IDs: 2411759 (N.~T.~T.~Kien), 2310270 (T.~L.~G.~Bao).}%
+\thanks{$^{\dagger}$Primary author (methodology, implementation, experiments, and manuscript writing); T.~L.~G.~Bao contributed to manuscript review and feedback. Deep Learning Course Project Report (Phases A--J). Codebase: \texttt{worldnav/} module in \texttt{robot-graduated-openVLA}.}}
+
+\markboth{HCMUT -- Deep Learning Course Project (IEEE Two-Column Format), December 2026}%
+{Kien and Bao: Metric-Aligned Open-Loop Visual Navigation}
+
+\maketitle
+
+\begin{abstract}
+Open-loop language-conditioned visual navigation (LCVN) requires an embodied agent to predict an entire future trajectory and stopping point from a single initial RGB observation and one natural-language instruction, without intermediate visual feedback. Standard autoregressive Vision--Language Models (VLMs) struggle on this task due to step-index drift under sparse waypoint decoding, heading discontinuities from premature angle wrapping, insensitivity to asymmetric route-length penalties, and wide stride disparities across heterogeneous robot embodiments. In this work, we present a metric-aligned open-loop navigation framework built upon \texttt{Qwen2.5-VL} (3B/7B) with in-place LLM LoRA adaptation and an OpenVLA-OFT-inspired parallel trajectory regression head (\texttt{Head B}, $Q=32$ learnable action query tokens). We train the model with differentiable, metric-aware losses---combining SmoothL1 step deltas, an asymmetric length penalty ($\beta_{\text{over}}=2.5$) mirroring Full Route Fidelity (FRF), cosine heading alignment mirroring Heading Turn Fidelity (HTF), and local action-frame supervision. At inference time, we integrate continuous unwrapped yaw representation, mirror test-time augmentation (Mirror TTA), six-model pooled Minimum Bayes Risk (MBR) decoding, per-source \texttt{cross\_scale} adaptation across five robot datasets, and a strict out-of-fold (OOF) acceptance gate to prevent post-processing overfitting. Evaluated on the 85.3\,GB \texttt{fly1113/LCVN} benchmark, our framework improves unseen \texttt{tartan\_drive} performance from 56.23 to \textbf{60.32} composite score (nearly doubling Success Rate from 24.0\% to \textbf{43.0\%} with $\text{HTF}=0.9733$), outperforms non-scaled 7B TTA across all 5/5 robot sources, and demonstrates disciplined generalization via automated OOF rejection of overfit tuning iterations.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Vision--Language Navigation, Open-Loop Trajectory Prediction, Vision--Language--Action Models, Cross-Embodiment Scaling, Minimum Bayes Risk Decoding, Out-of-Fold Validation.
+\end{IEEEkeywords}
+
+% ==============================================================================
+% MODULAR SECTIONS (Kilo Code expands one section at a time)
+% ==============================================================================
+\input{sections/sec1_introduction}
+\input{sections/sec2_related_work}
+\input{sections/sec3_methodology}
+\input{sections/sec4_experimental_setup}
+\input{sections/sec5_results}
+\input{sections/sec6_limitations_future}
+\input{sections/sec7_conclusion}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
