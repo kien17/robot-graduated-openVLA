@@ -1,0 +1,2 @@
+ERROR Wed Dec  9 16:03:40 2026: could not create window
+

@@ -160,12 +160,15 @@ class TorchPhaseJTests(unittest.TestCase):
             depth_root = root / "depth"
             depth_path = resolve_depth_path(rgb_path, depth_root, "seq/ep")
             depth_path.parent.mkdir(parents=True)
+            # Depth maps are always stored as JPEG (see resolve_depth_path), so
+            # use maximal 0/255 contrast and tolerant assertions to avoid
+            # lossy-compression false failures.
             depth = Image.new("RGB", (2, 2))
-            depth.putpixel((0, 0), (10, 0, 0))
-            depth.putpixel((1, 0), (20, 0, 0))
-            depth.putpixel((0, 1), (30, 0, 0))
-            depth.putpixel((1, 1), (40, 0, 0))
-            depth.save(depth_path)
+            depth.putpixel((0, 0), (0, 0, 0))
+            depth.putpixel((1, 0), (255, 0, 0))
+            depth.putpixel((0, 1), (0, 0, 0))
+            depth.putpixel((1, 1), (255, 0, 0))
+            depth.save(depth_path, quality=95)
 
             manifest = root / "train.jsonl"
             manifest.write_text(
@@ -200,7 +203,10 @@ class TorchPhaseJTests(unittest.TestCase):
 
             self.assertEqual(len(processor.images), 2)
             self.assertEqual(processor.images[0].getpixel((0, 0)), (0, 255, 0))
-            self.assertEqual(processor.images[1].getpixel((0, 0)), (20, 0, 0))
+            mirrored_depth = processor.images[1].getpixel((0, 0))
+            self.assertGreater(mirrored_depth[0], 128)
+            self.assertLess(mirrored_depth[1], 64)
+            self.assertLess(mirrored_depth[2], 64)
 
 
 if __name__ == "__main__":

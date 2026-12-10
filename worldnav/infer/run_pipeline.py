@@ -92,6 +92,13 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--retrieval-top-m", type=int, default=3)
+    parser.add_argument(
+        "--flow-samples",
+        type=int,
+        default=8,
+        help="Number of flow-refiner samples to average when the checkpoint "
+        "was trained with --use-flow-refiner.",
+    )
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument(
         "--split",
@@ -289,7 +296,19 @@ def _forward_batch(
         for key, value in inputs.items()
     }
     with torch.inference_mode():
-        outputs = model(**inputs)
+        if getattr(args, "use_flow_refiner", False):
+            aux = model.forward_with_aux(**inputs)
+            outputs = aux["outputs"]
+            cond = model.head.flow_condition(aux["hidden"], outputs[..., :3])
+            delta = model.head.sample_delta(
+                cond,
+                steps=model.head.flow_steps,
+                num_samples=int(getattr(args, "flow_samples", 8) or 8),
+            )
+            outputs = outputs.clone()
+            outputs[..., :3] = outputs[..., :3] + delta
+        else:
+            outputs = model(**inputs)
     poses = outputs[..., :3].detach().float().cpu().numpy()
     stops = torch.sigmoid(outputs[..., 3]).detach().float().cpu().numpy()
     if getattr(args, "mirror_tta", False):

@@ -24,6 +24,13 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", required=True, type=Path)
     parser.add_argument("--checkpoint-dir", required=True, type=Path)
+    parser.add_argument(
+        "--checkpoint-file",
+        type=Path,
+        default=None,
+        help="Load a specific checkpoint (e.g. best_seen.pt) instead of "
+        "<checkpoint-dir>/head_b.pt.",
+    )
     parser.add_argument("--lora-adapter", type=Path, default=None)
     parser.add_argument("--source-stats", type=Path, default=None)
     parser.add_argument("--output-npz", required=True, type=Path)
@@ -33,6 +40,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--depth-image-size", type=int, default=224)
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--chunk-size", type=int, default=1000)
+    parser.add_argument(
+        "--flow-samples",
+        type=int,
+        default=8,
+        help="Number of flow-refiner samples to average when the checkpoint "
+        "was trained with --use-flow-refiner.",
+    )
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument(
         "--mirror-tta",

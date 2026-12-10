@@ -34,7 +34,14 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--checkpoint-dir", required=True, type=Path)
+    parser.add_argument("--checkpoint-dir", type=Path, default=None)
+    parser.add_argument(
+        "--checkpoint-file",
+        type=Path,
+        default=None,
+        help="Load a specific checkpoint (e.g. best_seen.pt or best_unseen.pt) "
+        "instead of <checkpoint-dir>/head_b.pt.",
+    )
     parser.add_argument(
         "--model-name", default="Qwen/Qwen2.5-VL-3B-Instruct"
     )
@@ -49,6 +56,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--clamp-margin", type=float, default=1.15)
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--start", type=int, default=0)
+    parser.add_argument(
+        "--flow-samples",
+        type=int,
+        default=8,
+        help="Number of flow-refiner samples to average when the checkpoint "
+        "was trained with --use-flow-refiner.",
+    )
     parser.add_argument("--lora-adapter", type=Path, default=None)
     parser.add_argument(
         "--mirror-tta",
@@ -79,7 +93,14 @@ def load_model(args: argparse.Namespace):
         ).merge_and_unload()
     base_model.eval()
 
-    ckpt_path = args.checkpoint_dir / "head_b.pt"
+    if getattr(args, "checkpoint_file", None) is not None:
+        ckpt_path = args.checkpoint_file
+    elif getattr(args, "checkpoint_dir", None) is not None:
+        ckpt_path = args.checkpoint_dir / "head_b.pt"
+    else:
+        raise ValueError(
+            "provide either --checkpoint-dir or --checkpoint-file"
+        )
     checkpoint = torch.load(ckpt_path, map_location="cpu", weights_only=False)
     if (
         checkpoint.get("use_depth", False)
@@ -93,19 +114,39 @@ def load_model(args: argparse.Namespace):
             "depth_image_size", getattr(args, "depth_image_size", 224)
         )
     )
+    # --- Phase K metadata (older checkpoints simply omit these keys) ---
+    args.world_dim = int(checkpoint.get("world_dim", 0) or 0)
+    args.use_flow_refiner = bool(checkpoint.get("use_flow_refiner", False))
+    args.flow_hidden_dim = int(checkpoint.get("flow_hidden_dim", 256) or 256)
+    args.flow_steps = int(checkpoint.get("flow_steps", 8) or 8)
+    args.vision_lora = bool(checkpoint.get("vision_lora", False))
+    args.vision_lora_blocks = int(
+        checkpoint.get("vision_lora_blocks", 4) or 4
+    )
     if checkpoint.get("lora_state_dict"):
         from worldnav.models.lora_utils import (
             inject_head_b_lora,
+            inject_vision_lora,
             load_lora_state,
         )
 
         cfg = checkpoint.get("lora_config", {})
+        r = int(cfg.get("r", 16))
+        alpha = int(cfg.get("alpha", 32))
         inject_head_b_lora(
             base_model,
-            r=int(cfg.get("r", 16)),
-            alpha=int(cfg.get("alpha", 32)),
+            r=r,
+            alpha=alpha,
             dropout=0.0,
         )
+        if args.vision_lora:
+            inject_vision_lora(
+                base_model,
+                num_blocks=args.vision_lora_blocks,
+                r=r,
+                alpha=alpha,
+                dropout=0.0,
+            )
         load_lora_state(base_model, checkpoint["lora_state_dict"])
         base_model.eval()
     hidden_size = int(checkpoint["hidden_size"])
@@ -118,6 +159,10 @@ def load_model(args: argparse.Namespace):
         dropout=float(checkpoint["head_dropout"]),
         temporal_layers=int(checkpoint.get("temporal_layers", 0)),
         temporal_heads=int(checkpoint.get("temporal_heads", 8)),
+        world_dim=args.world_dim,
+        use_flow_refiner=args.use_flow_refiner,
+        flow_hidden_dim=args.flow_hidden_dim,
+        flow_steps=args.flow_steps,
     )
     head.load_state_dict(checkpoint["head_state_dict"])
     model = HeadBModel(base_model, head, num_queries=num_queries)
@@ -189,7 +234,19 @@ def generate_batch(
     }
 
     with torch.inference_mode():
-        outputs = model(**inputs)
+        if getattr(args, "use_flow_refiner", False):
+            aux = model.forward_with_aux(**inputs)
+            outputs = aux["outputs"]
+            cond = model.head.flow_condition(aux["hidden"], outputs[..., :3])
+            delta = model.head.sample_delta(
+                cond,
+                steps=model.head.flow_steps,
+                num_samples=int(getattr(args, "flow_samples", 8) or 8),
+            )
+            outputs = outputs.clone()
+            outputs[..., :3] = outputs[..., :3] + delta
+        else:
+            outputs = model(**inputs)
     # outputs: (B, num_queries, 4) -> [..., :3] poses, [..., 3] stop logits
     pred_poses = outputs[..., :3].detach().cpu().numpy()
     pred_stops = torch.sigmoid(outputs[..., 3]).detach().cpu().numpy()

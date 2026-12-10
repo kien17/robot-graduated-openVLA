@@ -63,6 +63,27 @@ def _resolve_image_path(
     return None
 
 
+def _resolve_future_image_path(
+    value: str | None,
+    manifest_path: str | Path | None = None,
+) -> str | None:
+    if not value:
+        return None
+    candidate = Path(value)
+    if candidate.exists():
+        return str(candidate)
+    normalized = str(value).replace("\\", "/")
+    if normalized.startswith("worldnav/"):
+        trimmed = Path(normalized[len("worldnav/") :])
+        if trimmed.exists():
+            return str(trimmed)
+    # Best-effort relative to manifest's extracted root.
+    if manifest_path is not None:
+        # value may already be absolute-like in another workspace; try basename fallback.
+        pass
+    return str(candidate)
+
+
 def load_manifest_rows(
     manifest_path: str | Path,
     limit: int = 0,
@@ -85,6 +106,12 @@ def load_manifest_rows(
                     row.get("relative_dir"),
                     manifest_path,
                 )
+            if row.get("future_image_paths"):
+                row["future_image_paths"] = [
+                    _resolve_future_image_path(path, manifest_path)
+                    for path in (row.get("future_image_paths") or [])
+                    if path
+                ]
             if require_image and not row.get("image_path"):
                 continue
             rows.append(row)
@@ -119,6 +146,9 @@ class LCVNDataset(Dataset):
         mirror_prob: float = 0.0,
         depth_root: str | Path | None = None,
         depth_image_size: int = 224,
+        use_future_frames: bool = False,
+        num_future_frames: int = 4,
+        future_image_size: int = 168,
     ) -> None:
         if not _HAS_TORCH:
             raise ImportError("PyTorch is required to use LCVNDataset")
@@ -130,6 +160,10 @@ class LCVNDataset(Dataset):
             raise ValueError("mirror_prob must be between 0 and 1")
         if depth_image_size <= 0:
             raise ValueError("depth_image_size must be positive")
+        if num_future_frames < 0:
+            raise ValueError("num_future_frames must be non-negative")
+        if future_image_size <= 0:
+            raise ValueError("future_image_size must be positive")
 
         self.rows = load_manifest_rows(
             manifest_path,
@@ -149,6 +183,9 @@ class LCVNDataset(Dataset):
         self.mirror_prob = float(mirror_prob)
         self.depth_root = Path(depth_root) if depth_root is not None else None
         self.depth_image_size = int(depth_image_size)
+        self.use_future_frames = bool(use_future_frames)
+        self.num_future_frames = int(num_future_frames)
+        self.future_image_size = int(future_image_size)
 
     def __len__(self) -> int:
         return len(self.rows)
@@ -194,6 +231,31 @@ class LCVNDataset(Dataset):
         )
         return inputs, source
 
+    def _load_future_frames(
+        self, row: dict
+    ) -> tuple[list[Image.Image], list[int]]:
+        """Load configured future frames; repeat last frame to keep fixed shape."""
+        paths = [p for p in (row.get("future_image_paths") or []) if p]
+        indices = list(row.get("future_step_indices") or [])
+        images: list[Image.Image] = []
+        used_indices: list[int] = []
+        for i, path in enumerate(paths[: self.num_future_frames]):
+            try:
+                images.append(load_image(path, self.future_image_size))
+                if i < len(indices):
+                    used_indices.append(int(indices[i]))
+                else:
+                    used_indices.append(-1)
+            except Exception:
+                continue
+        if not images and self.num_future_frames > 0:
+            # No valid future frames available.
+            return [], []
+        while len(images) < self.num_future_frames:
+            images.append(images[-1].copy())
+            used_indices.append(used_indices[-1] if used_indices else -1)
+        return images[: self.num_future_frames], used_indices[: self.num_future_frames]
+
     def __getitem__(self, index: int) -> dict:
         row = self.rows[index]
         poses_norm = np.asarray(row["poses_norm"], dtype=float)
@@ -206,16 +268,70 @@ class LCVNDataset(Dataset):
                 relative_dir=row.get("relative_dir"),
                 image_size=self.depth_image_size,
             )
+        future_images: list[Image.Image] = []
+        future_step_indices: list[int] = []
+        if self.use_future_frames and self.num_future_frames > 0:
+            future_images, future_step_indices = self._load_future_frames(row)
         instruction = str(row.get("instruction", ""))
         if self.mirror_prob > 0.0 and float(torch.rand(())) < self.mirror_prob:
             image = ImageOps.mirror(image)
             if depth_img is not None:
                 depth_img = ImageOps.mirror(depth_img)
+            if future_images:
+                future_images = [ImageOps.mirror(img) for img in future_images]
             instruction = swap_left_right(instruction)
             poses_norm = mirror_poses_norm(poses_norm)
         inputs, source = self._encode_prompt(
             row, image=image, instruction=instruction, depth_img=depth_img
         )
+
+        future_payload: dict[str, torch.Tensor] = {}
+        if self.use_future_frames and self.num_future_frames > 0:
+            if future_images:
+                # Encode future frames with the same image processor to get
+                # pixel_values/grid_thw compatible with Qwen2.5-VL vision tower.
+                future_inputs = self.processor.image_processor(
+                    images=future_images,
+                    return_tensors="pt",
+                )
+                future_payload["future_pixel_values"] = future_inputs["pixel_values"]
+                future_payload["future_image_grid_thw"] = future_inputs["image_grid_thw"]
+                future_payload["future_step_indices"] = torch.tensor(
+                    future_step_indices[: self.num_future_frames],
+                    dtype=torch.long,
+                )
+                future_payload["future_valid"] = torch.ones(
+                    (len(future_images),), dtype=torch.float32
+                )
+            else:
+                # Keep fixed-shape placeholders so collator can stack cleanly.
+                sample_inputs = self.processor.image_processor(
+                    images=[image], return_tensors="pt"
+                )
+                pv = sample_inputs["pixel_values"]
+                thw = sample_inputs["image_grid_thw"]
+                if pv.ndim >= 2:
+                    pv_zero = torch.zeros(
+                        (self.num_future_frames,) + tuple(pv.shape[1:]),
+                        dtype=pv.dtype,
+                    )
+                else:
+                    pv_zero = torch.zeros((self.num_future_frames,), dtype=pv.dtype)
+                if thw.ndim >= 2:
+                    thw_zero = torch.zeros(
+                        (self.num_future_frames,) + tuple(thw.shape[1:]),
+                        dtype=thw.dtype,
+                    )
+                else:
+                    thw_zero = torch.zeros((self.num_future_frames,), dtype=thw.dtype)
+                future_payload["future_pixel_values"] = pv_zero
+                future_payload["future_image_grid_thw"] = thw_zero
+                future_payload["future_step_indices"] = torch.full(
+                    (self.num_future_frames,), -1, dtype=torch.long
+                )
+                future_payload["future_valid"] = torch.zeros(
+                    (self.num_future_frames,), dtype=torch.float32
+                )
 
         if self.mode == "head_a":
             prompt_ids = inputs["input_ids"][0]
@@ -243,19 +359,21 @@ class LCVNDataset(Dataset):
             labels = torch.full_like(input_ids, -100)
             labels[prompt_ids.shape[0] :] = target_ids
             attention_mask = torch.ones_like(input_ids)
-            return {
+            item = {
                 "input_ids": input_ids,
                 "labels": labels,
                 "attention_mask": attention_mask,
                 "pixel_values": inputs["pixel_values"],
                 "image_grid_thw": inputs["image_grid_thw"],
             }
+            item.update(future_payload)
+            return item
 
         poses, valid, stop = poses_to_head_b_target(
             poses_norm,
             max_poses=self.max_poses,
         )
-        return {
+        item = {
             "input_ids": inputs["input_ids"][0],
             "attention_mask": inputs["attention_mask"][0],
             "pixel_values": inputs["pixel_values"],
@@ -264,6 +382,8 @@ class LCVNDataset(Dataset):
             "valid": torch.tensor(valid, dtype=torch.float32),
             "stop": torch.tensor(stop, dtype=torch.float32),
         }
+        item.update(future_payload)
+        return item
 
 
 class LCVNDataCollator:
@@ -333,9 +453,15 @@ class LCVNDataCollator:
                 batch[key] = torch.cat(
                     [item[key] for item in features], dim=0
                 )
-        for key in ("poses", "valid", "stop"):
+        for key in ("poses", "valid", "stop", "future_step_indices", "future_valid"):
             if key in features[0]:
                 batch[key] = torch.stack([item[key] for item in features])
+        # Future frame tensors are optional (Phase K). Keep old behavior unchanged
+        # when absent. When present, cat pixel/grid tensors like main images and
+        # stack index/mask tensors per sample.
+        for key in ("future_pixel_values", "future_image_grid_thw"):
+            if key in features[0]:
+                batch[key] = torch.cat([item[key] for item in features], dim=0)
         return batch
 
 
