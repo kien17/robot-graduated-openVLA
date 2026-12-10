@@ -3,8 +3,10 @@
 \addvspace {10\p@ }
 \addvspace {10\p@ }
 \contentsline {figure}{\numberline {3.1}{\ignorespaces Kiến trúc tổng thể hệ thống từ nhân NaVILA mở rộng sang 2 phiên bản LCVN, gắn với 3 thách thức cốt lõi (C1--C3) và nền tảng RX238.}}{11}{figure.caption.14}%
+\contentsline {figure}{\numberline {3.2}{\ignorespaces Kiến trúc chi tiết luồng huấn luyện (trái) và luồng suy luận -- kiểm định (phải) của LCVN Phiên bản 1.}}{16}{figure.caption.15}%
 \addvspace {10\p@ }
 \addvspace {10\p@ }
-\contentsline {figure}{\numberline {5.1}{\ignorespaces So sánh điểm tổng hợp (\texttt {Score}) của LCVN Phiên bản 1 qua các pha trên 5 nguồn dữ liệu robot.}}{25}{figure.caption.17}%
-\contentsline {figure}{\numberline {5.2}{\ignorespaces Kết quả huấn luyện LoRA SFT nhân NaVILA và đánh giá bám quỹ đạo trên Digital Twin RX238.}}{29}{figure.caption.22}%
+\contentsline {figure}{\numberline {5.1}{\ignorespaces So sánh điểm tổng hợp (\texttt {Score}) của LCVN Phiên bản 1 qua các pha trên 5 nguồn dữ liệu robot.}}{34}{figure.caption.19}%
+\contentsline {figure}{\numberline {5.2}{\ignorespaces Cặp chỉ số hình học \texttt {FRF} và \texttt {HTF} của cấu hình Phase I trên 5 nguồn robot, sắp xếp theo \texttt {HTF} giảm dần.}}{39}{figure.caption.24}%
+\contentsline {figure}{\numberline {5.3}{\ignorespaces Kết quả huấn luyện LoRA SFT nhân NaVILA và đánh giá bám quỹ đạo trên Digital Twin RX238.}}{46}{figure.caption.29}%
 \addvspace {10\p@ }

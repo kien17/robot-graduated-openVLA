@@ -91,46 +91,132 @@ Tuy nhiên, lớp giả lập chỉ giải quyết được bài toán \textit{t
 \section{Thiết kế LCVN --- Phiên bản 1 (Hướng chuyên sâu)}
 \label{sec:lcvn_v1_design}
 
-Phiên bản 1 được thiết kế và phát triển xuyên suốt trong mô-đun \texttt{worldnav/} nhằm giải quyết trực tiếp Thách thức C1 (ước lượng quỹ đạo, khoảng cách và điểm dừng từ một ảnh + một câu lệnh) và Thách thức C2 (thích nghi tỷ lệ bước qua năm nguồn dữ liệu robot khác nhau).
+Phiên bản 1 của hệ thống điều hướng thị giác theo điều kiện ngôn ngữ (\textit{Language-Conditioned Visual Navigation} --- LCVN) được phát triển toàn diện trong gói \texttt{worldnav/} nhằm giải quyết trực diện \textbf{Thách thức C1} (dự đoán toàn bộ quỹ đạo, khoảng cách di chuyển và điểm dừng trong chế độ \textit{open-loop} chỉ từ một ảnh RGB ban đầu $I_0$ và một câu lệnh $L$) cùng \textbf{Thách thức C2} (thích nghi tỷ lệ bước qua các nền tảng robot khác nhau). Khác với các cách tiếp cận chỉ tinh chỉnh mô hình sinh văn bản tổng quát, Phiên bản 1 thiết kế đồng bộ bốn tầng: (i) kiến trúc đầu hồi quy kiểu OFT gắn trực tiếp lên xương sống \texttt{Qwen2.5-VL}, (ii) họ hàm mất mát khả vi mô phỏng trực tiếp thước đo chấm điểm chính thức, (iii) quy trình huấn luyện -- đánh giá chặt chẽ có cổng kiểm định ngoài tập (OOF), và (iv) tầng biểu diễn -- hậu xử lý quỹ đạo đa mô hình.
 
-\subsection{Các quyết định cải tiến kiến trúc so với bài báo gốc và bản nháp v1}
+\subsection{Phân tích khoảng trống bài báo gốc và cơ sở toán học của quyết định thiết kế}
+\label{subsec:lcvn_v1_analysis}
 
-Thay vì tối ưu hàm mất mát ngôn ngữ thuần túy một cách gián tiếp, Phiên bản 1 tái thiết kế toàn bộ biểu diễn đầu ra và chuỗi hậu xử lý bám sát cấu trúc toán học của thước đo WorldNav~\eqref{eq:lcvn_score}. Bảng~\ref{tab:v1_design_decisions} tổng hợp các quyết định kỹ thuật then chốt giúp chuyển đổi từ thiết kế sơ khai sang kiến trúc v2 hoàn chỉnh.
+Trong bài báo gốc \texttt{LCVN-Uni}, mô hình thị giác--ngôn ngữ tự hồi quy sinh tuần tự chuỗi ký tự biểu diễn hành động hoặc các điểm trung gian (\textit{waypoints}) từ $(I_0, L)$. Khi đối chiếu cơ chế này với cấu trúc toán học của hàm chấm điểm WorldNav đã trình bày tại Công thức~\eqref{eq:lcvn_score}, nhóm nhận diện bốn khoảng trống kỹ thuật cốt lõi buộc phải tái thiết kế từ bản nháp v1 sang kiến trúc hoàn chỉnh v2:
+\begin{enumerate}
+    \item \textbf{Sai lệch chỉ số bước thời gian do nội suy waypoint cố định:} Các giải pháp sinh tập waypoint thưa rồi giải mã lại theo bước đều $0.10\text{ m}$ làm sai lệch chỉ số bước $j$ giữa quỹ đạo dự đoán $\hat{\mathbf{p}}_j$ và quỹ đạo chuẩn $\mathbf{p}_j$. Do cả $\text{ATE}$ và $\text{RPE}$ đều so khớp theo đúng chỉ số bước, sai lệch này trực tiếp kéo giảm $20\%$ trọng số điểm thành phần.
+    \item \textbf{Gián đoạn góc hướng do chuẩn hóa \textit{wrap} sai thời điểm:} Việc ép góc hướng $\psi_t$ về miền $[-\pi, \pi]$ ngay sau khi giải mã văn bản gây ra các bước nhảy giả $\pm 2\pi$ khi robot quay qua biên góc, đồng thời nhiễu lượng tử hóa ký tự sinh ra các đoạn rung trái--phải nhỏ. Trong khi đó, thước đo $\text{HTF}$ so sánh dấu và vị trí từng đoạn quay theo chiều dài cung, khiến các đoạn quay giả bị phạt nặng.
+    \item \textbf{Bất đối xứng phạt độ dài của $\text{FRF}$:} Như phân tích ở Chương~2, hệ số phạt độ dài $\min(1, L_{\text{ref}}/L_{\text{pred}})$ phạt lỗi đi quá đích nặng gần gấp đôi so với đi ngắn cùng biên độ. Hàm mất mát cross-entropy thuần trên chuỗi văn bản hoàn toàn mù trước đặc tính bất đối xứng này.
+    \item \textbf{Suy luận tự hồi quy chậm và không có cơ chế thích nghi tỷ lệ giữa 5 nguồn robot:} Sinh từng token bằng \texttt{HF generate} trên hàng chục nghìn tình huống mất $12\text{--}25\text{ giờ}$ cho mỗi phân tập, đồng thời một chính sách tỷ lệ bước cố định không thể phục vụ đồng thời robot ngoài trời (\texttt{tartan\_drive}, $0.523\text{ m/bước}$) và robot trong nhà (\texttt{stanford}, $0.147\text{ m/bước}$).
+\end{enumerate}
 
-\begin{table}[htbp]
+\subsection{Kiến trúc mạng cụ thể: Xương sống Qwen2.5-VL và Đầu hồi quy Head B}
+\label{subsec:lcvn_v1_arch}
+
+Để khắc phục cùng lúc nhược điểm tốc độ tự hồi quy, lỗi định dạng văn bản và sự thiếu liên kết với hàm mục tiêu hình học, Phiên bản 1 chuyển từ sinh token hành động sang kiến trúc \textbf{hồi quy quỹ đạo song song kiểu OpenVLA-OFT (Head B)}, được hiện thực trong \texttt{worldnav/models/regression\_head.py} và \texttt{worldnav/models/lora\_utils.py}. Toàn bộ luồng xử lý từ đầu vào đa phương thức đến cổng kiểm định đầu ra được minh họa trực tiếp tại Hình~\ref{fig:lcvn_v1_pipeline}.
+
+\begin{figure}[H]
 \centering
-\caption{Các quyết định thiết kế cốt lõi trong LCVN Phiên bản 1 (\texttt{worldnav/}).}
-\label{tab:v1_design_decisions}
-\renewcommand{\arraystretch}{1.2}
-\begin{tabularx}{\textwidth}{@{} p{2.9cm} p{3.5cm} p{3.7cm} X @{}}
-\toprule
-\rowcolor{bkgray}
-Thành phần & Thiết kế cũ / Bản gốc & Thiết kế Phiên bản 1 & Lý do kỹ thuật \\
-\midrule
-Biểu diễn quỹ đạo & Waypoint thưa, nội suy lại bước cố định $0.10\text{ m}$ & \textbf{Pose tuyệt đối trên lưới thời gian gốc} ($T \leq 27$) & ATE/RPE so khớp theo chỉ số bước $j$; nội suy bước đều làm lệch chỉ số. \\
-\midrule
-Xử lý góc hướng & Chuẩn hóa (wrap) $\psi$ về $[-\pi, \pi]$ sau khi giải mã & \textbf{Unwrapped yaw liên tục + deadband yaw} & Tránh bước nhảy giả $\pm 2\pi$ và loại rung góc nhỏ gây phạt nặng HTF. \\
-\midrule
-Tối ưu độ dài & Không hiệu chỉnh độ dài tuyến đường dự đoán & \textbf{Length shrink} tinh chỉnh theo nguồn ($0.90\text{--}0.98$) & FRF phạt đi thừa nặng gấp đôi đi thiếu; co nhẹ độ dài tăng kỳ vọng điểm. \\
-\midrule
-Kiến trúc đầu ra & Sinh token văn bản thuần (HF generate tuần tự) & \textbf{Qwen2.5-VL-7B + FRF Regression Head} (\texttt{head\_b\_qwen7b\_frf}) & Tối ưu trực tiếp hình học quỹ đạo và hỗ trợ suy luận theo batch tốc độ cao. \\
-\midrule
-Hợp nhất & Đơn mô hình suy luận tham lam (\textit{greedy}) & \textbf{6-model Ensemble + Mirror TTA + Pooled MBR} & Tối ưu trực tiếp kỳ vọng điểm chính thức, giảm phương sai dự đoán open-loop. \\
-\midrule
-Kiểm định & Chọn siêu tham số trực tiếp trên toàn bộ val & \textbf{OOF Validation \& Acceptance Gate} (Phase I/I2) & Chặn tình trạng quá khớp hậu xử lý; chỉ chấp nhận khi \texttt{oof\_delta} $> 0$. \\
-\bottomrule
-\end{tabularx}
-\end{table}
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[
+    node distance=0.55cm and 0.65cm,
+    io/.style={rectangle, draw=bkblue, fill=bkgray, rounded corners=3pt, minimum height=0.85cm, text width=3.8cm, align=center, font=\footnotesize, line width=0.8pt},
+    vlm/.style={rectangle, draw=bkblue, fill=blue!10, rounded corners=3pt, minimum height=0.95cm, text width=4.3cm, align=center, font=\footnotesize\bfseries, line width=1.0pt},
+    head/.style={rectangle, draw=teal!80!black, fill=teal!8, rounded corners=3pt, minimum height=0.95cm, text width=4.3cm, align=center, font=\footnotesize, line width=0.9pt},
+    gate/.style={rectangle, draw=warnframe, fill=warnbg, rounded corners=3pt, minimum height=0.9cm, text width=4.3cm, align=center, font=\footnotesize\bfseries, line width=0.9pt},
+    arr/.style={-{Stealth[length=2.1mm]}, thick, color=bkblue}
+]
+    % Cột trái: Forward pass của 1 mô hình Head B
+    \node[io] (in) {\textbf{Đầu vào $(I_0, L, \text{src})$}\\Ảnh RGB ($256$/$392$) + Câu lệnh + Nhãn nguồn};
+    \node[vlm, below=0.55cm of in] (backbone) {Qwen2.5-VL (3B / 7B)\\{\scriptsize \normalfont Vision Tower + In-place LoRA ($r=16, \alpha=32$)}\\{\scriptsize \normalfont Chèn $Q=32$ Learnable Query Tokens}};
+    \node[head, below=0.55cm of backbone] (headb) {\textbf{TrajectoryRegressionHead (Head B)}\\{\scriptsize TemporalEncoder (tuỳ chọn) $\rightarrow$ MLPResNet (2 blocks)}\\{\scriptsize Xuất $(B, Q, 4)$: $(\hat{x}_t, \hat{y}_t, \hat{\psi}_t, \hat{s}_t^{\text{stop}})$}};
+    \node[io, below=0.55cm of headb] (loss) {\textbf{Hàm mất mát khả vi (Huấn luyện)}\\{\scriptsize Pose SmoothL1 + Stop BCE + \texttt{metric\_aware\_loss}\\+ \texttt{action\_frame\_loss} + \texttt{frf\_proxy\_loss}}};
 
-\subsection{Kiến trúc mô hình \texttt{Qwen2.5-VL} kèm đầu hồi quy FRF và Tổ hợp 6 mô hình}
+    % Cột phải: Inference, Ensemble, Post-processing & OOF Gate
+    \node[io, right=1.3cm of in] (ens) {\textbf{Tổ hợp 6 mô hình \& Mirror TTA}\\{\scriptsize \texttt{merged24k, e2e, v2\_392(+mirror), qwen7b(+mirror)}}};
+    \node[head, below=0.55cm of ens] (mbr) {\textbf{Hợp nhất \texttt{pool} / \texttt{pooled\_mbr}}\\{\scriptsize Giải mã MBR tối ưu kỳ vọng \texttt{Score}}};
+    \node[vlm, below=0.55cm of mbr] (post) {Tầng \texttt{cross\_scale} \& Hậu xử lý\\{\scriptsize \normalfont \texttt{step\_mult}, \texttt{shrink\_factor}, \texttt{yaw\_shrink}, \texttt{stop\_threshold}}};
+    \node[gate, below=0.55cm of post] (oof) {Cổng kiểm định OOF Acceptance Gate\\{\scriptsize \normalfont Chỉ chấp nhận khi $\texttt{oof\_delta} > 0$}};
 
-Lõi nhận thức của Phiên bản 1 sử dụng mô hình thị giác--ngôn ngữ \textbf{Qwen2.5-VL}~\cite{bai2025qwen25vl} ở hai quy mô tham số \textbf{3B} (phục vụ kiểm chứng nhanh và thử nghiệm độ phân giải cao \texttt{v2\_392}) và \textbf{7B} (mô hình chủ lực). Thay vì chỉ trông cậy vào việc sinh chuỗi số dạng văn bản dễ gặp lỗi định dạng và sai số lượng tử hóa ký tự, nhóm xây dựng nhánh đầu hồi quy chuyên biệt \texttt{head\_b\_qwen7b\_frf} trích xuất biểu diễn ẩn đa phương thức từ xương sống Qwen2.5-VL-7B để dự đoán trực tiếp quỹ đạo trên lưới thời gian gốc cùng xác suất dừng tại từng bước (\texttt{stop\_threshold}).
+    % Mũi tên
+    \draw[arr] (in) -- (backbone);
+    \draw[arr] (backbone) -- node[right, font=\scriptsize]{$(B, Q, H)$} (headb);
+    \draw[arr, dashed] (headb) -- (loss);
+    \draw[arr] (headb.east) -- ++(0.65,0) |- (ens.west);
+    \draw[arr] (ens) -- (mbr);
+    \draw[arr] (mbr) -- (post);
+    \draw[arr] (post) -- (oof);
+\end{tikzpicture}%
+}
+\caption{Kiến trúc chi tiết luồng huấn luyện (trái) và luồng suy luận -- kiểm định (phải) của LCVN Phiên bản 1.}
+\label{fig:lcvn_v1_pipeline}
+\end{figure}
 
-Để giảm thiểu bất định nội tại của bài toán open-loop (C1) và nâng cao khả năng đối xứng trái--phải khi rẽ, Phiên bản 1 thiết kế cơ chế \textbf{Test-Time Augmentation (TTA) đối xứng gương} (\textit{mirror augmentation}): lật ngang ảnh đầu vào $I_0$, đảo các từ chỉ hướng (\textit{left} $\leftrightarrow$ \textit{right}) trong câu lệnh $L$, suy luận quỹ đạo rồi đảo dấu lại trục ngang và góc hướng trước khi trộn với dự đoán gốc. Ở tầng tổng hợp, hệ thống kết hợp \textbf{6 nhánh mô hình thành phần} gồm \texttt{merged24k}, \texttt{e2e}, \texttt{v2\_392}, \texttt{v2\_392\_mirror}, \texttt{qwen7b} và \texttt{qwen7b\_mirror}, sử dụng hai chế độ hợp nhất là \texttt{pool} (trung bình có trọng số theo hệ số \texttt{pool\_alpha}, \texttt{stop\_alpha}) và \texttt{pooled\_mbr} (giải mã Minimum Bayes Risk tối ưu hóa kỳ vọng trực tiếp trên thước đo chính thức).
+Kiến trúc chi tiết của mô hình đơn \texttt{HeadBModel} gồm bốn khối nối tiếp chặt chẽ:
+\begin{enumerate}
+    \item \textbf{Xương sống đa phương thức \texttt{Qwen2.5-VL} và cơ chế \textit{In-place LoRA}:} Hệ thống hỗ trợ cả hai quy mô \texttt{Qwen2.5-VL-3B-Instruct} ($H=2048$) và \texttt{Qwen2.5-VL-7B-Instruct} ($H=3584$). Thay vì bọc ngoài mô hình bằng lớp PEFT tiêu chuẩn vốn làm thay đổi cây thuộc tính \texttt{base\_model.model}, hàm \texttt{inject\_head\_b\_lora} sử dụng \texttt{inject\_adapter\_in\_model} tiêm trực tiếp các tầng thích nghi hạng thấp ($r=16, \alpha=32$) vào 7 phép chiếu tuyến tính của khối ngôn ngữ (\texttt{q\_proj}, \texttt{k\_proj}, \texttt{v\_proj}, \texttt{o\_proj}, \texttt{gate\_proj}, \texttt{up\_proj}, \texttt{down\_proj}) thông qua biểu thức chính quy loại trừ tháp thị giác (\texttt{\textasciicircum(?!.*visual).*}) nhằm tránh xung đột với tầng \texttt{gate\_proj} bên trong bộ mã hóa ảnh. Khi cần thích nghi sâu đặc trưng thị giác, hàm \texttt{inject\_vision\_lora} cho phép gắn thêm nhánh LoRA hạng thấp trực tiếp vào \texttt{attn.qkv} và \texttt{attn.proj} của 4 khối cuối cùng thuộc tháp thị giác.
+    \item \textbf{Cơ chế $Q$ Action Query Tokens học được:} Thay vì giải mã tuần tự từng bước, \texttt{TrajectoryRegressionHead} khởi tạo một ma trận tham số học được $\mathbf{E}_Q \in \mathbb{R}^{Q \times H}$ ($Q = 32$, khởi tạo theo phân phối chuẩn $\mathcal{N}(0, 0.02^2)$) và nối trực tiếp vào cuối chuỗi embedding gồm ảnh $I_0$ và câu lệnh $L$. Chỉ sau \textbf{một lần truyền thẳng duy nhất} qua xương sống Transformer, toàn bộ $Q$ trạng thái ẩn cuối cùng $\mathbf{H}_Q \in \mathbb{R}^{B \times Q \times H}$ được trích xuất đồng thời, giúp tăng tốc suy luận gấp nhiều lần so với sinh tự hồi quy.
+    \item \textbf{Bộ mã hóa thời gian và Đầu hồi quy \texttt{MLPResNet}:} Tensor $\mathbf{H}_Q$ đi qua bộ mã hóa thời gian tuỳ chọn (\texttt{TransformerEncoder} có nhúng vị trí bước \texttt{step\_pos\_embed}, 8 đầu chú ý, kiến trúc \textit{Pre-Norm} + GELU) và tầng Dropout ($p=0.1$) để trao đổi thông tin giữa các bước dọc quỹ đạo. Sau đó, mạng \texttt{MLPResNet} (gồm \texttt{LayerNorm} $\rightarrow$ \texttt{Linear} $\rightarrow$ \texttt{ReLU} $\rightarrow$ 2 khối dư \texttt{MLPResNetBlock} $\rightarrow$ \texttt{LayerNorm} $\rightarrow$ \texttt{Linear}) ánh xạ trực tiếp $\mathbb{R}^{B \times Q \times H} \rightarrow \mathbb{R}^{B \times Q \times 4}$, xuất ra bốn đại lượng tại mỗi bước $t$: tọa độ chuẩn hóa $(\hat{x}_t, \hat{y}_t)$, góc hướng liên tục $\hat{\psi}_t$ và logit xác suất dừng $\hat{s}_t^{\text{stop}}$.
+    \item \textbf{Các nhánh mở rộng (Auxiliary Heads \& Flow Matching Refiner):} Kiến trúc thiết kế sẵn đầu phụ dự đoán đặc trưng không gian (\texttt{world\_head}) và độ dài tuyến đường (\texttt{length\_head} qua hàm kích hoạt \texttt{Softplus}), cùng bộ tinh chỉnh quỹ đạo \texttt{ResidualFlowRefiner} (mạng tích chập 1D dư \texttt{ResidualConvBlock} điều kiện hóa theo \texttt{SinusoidalTimeEmbedding} với lớp chiếu cuối khởi tạo bằng $0$ để đảm bảo tính đồng nhất khởi điểm, hỗ trợ tích phân Euler đối ngẫu).
+\end{enumerate}
 
-\subsection{Cơ chế \texttt{cross\_scale} thích nghi đa nguồn robot (Liên kết Thách thức C2)}
+\subsection{Hàm mất mát khả vi và Quy trình Huấn luyện -- Đánh giá}
+\label{subsec:lcvn_v1_train_eval}
 
-Một phát hiện thực nghiệm quan trọng trong Phiên bản 1 là sự khác biệt rất lớn về bước nhảy trung bình và động học giữa các nguồn robot trong LCVN (ví dụ robot ngoài trời \texttt{tartan\_drive} có sải bước lớn hơn nhiều so với robot trong nhà \texttt{stanford} hay \texttt{sacson}). Do đó, Phiên bản 1 tích hợp tầng chuẩn hóa \textbf{\texttt{cross\_scale}} cho phép tinh chỉnh độc lập bộ tham số tỷ lệ (\texttt{step\_mult}, \texttt{shrink\_factor}, \texttt{stop\_threshold}, \texttt{yaw\_shrink}) cho từng miền robot. Cách tiếp cận này xác thực trực tiếp giả thuyết của Thách thức C2: thay vì phải huấn luyện lại toàn bộ mô hình VLM hàng tỷ tham số cho mỗi thân robot mới, ta chỉ cần hiệu chỉnh một tập nhỏ tham số tỷ lệ hành động bằng lượng dữ liệu nhỏ đặc thù cho robot đó.
+Điểm khác biệt cốt lõi giúp \texttt{head\_b\_qwen7b\_frf} tối ưu sát thước đo WorldNav là tổ hợp hàm mất mát khả vi trong \texttt{worldnav/train/head\_b\_loss.py}, bao gồm bốn nhóm thành phần trên mặt nạ bước hợp lệ $m_t \in \{0, 1\}$ (với $N_v = \max(\sum_t m_t, 1)$):
+
+\noindent\textbf{1. Hàm mất mát pose gốc và điểm dừng:} Giám sát trực tiếp sai số vị trí chuẩn hóa bằng SmoothL1 kết hợp phân loại nhị phân (BCE) cho tín hiệu dừng tại từng bước ($\lambda_{\text{stop}} = 1.0$).
+
+\noindent\textbf{2. Hàm mất mát nhận thức thước đo (\texttt{metric\_aware\_loss}):} Bổ sung ba số hạng trực tiếp mô phỏng $\text{RPE}$, $\text{FRF}$ và $\text{HTF}$ từ sai phân bước $\Delta \hat{\mathbf{p}}_t = \hat{\mathbf{p}}_t - \hat{\mathbf{p}}_{t-1}$ và $\Delta \mathbf{p}_t = \mathbf{p}_t - \mathbf{p}_{t-1}$:
+\begin{align}
+    \mathcal{L}_{\text{step}} &= \frac{1}{N_v}\sum_{t=1}^{Q} m_t \cdot \text{SmoothL1}(\Delta\hat{\mathbf{p}}_t, \Delta\mathbf{p}_t), \label{eq:loss_step}\\
+    \mathcal{L}_{\text{len}} &= \mathbb{E}\!\left[ \beta_{\text{over}} \cdot \frac{\text{ReLU}(\hat{L} - L)}{\max(L, 1)} + \frac{\text{ReLU}(L - \hat{L})}{\max(L, 1)} \right], \quad \beta_{\text{over}} = 2.5, \label{eq:loss_len}\\
+    \mathcal{L}_{\text{head}} &= \frac{1}{N_v}\sum_{t=1}^{Q} m_t \cdot \big(1 - \cos(\hat{\psi}_t - \psi_t)\big), \label{eq:loss_head}
+\end{align}
+trong đó $\hat{L} = \sum_t m_t \|\Delta\hat{\mathbf{p}}_{t,xy}\|_2$ là tổng độ dài cung dự đoán. Hệ số bất đối xứng $\beta_{\text{over}} = 2.5$ trong~\eqref{eq:loss_len} trực tiếp phản ánh cơ chế phạt đi quá đích của $\text{FRF}$, còn $1 - \cos(\hat{\psi}_t - \psi_t)$ tạo đạo hàm trơn ổn định cho hướng quay $\text{HTF}$.
+
+\noindent\textbf{3. Hàm mất mát trong hệ tọa độ hành động cục bộ (\texttt{action\_frame\_loss}):} Xoay vector dịch chuyển $\Delta \hat{\mathbf{p}}_t$ về hệ quy chiếu gắn với hướng bước trước $\psi_{t-1}$ thông qua phép quay phẳng:
+\begin{equation}
+    \begin{bmatrix} \Delta x_t^{\text{loc}} \\ \Delta y_t^{\text{loc}} \end{bmatrix}
+    =
+    \begin{bmatrix} \cos\psi_{t-1} & \sin\psi_{t-1} \\ -\sin\psi_{t-1} & \cos\psi_{t-1} \end{bmatrix}
+    \begin{bmatrix} \Delta x_t \\ \Delta y_t \end{bmatrix}
+    \label{eq:local_action_rot}
+\end{equation}
+nhằm giám sát chính xác thành phần tiến/ngang cục bộ kết hợp neo chặt vị trí đích cuối cùng (\texttt{endpoint\_weight} $= 1.0$).
+
+\noindent\textbf{4. Quy trình Huấn luyện và Đánh giá chuẩn hóa:} Quá trình huấn luyện (\texttt{train\_head\_b.py}) vận hành ở độ chính xác \texttt{bfloat16} với bộ tối ưu AdamW (\texttt{lr} $= 10^{-4}$, \texttt{warmup\_ratio} $= 0.03$, \texttt{seed} $= 42$), kích thước lô hiệu dụng $16$ (\texttt{batch\_size} $= 4$, \texttt{grad\_accum} $= 4$) và lưu checkpoint định kỳ mỗi 250--500 bước. Để đánh giá hoàn toàn trung thực theo chuẩn cuộc thi, quy trình đánh giá thực hiện theo chuỗi khép kín bốn bước: (i) suy luận và lưu đệm (\texttt{cache\_predictions.py}) cho từng mô hình đơn và bản lật gương Mirror TTA; (ii) giải mã và chuyển đổi pose về chuỗi action cục bộ qua \texttt{postprocess\_poses\_to\_actions}; (iii) chấm điểm song song 6 chỉ số ($\text{SR, ATE, RPE, FRF, HTF, Score}$) bằng \texttt{local\_scorer.py} trên từng nguồn robot; và (iv) chỉ chấp nhận cấu hình tinh chỉnh hậu xử lý khi vượt qua kiểm định Out-of-Fold (OOF).
+
+\subsection{Thuật toán Biểu diễn, Hậu xử lý và Giải mã Tổ hợp 6 Mô hình}
+\label{subsec:lcvn_v1_math_algo}
+
+\noindent\textbf{(a) Biểu diễn pose tuyệt đối trên lưới thời gian gốc ($T \leq 27$):}
+Phiên bản 1 biểu diễn quỹ đạo tương lai dưới dạng chuỗi pose tuyệt đối trong hệ tọa độ cục bộ gắn tại vị trí xuất phát (trục $x$ hướng theo chiều nhìn ban đầu, trục $y$ sang trái), đồng thời chuẩn hóa tọa độ phẳng theo tỷ lệ bước trung vị $s_{\text{src}}$ đặc trưng của từng nguồn robot:
+\begin{equation}
+\mathcal{P} = \left\{ p_t = (x_t, y_t, \psi_t) \mid t = 1, \dots, T \right\}, \quad
+x_t^{\text{norm}} = \frac{x_t}{s_{\text{src}}},\quad y_t^{\text{norm}} = \frac{y_t}{s_{\text{src}}},\quad \psi_t^{\text{norm}} = \psi_t.
+\label{eq:pose_norm}
+\end{equation}
+Khi suy luận, tọa độ đầu ra được nhân ngược lại với $s_{\text{src}} \cdot \texttt{step\_mult}$ và cắt dừng tại bước đầu tiên mà xác suất dừng $\sigma(\hat{s}_t^{\text{stop}}) \geq \texttt{stop\_threshold}$.
+
+\noindent\textbf{(b) Giữ góc hướng liên tục (\textit{Unwrapped Yaw}) và bộ lọc vùng chết (\textit{Deadband}):}
+Thay vì chuẩn hóa góc về $[-\pi, \pi]$ sau khi giải mã, góc hướng được tích lũy liên tục $\psi_t = \psi_{t-1} + \text{wrap}(\Psi_t - \Psi_{t-1})$. Khi xuất hành động, bộ lọc vùng chết triệt tiêu các dao động góc nhỏ đảo dấu liên tiếp bằng ngưỡng $\delta_{\text{deadband}}$ (chuyển $\Delta\psi_t \leftarrow 0$ nếu $|\Delta\psi_t| < \delta_{\text{deadband}}$ và $\Delta\psi_t \cdot \Delta\psi_{t-1} < 0$), kèm hệ số co góc quay \texttt{yaw\_shrink} $\in [0.55, 1.00]$ nhằm ngăn hiện tượng đánh lái quá đà trên các tuyến đường thẳng dài.
+
+\noindent\textbf{(c) Hiệu chỉnh bất đối xứng độ dài (\textit{Length Shrink}):}
+Dựa trên hệ quả bất đối xứng của $\text{FRF}$, tọa độ dự đoán sau hợp nhất được co nhẹ theo hệ số $\alpha = \texttt{shrink\_factor} \in [0.90, 0.98]$: $(x_t^{\text{shrunk}}, y_t^{\text{shrunk}}) = (\alpha x_t, \alpha y_t)$. Phép co có kiểm soát này giảm mạnh xác suất bị phạt kép do đi quá đích mà gần như không làm suy giảm tỷ lệ hoàn thành $\text{SR}$.
+
+\noindent\textbf{(d) Mirror TTA và Giải mã \texttt{Pooled MBR} trên tổ hợp 6 mô hình:}
+Kỹ thuật \textit{Mirror TTA} lật ngang ảnh đầu vào $I_0$, hoán đổi đối xứng các từ chỉ hướng (\textit{left} $\leftrightarrow$ \textit{right}) trong câu lệnh $L$, suy luận quỹ đạo rồi đảo dấu trục ngang $y$ và góc $\psi$ về hệ tọa độ gốc. Tổ hợp gồm \textbf{6 thành viên}: \texttt{merged24k}, \texttt{e2e}, \texttt{v2\_392}, \texttt{v2\_392\_mirror}, \texttt{qwen7b}, \texttt{qwen7b\_mirror} (trọng số các cặp gương luôn bị ép bằng nhau để bảo toàn tính đối xứng trái--phải). Ở tầng hợp nhất, hệ thống hỗ trợ hai chế độ: trung bình có trọng số (\texttt{pool}) và giải mã \textbf{Pooled MBR} chọn ứng viên $c^*$ tối đa hóa điểm kỳ vọng trực tiếp trên thước đo chính thức:
+\begin{equation}
+c^* = \arg\max_{c \in \mathcal{C}} \sum_{c' \in \mathcal{C}} w_{c'} \cdot \text{Score}(c, c').
+\label{eq:pooled_mbr}
+\end{equation}
+
+\subsection{Cơ chế \texttt{cross\_scale} thích nghi 5 nguồn robot và Cổng kiểm định OOF}
+\label{subsec:lcvn_v1_cross_scale_oof}
+
+Để trực tiếp giải quyết \textbf{Thách thức C2}, tầng \texttt{cross\_scale} không ép chung một bộ tham số hậu xử lý cho toàn bộ tập dữ liệu mà ánh xạ mỗi tình huống theo nguồn robot $s_{\text{src}} \in \{s_{\text{tartan}}, s_{\text{scand}}, s_{\text{recon}}, s_{\text{sacson}}, s_{\text{stanford}}\}$ (chênh lệch thực tế tới $3.6$ lần, từ $0.523\text{ m/bước}$ ở \texttt{tartan\_drive} xuống $0.147\text{ m/bước}$ ở \texttt{stanford}). Đối với miền chưa từng thấy \texttt{tartan\_drive}, hệ thống áp đặt thêm ràng buộc thận trọng ($\texttt{shrink\_factor} \geq 0.96$, $\texttt{pool\_alpha} \geq 0.70$) nhằm tránh khuếch đại sai số quãng đường tuyệt đối.
+
+Song song đó, mọi cấu hình tinh chỉnh trên tập validation đều phải đi qua \textbf{Cổng kiểm định Out-of-Fold (OOF Acceptance Gate)}: tập đánh giá được chia thành các phân vùng kiểm định chéo, siêu tham số tìm trên phần huấn luyện của fold được chấm điểm trên fold giữ lại, và cấu hình mới chỉ được phép thay thế cấu hình đương nhiệm khi độ chênh lệch ngoài tập thỏa mãn nghiêm ngặt:
+\begin{equation}
+\texttt{oof\_delta} = \text{Score}_{\text{OOF, mới}} - \text{Score}_{\text{OOF, cũ}} > 0.
+\label{eq:oof_acceptance_gate}
+\end{equation}
+Cơ chế này đảm bảo các mức cải thiện báo cáo ở Chương~5 là tín hiệu tổng quát hóa thật chứ không phải hiện tượng quá khớp hậu xử lý.
 
 \section{Thiết kế LCVN --- Phiên bản 2 (Hướng độc lập)}
 \label{sec:lcvn_v2_design}

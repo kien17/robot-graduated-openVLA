@@ -77,9 +77,4 @@ J.~Schulman, F.~Wolski, P.~Dhariwal, A.~Radford, and O.~Klimov, ``Proximal
   vision-language-action model's quantization,'' \emph{arXiv preprint
   arXiv:2602.03782}, 2026.
 
-\bibitem{bai2025qwen25vl}
-S.~Bai, K.~Chen, X.~Liu, J.~Wang, W.~Ge, S.~Song, K.~Dang, P.~Wang, S.~Wang,
-  J.~Tang \emph{et~al.}, ``Qwen2.5-vl technical report,'' \emph{arXiv preprint
-  arXiv:2502.13923}, 2025.
-
 \end{thebibliography}

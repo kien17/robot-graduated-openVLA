@@ -7,21 +7,88 @@
 \section{Hiện thực LCVN --- Phiên bản 1 (\texttt{worldnav/}, Phases A--J)}
 \label{sec:impl_lcvn_v1}
 
-Toàn bộ mã nguồn của \textbf{LCVN Phiên bản 1} được tổ chức thành gói phần mềm độc lập \texttt{worldnav/} gồm các mô-đun con tách biệt rõ trách nhiệm: nạp và trích xuất dữ liệu (\texttt{worldnav/data/}), các mô hình đối chiếu cơ sở (\texttt{worldnav/baselines/}), cấu hình thí nghiệm (\texttt{worldnav/configs/}), định nghĩa mô hình và đầu hồi quy (\texttt{worldnav/models/}), vòng lặp huấn luyện (\texttt{worldnav/train/}), suy luận theo lô và hậu xử lý (\texttt{worldnav/infer/}), đánh giá theo metric chính thức (\texttt{worldnav/eval/}), bộ script đóng gói kiểm định (\texttt{worldnav/scripts/}) cùng bộ kiểm thử hồi quy tự động (\texttt{worldnav/tests/}).
+Toàn bộ mã nguồn của \textbf{LCVN Phiên bản 1} được tổ chức thành gói Python độc lập \texttt{worldnav/} theo nguyên tắc tách lớp dữ liệu -- mô hình -- huấn luyện -- suy luận -- đánh giá -- kiểm thử, đảm bảo khả năng tái lập hoàn toàn giữa môi trường phát triển cục bộ (không GPU) và môi trường huấn luyện đám mây (Google Colab Pro A100/L4).
 
-\subsection{Xử lý dữ liệu quy mô lớn 85.3 GB và Hạ tầng huấn luyện}
+\subsection{Tổ chức kiến trúc phần mềm của gói \texttt{worldnav/}}
+\label{subsec:worldnav_arch}
 
-Do tập dữ liệu \texttt{fly1113/LCVN} có dung lượng tới $85.3\text{ GB}$ trong khi máy cục bộ không có GPU và dung lượng đĩa trên Google Colab Pro bị giới hạn, nhóm hiện thực cơ chế \textbf{stream-extract}: trích xuất trực tuyến từng phân vùng dữ liệu (\texttt{tar}) kết hợp lưu đệm ảnh và quỹ đạo đã chuẩn hóa theo cấu trúc pose tuyệt đối trên lưới thời gian gốc. Toàn bộ quá trình huấn luyện và suy luận quy mô lớn được triển khai trên \textbf{Google Colab Pro} sử dụng GPU NVIDIA \textbf{A100-SXM4-40GB} và \textbf{L4}, đồng bộ trọng số checkpoint định kỳ về Google Drive thông qua kết nối SSH/TCP tunnel (\texttt{bore.pub}) để đảm bảo khả năng phục hồi tức thời khi phiên Colab bị ngắt.
+Thay vì viết các script đơn lẻ rời rạc, toàn bộ hệ thống Phiên bản 1 được phân rã thành tám gói con có giao diện dữ liệu tường minh. Bảng~\ref{tab:worldnav_modules} liệt kê chi tiết vai trò, các tệp mã nguồn trọng tâm và luồng dữ liệu đi qua từng gói con.
 
-\subsection{Tiến trình hiện thực và nâng cấp qua các pha (Phases A đến J)}
+\begin{table}[htbp]
+\centering
+\caption{Cấu trúc các mô-đun con của gói \texttt{worldnav/}, tệp trọng tâm và luồng dữ liệu.}
+\label{tab:worldnav_modules}
+\renewcommand{\arraystretch}{1.18}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{} >{\bfseries}p{2.0cm} p{4.2cm} X @{}}
+\toprule
+\rowcolor{bkgray}
+Mô-đun & Tệp trọng tâm & Trách nhiệm \& Luồng dữ liệu \\
+\midrule
+\texttt{data/} & \texttt{prepare\_lcvn.py}, \texttt{geometry.py}, \texttt{lcvn\_dataset.py}, \texttt{augment.py} & Stream-extract tập \texttt{tar} $85.3\text{ GB}$, tính tỷ lệ bước \texttt{DEFAULT\_SOURCE\_STEP\_SCALE}, dựng manifest chuẩn hóa và tăng cường dữ liệu (mirror, depth). \\
+\texttt{baselines/} & \texttt{heuristic.py}, \texttt{retrieval.py}, \texttt{run\_baselines.py} & Cài đặt các mô hình cận dưới (heuristic đi thẳng, truy xuất theo ảnh/văn bản, VLM không ảnh) làm mốc đối chiếu chứng minh C1. \\
+\texttt{models/} & \texttt{regression\_head.py}, \texttt{lora\_utils.py}, \texttt{prompt.py}, \texttt{source\_cls.py} & Định nghĩa \texttt{TrajectoryRegressionHead}, \texttt{HeadBModel}, \texttt{ResidualFlowRefiner}, tiêm LoRA tại chỗ (\texttt{inject\_head\_b\_lora}) và bộ phân loại nguồn robot. \\
+\texttt{train/} & \texttt{train\_head\_a.py}, \texttt{train\_head\_b.py}, \texttt{head\_b\_loss.py}, \texttt{train\_source\_cls.py} & Vòng lặp huấn luyện \texttt{bfloat16}, tổ hợp hàm mất mát khả vi (\texttt{metric\_aware\_loss}, \texttt{action\_frame\_loss}, \texttt{frf\_proxy\_loss}), phục hồi checkpoint theo \texttt{--skip-samples}. \\
+\texttt{infer/} & \texttt{head\_a\_infer.py}, \texttt{head\_b\_infer.py}, \texttt{cache\_predictions.py}, \texttt{run\_pipeline.py} & Suy luận theo lô quy mô lớn trên tập validation/test, quản lý bộ đệm dự đoán (\texttt{prediction\_cache.py}) phục vụ tổ hợp nhiều mô hình. \\
+\texttt{eval/} & \texttt{metric.py}, \texttt{local\_scorer.py}, \texttt{postprocess.py}, \texttt{mbr.py}, \texttt{ensemble.py} & Cài đặt chính xác 6 thước đo WorldNav, hậu xử lý (\textit{unwrapped yaw}, \textit{length shrink}, \textit{deadband}), giải mã \texttt{Pooled MBR} và tinh chỉnh siêu tham số. \\
+\texttt{scripts/} & \texttt{phase\_g\_core.py}, \texttt{phase\_h\_core.py}, \texttt{tune\_phase\_h\_per\_source.py}, \texttt{validate\_phase\_h\_zips.py} & Điều phối pipeline đầu--cuối theo từng pha, tạo bộ đệm Mirror TTA, vá tương thích \texttt{patch\_peft\_torchao.py} và kiểm định gói nộp bài ZIP. \\
+\texttt{tests/} & \texttt{test\_phase\_a.py} $\dots$ \texttt{test\_phase\_j.py}, \texttt{test\_prediction\_cache.py} & Kiểm thử đơn vị và kiểm thử hồi quy tự động xác nhận hình học, metric, cache, OOF và tính toàn vẹn cấu hình qua từng pha. \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
-Quá trình phát triển Phiên bản 1 được quản trị chặt chẽ theo từng pha thực nghiệm có kiểm thử hồi quy (\textit{regression tests} cho Phases A, B, C, E, G) nhằm đảm bảo mỗi cải tiến đều có thể tái lập và định lượng rõ mức đóng góp.
+\subsection{Pipeline \textit{stream-extract} dữ liệu 85.3 GB và Cơ chế phục hồi huấn luyện}
+\label{subsec:stream_extract}
 
-\textbf{Phases A -- G (Xây dựng lõi suy luận, mô hình nền và tinh chỉnh hậu xử lý):} Trong các pha đầu, nhóm hoàn thiện bộ nạp dữ liệu, cài đặt chuẩn xác hàm chấm điểm chính thức (\texttt{FRF, HTF, SR, ATE, RPE, Score}) và xây dựng các mô hình cơ sở (\texttt{merged24k}, \texttt{e2e}, \texttt{v2\_392} kèm nhánh đối xứng gương \texttt{v2\_392\_mirror}). Ở Phase G, nhóm tối ưu hóa bộ tham số hậu xử lý (\texttt{postprocess\_phase\_g.json}) gồm ngưỡng dừng (\texttt{stop\_threshold}), hệ số co độ dài (\texttt{shrink\_factor}), hệ số bước (\texttt{step\_mult}) và chế độ hợp nhất, đồng thời đóng gói kiểm định tự động tệp đầu ra.
+Một rào cản kỹ thuật lớn khi làm việc với \texttt{fly1113/LCVN} là dung lượng nén lên tới $85.3\text{ GB}$ (riêng \texttt{train} chiếm $57.6\text{ GB}$ với $28.813$ quỹ đạo), vượt quá dung lượng đĩa trống của máy cục bộ cũng như bộ nhớ tạm trên Google Colab Pro nếu giải nén toàn bộ. Nhóm hiện thực cơ chế \textbf{stream-extract} trong \texttt{worldnav/data/prepare\_lcvn.py}: đọc trực tuyến từng tệp \texttt{tar}, chỉ giữ lại khung hình ban đầu $I_0$ (thay đổi kích thước về $256\times 256$ hoặc $392\times 392$), trích xuất tọa độ toàn cục $(x, y, \Psi)$ từ \texttt{traj\_data.pkl}, biến đổi về hệ tọa độ cục bộ của bước $t=0$, tính góc hướng liên tục (\textit{unwrapped yaw}) và ghi chỉ mục vào các tệp \texttt{manifest} dạng JSONL gọn nhẹ kèm nhãn nguồn robot.
 
-\textbf{Phase H (Nâng cấp xương sống 7B, đầu hồi quy FRF và cơ chế \texttt{cross\_scale}):} Đây là bước nhảy chất lượng quan trọng nhất của Phiên bản 1. Nhóm huấn luyện mô hình \textbf{Qwen2.5-VL-7B} kết hợp đầu hồi quy tối ưu hình học tuyến đường \texttt{head\_b\_qwen7b\_frf} với kích thước lô hiệu dụng $4 \times 4 = 16$, hoàn tất trọn vẹn $3.403 / 3.403$ bước tối ưu hóa (có cơ chế phục hồi chính xác thứ tự mẫu ngẫu nhiên \texttt{--skip-samples 32000} từ checkpoint \texttt{head\_b\_step2000.pt} với \texttt{seed 42}). Sau khi hoàn tất huấn luyện, nhóm chạy toàn bộ chuỗi cache dự đoán cho tổ hợp 6 mô hình (\texttt{merged24k}, \texttt{e2e}, \texttt{v2\_392}, \texttt{v2\_392\_mirror}, \texttt{qwen7b}, \texttt{qwen7b\_mirror}), đánh giá hai cấu hình trọng tâm là \texttt{7b\_tta\_support} và \texttt{cross\_scale}, và kiểm định tính toàn vẹn qua \texttt{verify\_phase\_h\_config.py} và \texttt{validate\_phase\_h\_zips.py}.
+Để chống rủi ro ngắt kết nối phiên Colab giữa chừng trong các lượt huấn luyện dài hơn 10 giờ (như lượt chạy \texttt{head\_b\_qwen7b\_frf} trên GPU A100 và L4), nhóm xây dựng hai cơ chế bảo vệ dữ liệu trong \texttt{train\_head\_b.py}:
+\begin{enumerate}
+    \item \textbf{Đồng bộ hóa phiên và lưu checkpoint định kỳ:} Lưu trọng số mô hình (gồm trọng số đầu hồi quy Head B và các tầng \texttt{lora\_}) về Google Drive mỗi 250 bước tối ưu hóa (\texttt{save\_steps} $= 250$), đồng thời duy trì kết nối quản trị từ xa qua đường hầm SSH \texttt{bore.pub} giúp quá trình huấn luyện tiếp tục chạy ngay cả khi đường hầm phải khởi động lại.
+    \item \textbf{Phục hồi chính xác thứ tự mẫu không cần trạng thái Trainer:} Khi chuyển từ A100 sang L4 tại bước 2.000, nhóm bổ sung cặp tham số \texttt{--init-checkpoint} (nạp trực tiếp trọng số \texttt{head\_b\_step2000.pt}) và \texttt{--skip-samples 32000} (bỏ qua chính xác $2000 \times 16 = 32.000$ mẫu đầu của thứ tự xáo trộn tái lập từ \texttt{seed 42}), cho phép hoàn tất trọn vẹn $3.403 / 3.403$ bước của epoch mà không bị trùng mẫu hay mất tính liên tục thống kê.
+\end{enumerate}
 
-\textbf{Phases I, I2 và J (Kiểm định Out-of-Fold và Cổng chấp nhận chống quá khớp):} Để đảm bảo các tham số hậu xử lý (\texttt{shrink\_factor}, \texttt{yaw\_shrink}, \texttt{pool\_alpha}, \texttt{stop\_alpha}, trọng số 6 mô hình) không bị quá khớp trên tập validation, nhóm viết script \texttt{phase\_i\_make\_val\_triplets.py} chia tập đánh giá phục vụ kiểm định chéo ngoài tập huấn luyện (\textbf{OOF validation}). Phase I tinh chỉnh thêm tham số \texttt{yaw\_shrink} (ví dụ $0.75$ trên \texttt{tartan\_drive}) và chế độ \texttt{pooled\_mbr} kết hợp trọng số truy xuất (\texttt{retrieval\_weight} $= 0.15$ trên \texttt{recon}). Đáng chú ý, ở Phase I2, nhóm áp dụng cơ chế \textit{Acceptance Gate}: mọi thử nghiệm tinh chỉnh sâu hơn có độ lệch OOF âm (\texttt{oof\_delta} $< 0$) đều tự động bị loại bỏ (\texttt{accepted: false}) để bảo toàn khả năng tổng quát hóa. Cuối cùng, Phase J chuẩn hóa quy trình đóng gói, kiểm tra phụ thuộc (\texttt{phase\_j\_check\_deps.py}) và kiểm thử khói VRAM cho toàn bộ chuỗi huấn luyện--suy luận.
+\subsection{Chi tiết hiện thực từng giai đoạn phát triển (Phases A đến J)}
+\label{subsec:phases}
+
+Thay vì thay đổi đồng thời nhiều thành phần gây khó định lượng đóng góp, LCVN Phiên bản 1 được phát triển tuần tự qua \textbf{mười giai đoạn nối tiếp (Phases A -- J)}, trong đó mỗi pha giải quyết một bài toán kỹ thuật cụ thể và phải vượt qua kiểm thử trước khi chuyển sang pha kế tiếp. Bảng~\ref{tab:phases_roadmap} tóm tắt mục tiêu và sản phẩm hiện thực của từng giai đoạn, theo sau là phân tích chi tiết công việc kỹ thuật trong mỗi cụm pha.
+
+\begin{table}[htbp]
+\centering
+\caption{Tổng hợp công việc hiện thực và sản phẩm kỹ thuật qua từng giai đoạn (Phases A -- J).}
+\label{tab:phases_roadmap}
+\renewcommand{\arraystretch}{1.16}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{} >{\bfseries}p{1.8cm} p{3.6cm} X @{}}
+\toprule
+\rowcolor{bkgray}
+Giai đoạn & Trọng tâm kỹ thuật & Công việc cụ thể \& Sản phẩm hiện thực \\
+\midrule
+Phase A & Nền tảng dữ liệu, hình học và bộ chấm điểm & Xây dựng \texttt{prepare\_lcvn.py}, \texttt{geometry.py} (hệ tọa độ cục bộ, unwrapped yaw, \texttt{DEFAULT\_SOURCE\_STEP\_SCALE}), cài đặt chuẩn 6 chỉ số trong \texttt{metric.py} và \texttt{local\_scorer.py}. \\
+Phase B & Các mô hình đối chiếu cơ sở (Baselines) & Hiện thực \texttt{heuristic.py}, \texttt{retrieval.py} (truy xuất theo ảnh và câu lệnh) và VLM không ảnh trong \texttt{run\_baselines.py} để tạo cận dưới và đo đóng góp thực của ảnh $I_0$ (C1). \\
+Phase C & Huấn luyện Head A (Sinh tự hồi quy) & Hiện thực \texttt{train\_head\_a.py}, \texttt{head\_a\_infer.py}, \texttt{parser.py} tinh chỉnh LoRA cho \texttt{Qwen2.5-VL-3B} sinh chuỗi hành động có cấu trúc; đánh giá tốc độ và lỗi định dạng. \\
+Phase D -- E & Kiến trúc Head B (OFT Regression) & Xây dựng \texttt{TrajectoryRegressionHead} (\texttt{MLPResNet} + $Q=32$ query tokens), \texttt{train\_head\_b.py}, \texttt{head\_b\_loss.py} (\texttt{metric\_aware\_loss}, \texttt{action\_frame\_loss}); tạo các nhánh 3B (\texttt{merged24k}, \texttt{e2e}, \texttt{v2\_392}). \\
+Phase F & Trộn đa mô hình \& Hậu xử lý đầu tiên & Hiện thực \texttt{ensemble.py}, \texttt{tune\_phase\_f\_blend.py}, \texttt{tune\_phase\_f\_3way.py}, \texttt{finalize\_phase\_f.py}; chứng minh hiệu quả trộn nhiều checkpoint 3B. \\
+Phase G & Mirror TTA \& Tinh chỉnh theo nguồn & Hiện thực \texttt{generate\_mirror\_tta\_cache.py}, \texttt{phase\_g\_core.py}, \texttt{tune\_phase\_g\_per\_source.py}; tối ưu riêng \texttt{stop\_threshold}, \texttt{step\_mult}, \texttt{shrink\_factor} cho 5 nguồn robot (\texttt{postprocess\_phase\_g.json}). \\
+Phase H & Nâng cấp 7B FRF Head \& \texttt{cross\_scale} & Huấn luyện \texttt{Qwen2.5-VL-7B} + \texttt{head\_b\_qwen7b\_frf} ($3.403$ bước, batch hiệu dụng 16); dựng tổ hợp 6 mô hình (\texttt{qwen7b}, \texttt{qwen7b\_mirror} + 4 nhánh 3B); đối chiếu \texttt{cross\_scale} vs.\ \texttt{7b\_tta\_support}. \\
+Phase I / I2 & Kiểm định OOF \& Cổng chấp nhận & Viết \texttt{phase\_i\_make\_val\_triplets.py} chia tập OOF; tinh chỉnh \texttt{yaw\_shrink}, \texttt{pooled\_mbr}, \texttt{retrieval\_weight}; áp dụng Acceptance Gate (chấp nhận Phase I, từ chối Phase I2 có \texttt{oof\_delta} $< 0$). \\
+Phase J & Đóng gói, Kiểm định VRAM \& Phụ thuộc & Chuẩn hóa \texttt{phase\_j\_check\_deps.py}, \texttt{phase\_j\_smoke\_vram\_wrapper.sh}, \texttt{validate\_phase\_h\_zips.py} đảm bảo gói nộp bài hợp lệ 100\% về schema, số dòng và không chứa giá trị \texttt{NaN/Inf}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Giai đoạn xây dựng nền móng và đối chiếu (Phases A -- C):} Nhóm khởi đầu bằng việc chuẩn hóa tuyệt đối phép biến đổi hình học và hàm chấm điểm cục bộ (\texttt{local\_scorer.py}) khớp hoàn toàn với kịch bản chấm điểm chính thức \texttt{demonstration.py}. Ngay sau đó, Phase B thiết lập hệ thống cận dưới định lượng nhằm trả lời trực diện câu hỏi liệu mô hình có thực sự khai thác thông tin thị giác từ ảnh $I_0$ hay chỉ dựa vào câu lệnh văn bản (C1). Ở Phase C, nhóm thử nghiệm hướng tiếp cận sinh văn bản tự hồi quy (\texttt{Head A}) trên \texttt{Qwen2.5-VL-3B}; kết quả thực nghiệm cho thấy tuy mô hình học được cú pháp cơ bản nhưng tốc độ suy luận tuần tự quá chậm cho quy mô $\sim 15.300$ tình huống và khó áp đặt trực tiếp ràng buộc bất đối xứng của $\text{FRF}$, dẫn tới quyết định chuyển sang kiến trúc hồi quy song song ở Phase D--E.
+
+\textbf{Giai đoạn đột phá kiến trúc và tối ưu hậu xử lý (Phases D -- G):} Từ Phase D đến Phase E, nhóm hiện thực hoàn chỉnh \texttt{HeadBModel} với 32 query tokens học được và bộ hàm mất mát khả vi bám sát metric (\texttt{head\_b\_loss.py}). Nhiều biến thể huấn luyện 3B được xây dựng song song gồm \texttt{merged24k} (huấn luyện trên tập mở rộng $24.000$ mẫu), \texttt{e2e} (tinh chỉnh đầu--cuối kèm LoRA) và \texttt{v2\_392} (tăng độ phân giải ảnh đầu vào lên $392\times 392$ để cải thiện nhận diện vật mốc ở xa). Trong quá trình cài đặt trên Colab, nhóm cũng xử lý xung đột thư viện giữa PEFT và TorchAO bằng bản vá \texttt{patch\_peft\_torchao.py}. Đến Phase F và Phase G, nhóm chuyển trọng tâm sang khai thác tính đối xứng trái--phải qua \texttt{generate\_mirror\_tta\_cache.py} và xây dựng bộ tìm kiếm tọa độ theo từng nguồn (\texttt{tune\_phase\_g\_per\_source.py}) để hiệu chuẩn đồng thời ngưỡng dừng, hệ số bước và hệ số co độ dài, tạo ra bước nhảy điểm lớn nhất trên cả 5 nguồn robot.
+
+\textbf{Giai đoạn mở rộng quy mô 7B, kiểm định OOF và chuẩn hóa (Phases H -- J):} Ở Phase H, nhóm nâng cấp xương sống lên \texttt{Qwen2.5-VL-7B} gắn đầu hồi quy \texttt{head\_b\_qwen7b\_frf}, huấn luyện trọn vẹn 1 epoch trên $54.439$ mẫu ($3.403$ bước tối ưu hóa với \texttt{batch\_size} $= 4$, \texttt{grad\_accum} $= 4$, hoàn tất ngày 20/11/2026) rồi tạo bộ đệm dự đoán cho cả \texttt{qwen7b} và \texttt{qwen7b\_mirror}, hình thành tổ hợp 6 mô hình hoàn chỉnh. Toàn bộ siêu tham số tổ hợp và hậu xử lý tiếp tục được kiểm định nghiêm ngặt qua Phase I và Phase I2 bằng cơ chế OOF triplets (\texttt{phase\_i\_make\_val\_triplets.py}): bất kỳ vòng tinh chỉnh bổ sung nào cho \texttt{oof\_delta} $\leq 0$ đều tự động bị loại bỏ. Cuối cùng, Phase J đóng gói bộ kiểm tra phụ thuộc, kiểm thử khói VRAM và xác thực tự động tệp nén nộp bài.
+
+\subsection{Hệ thống kiểm thử hồi quy và Quy trình xác thực cấu hình}
+\label{subsec:tests}
+
+Để ngăn lỗi hồi quy âm thầm (chẳng hạn sai dấu khi lật gương trục $y$/$\psi$, lệch chỉ số bước khi cắt dừng, hay sai định dạng JSONL đầu ra), nhóm xây dựng bộ kiểm thử tự động trong \texttt{worldnav/tests/} bao phủ toàn bộ các pha trọng yếu: \texttt{test\_phase\_a.py} kiểm chứng phép biến đổi hệ tọa độ cục bộ và unwrapped yaw; \texttt{test\_phase\_b.py} và \texttt{test\_phase\_c.py} kiểm tra baseline và bộ phân giải chuỗi hành động; \texttt{test\_phase\_e.py} xác nhận hình dạng tensor và đạo hàm của \texttt{HeadBModel} cùng \texttt{head\_b\_loss.py}; \texttt{test\_phase\_g.py} kiểm thử tính bất biến đối xứng của Mirror TTA và giải mã MBR; \texttt{test\_phase\_i2.py}, \texttt{test\_phase\_j.py} và \texttt{test\_prediction\_cache.py} kiểm tra cổng OOF và bộ đệm dự đoán. Trước khi chốt kết quả, hai kịch bản \texttt{tools/verify\_phase\_h\_config.py} và \texttt{worldnav/scripts/validate\_phase\_h\_zips.py} tự động đối soát toàn bộ khóa cấu hình, số lượng bản ghi theo từng phân tập và tính hữu hạn của mọi tọa độ đầu ra.
 
 \section{Hiện thực LCVN --- Phiên bản 2}
 \label{sec:impl_lcvn_v2}

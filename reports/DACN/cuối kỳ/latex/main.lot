@@ -5,14 +5,18 @@
 \addvspace {10\p@ }
 \contentsline {table}{\numberline {2.1}{\ignorespaces Thống kê phân chia tập dữ liệu \texttt {fly1113/LCVN}.}}{8}{table.caption.13}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {3.1}{\ignorespaces Các quyết định thiết kế cốt lõi trong LCVN Phiên bản 1 (\texttt {worldnav/}).}}{15}{table.caption.15}%
 \addvspace {10\p@ }
+\contentsline {table}{\numberline {4.1}{\ignorespaces Cấu trúc các mô-đun con của gói \texttt {worldnav/}, tệp trọng tâm và luồng dữ liệu.}}{23}{table.caption.16}%
+\contentsline {table}{\numberline {4.2}{\ignorespaces Tổng hợp công việc hiện thực và sản phẩm kỹ thuật qua từng giai đoạn (Phases A -- J).}}{25}{table.caption.17}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {5.1}{\ignorespaces Kết quả Benchmark chi tiết của LCVN Phiên bản 1 qua các pha nâng cấp trên 5 nguồn robot.}}{24}{table.caption.16}%
-\contentsline {table}{\numberline {5.2}{\ignorespaces Kết quả kiểm định Out-of-Fold (OOF) và Cổng chấp nhận giữa Phase H, Phase I và Phase I2.}}{26}{table.caption.18}%
-\contentsline {table}{\numberline {5.3}{\ignorespaces Kết quả Benchmark sau nâng cấp của LCVN Phiên bản 2 (máy anh Nguyễn Tấn Lộc).}}{27}{table.caption.19}%
-\contentsline {table}{\numberline {5.4}{\ignorespaces So sánh đa chiều giữa Bài báo gốc LCVN, Phiên bản 1 và Phiên bản 2.}}{28}{table.caption.20}%
-\contentsline {table}{\numberline {5.5}{\ignorespaces Tổng hợp kết quả định lượng các thành phần nền tảng nhân NaVILA -- RX238.}}{29}{table.caption.21}%
-\contentsline {table}{\numberline {5.6}{\ignorespaces Khung tổng hợp đánh giá Hiệu chuẩn Tỷ lệ Bước (C2) và Thực nghiệm Robot thật RX238 (C3).}}{30}{table.caption.23}%
+\contentsline {table}{\numberline {5.1}{\ignorespaces Kết quả Benchmark chi tiết của LCVN Phiên bản 1 qua các pha nâng cấp trên 5 nguồn robot.}}{32}{table.caption.18}%
+\contentsline {table}{\numberline {5.2}{\ignorespaces Thống kê tỷ lệ bước và phạm vi hình học theo từng nguồn robot dùng cho cơ chế \texttt {cross\_scale} (C2).}}{36}{table.caption.20}%
+\contentsline {table}{\numberline {5.3}{\ignorespaces Đối chiếu trực tiếp \texttt {cross\_scale} với \texttt {7b\_tta\_support} trên 5 nguồn robot (Phase H, chỉ số \texttt {Score}).}}{36}{table.caption.21}%
+\contentsline {table}{\numberline {5.4}{\ignorespaces Cấu hình tối ưu cuối cùng Phase I (trích từ \texttt {phase\_i\_metrics\_eval.json}) và không gian tìm kiếm theo từng nguồn robot của LCVN Phiên bản 1.}}{37}{table.caption.23}%
+\contentsline {table}{\numberline {5.5}{\ignorespaces Kết quả kiểm định Out-of-Fold (OOF) và Cổng chấp nhận giữa Phase H, Phase I và Phase I2.}}{40}{table.caption.25}%
+\contentsline {table}{\numberline {5.6}{\ignorespaces Kết quả Benchmark sau nâng cấp của LCVN Phiên bản 2 (máy anh Nguyễn Tấn Lộc).}}{43}{table.caption.26}%
+\contentsline {table}{\numberline {5.7}{\ignorespaces So sánh đa chiều giữa Bài báo gốc LCVN, Phiên bản 1 và Phiên bản 2.}}{44}{table.caption.27}%
+\contentsline {table}{\numberline {5.8}{\ignorespaces Tổng hợp kết quả định lượng các thành phần nền tảng nhân NaVILA -- RX238.}}{45}{table.caption.28}%
+\contentsline {table}{\numberline {5.9}{\ignorespaces Khung tổng hợp đánh giá Hiệu chuẩn Tỷ lệ Bước (C2) và Thực nghiệm Robot thật RX238 (C3).}}{47}{table.caption.30}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {6.1}{\ignorespaces Đối chiếu kết quả đạt được của Đồ án Chuyên ngành theo 3 thách thức cốt lõi.}}{31}{table.caption.24}%
+\contentsline {table}{\numberline {6.1}{\ignorespaces Đối chiếu kết quả đạt được của Đồ án Chuyên ngành theo 3 thách thức cốt lõi.}}{48}{table.caption.31}%

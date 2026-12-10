@@ -59,10 +59,11 @@ Mô hình tham chiếu trong bài báo gốc \texttt{LCVN-Uni} sử dụng kiế
 \subsection{Hệ thống Thước đo Đánh giá Chính thức}
 
 Theo bộ đánh giá chính thức (\texttt{demonstration.py}), điểm số của mỗi tình huống $i$ và điểm trung bình toàn tập được định nghĩa theo Công thức~\eqref{eq:lcvn_score}:
-\begin{equation}
-    \text{score}_i = \text{FRF}_i \cdot \frac{1 + \text{HTF}_i}{2} \cdot \left(0.70 + 0.10 \cdot \text{SR}_i + \frac{0.10}{1 + \text{ATE}_i} + \frac{0.10}{1 + \text{RPE}_i}\right), \quad \text{Score} = \frac{100}{N}\sum_{i=1}^{N}\text{score}_i
+\begin{align}
+    \text{score}_i &= \text{FRF}_i \cdot \frac{1 + \text{HTF}_i}{2} \cdot \left(0.70 + 0.10 \cdot \text{SR}_i + \frac{0.10}{1 + \text{ATE}_i} + \frac{0.10}{1 + \text{RPE}_i}\right), \nonumber \\
+    \text{Score} &= \frac{100}{N}\sum_{i=1}^{N}\text{score}_i
     \label{eq:lcvn_score}
-\end{equation}
+\end{align}
 
 Cấu trúc nhân trực tiếp trong~\eqref{eq:lcvn_score} mang lại hai hệ quả thiết kế quan trọng. Thứ nhất, \textbf{FRF} (\textit{Full Route Fidelity}) tính bằng khoảng cách Fréchet chuẩn hóa giữa hai đường cong $(x, y)$ nhân với hệ số phạt độ dài $\min(1, L_{\text{ref}}/L_{\text{pred}})$. Trên một đoạn đường thẳng đúng hướng với tỷ lệ chiều dài $k = L_{\text{pred}}/L_{\text{ref}}$, khi đi ngắn $10\%$ ($k=0.9$) thì $\text{FRF}=0.90$, nhưng khi đi thừa $10\%$ ($k=1.1$) thì vừa bị phạt qua khoảng cách Fréchet vừa bị nhân hệ số $1/1.1$, khiến $\text{FRF}$ rơi xuống $0.82$ (và xuống $0.67$ tại $k=1.2$). Do đó, trong điều kiện bất định của open-loop, \textit{dự đoán hơi thận trọng về độ dài luôn có lợi thế hơn so với đi quá đích}. Thứ hai, \textbf{HTF} (\textit{Heading Turn Fidelity}) so sánh góc hướng theo chiều dài cung và kiểm tra dấu của từng đoạn quay, đóng vai trò hệ số nhân từ $0.5$ đến $1.0$; chỉ cần dao động nhỏ làm xuất hiện một đoạn quay giả trái dấu cũng khiến HTF bị phạt nặng. Trong khi đó, ATE và RPE so khớp từng chỉ số bước \texttt{pred[j]} với \texttt{ref[j]} (đóng góp tối đa $20\%$), còn SR kiểm tra điều kiện dừng $\|\mathbf{p}_{\text{last}} - \mathbf{p}_{\text{goal}}\| < \max(\bar{s}, 1.5\text{ m})$ (đóng góp $10\%$).
 
