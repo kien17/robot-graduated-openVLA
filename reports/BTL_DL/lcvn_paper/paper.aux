@@ -5,13 +5,16 @@
 \citation{krantz2020vlnce}
 \citation{cheng2024navila}
 \citation{lcvn2026dataset}
+\@writefile{toc}{\contentsline {title}{Metric-Aligned Open-Loop Visual Navigation: Parallel Trajectory Regression, Cross-Scale Adaptation, and Out-of-Fold Gated Ensembling for Multi-Embodiment Robots}{1}{chapter.1}\protected@file@percent }
+\@writefile{toc}{\authcount {2}}
+\@writefile{toc}{\contentsline {author}{Nguyen Tran Trung Kien\unskip {} \and Truong Luc Gia Bao}{1}{chapter.1}\protected@file@percent }
 \citation{kim2024openvla}
-\@writefile{toc}{\contentsline {section}{\numberline {I}Introduction}{1}{section.1}\protected@file@percent }
-\newlabel{sec:intro}{{I}{1}{Introduction}{section.1}{}}
 \citation{bai2025qwen25vl}
 \citation{hu2022lora}
 \citation{kim2025openvlaoft}
 \citation{kumar2004mbr}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{2}{section.1}\protected@file@percent }
+\newlabel{sec:intro}{{1}{2}{Introduction}{section.1}{}}
 \citation{krantz2020vlnce}
 \citation{kim2024openvla}
 \citation{cheng2024navila}
@@ -20,13 +23,12 @@
 \citation{cheng2024navila}
 \citation{lcvn2026dataset}
 \citation{bai2025qwen25vl}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Related Work}{4}{section.2}\protected@file@percent }
+\newlabel{sec:related}{{2}{4}{Related Work}{section.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Vision--Language Navigation and VLA Models}{4}{subsection.2.1}\protected@file@percent }
 \citation{shah2023gnm}
 \citation{shah2023vint}
 \citation{sridhar2024nomad}
-\@writefile{toc}{\contentsline {section}{\numberline {II}Related Work}{2}{section.2}\protected@file@percent }
-\newlabel{sec:related}{{II}{2}{Related Work}{section.2}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-A}}Vision--Language Navigation and VLA Models}{2}{subsection.2.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-B}}Cross-Embodiment Visual Navigation}{2}{subsection.2.2}\protected@file@percent }
 \citation{shah2023gnm}
 \citation{shah2023vint}
 \citation{sridhar2024nomad}
@@ -34,130 +36,132 @@
 \citation{hu2022lora}
 \citation{lipman2023flow}
 \citation{sridhar2024nomad}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Cross-Embodiment Visual Navigation}{5}{subsection.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Parallel Action Decoding, Metric-Aligned Losses, and Structured Ensembling}{5}{subsection.2.3}\protected@file@percent }
 \citation{kumar2004mbr}
 \citation{bai2025qwen25vl}
 \citation{lcvn2026dataset}
+\@writefile{toc}{\contentsline {section}{\numberline {3}Methodology}{6}{section.3}\protected@file@percent }
+\newlabel{sec:method}{{3}{6}{Methodology}{section.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Problem Formulation and Mathematical Analysis of the WorldNav Composite Score}{6}{subsection.3.1}\protected@file@percent }
+\newlabel{sec:method_problem}{{3.1}{6}{Problem Formulation and Mathematical Analysis of the WorldNav Composite Score}{subsection.3.1}{}}
 \citation{shah2023gnm,shah2023vint}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-C}}Parallel Action Decoding, Metric-Aligned Losses, and Structured Ensembling}{3}{subsection.2.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {III}Methodology}{3}{section.3}\protected@file@percent }
-\newlabel{sec:method}{{III}{3}{Methodology}{section.3}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-A}}Problem Formulation and Mathematical Analysis of the WorldNav Composite Score}{3}{subsection.3.1}\protected@file@percent }
-\newlabel{sec:method_problem}{{\mbox  {III-A}}{3}{Problem Formulation and Mathematical Analysis of the WorldNav Composite Score}{subsection.3.1}{}}
-\newlabel{eq:kin_x}{{1}{3}{Problem Formulation and Mathematical Analysis of the WorldNav Composite Score}{equation.1}{}}
-\newlabel{eq:kin_y}{{2}{3}{Problem Formulation and Mathematical Analysis of the WorldNav Composite Score}{equation.2}{}}
-\newlabel{eq:kin_yaw}{{3}{3}{Problem Formulation and Mathematical Analysis of the WorldNav Composite Score}{equation.3}{}}
-\newlabel{eq:norm_xy}{{4}{3}{Problem Formulation and Mathematical Analysis of the WorldNav Composite Score}{equation.4}{}}
-\newlabel{eq:norm_yaw}{{5}{3}{Problem Formulation and Mathematical Analysis of the WorldNav Composite Score}{equation.5}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces End-to-end architecture of our metric-aligned open-loop visual navigation framework. \textbf  {(a)}~During training, \texttt  {Qwen2.5-VL} (3B/7B) with in-place LLM LoRA encodes the initial RGB image $I_0$, instruction $L$, and $Q=32$ learnable action queries into a parallel \texttt  {TrajectoryRegressionHead}, supervised by differentiable metric-aware and action-frame losses. \textbf  {(b)}~At inference, six cross-scale and mirror-augmented models are combined with enforced mirror-pair symmetry, style-triplet consensus pooling, pooled Minimum Bayes Risk (MBR) decoding, per-source \texttt  {cross\_scale} post-processing, and an automated out-of-fold (OOF) acceptance gate.}}{7}{figure.1}\protected@file@percent }
+\newlabel{fig:architecture}{{1}{7}{End-to-end architecture of our metric-aligned open-loop visual navigation framework. \textbf {(a)}~During training, \texttt {Qwen2.5-VL} (3B/7B) with in-place LLM LoRA encodes the initial RGB image $I_0$, instruction $L$, and $Q=32$ learnable action queries into a parallel \texttt {TrajectoryRegressionHead}, supervised by differentiable metric-aware and action-frame losses. \textbf {(b)}~At inference, six cross-scale and mirror-augmented models are combined with enforced mirror-pair symmetry, style-triplet consensus pooling, pooled Minimum Bayes Risk (MBR) decoding, per-source \texttt {cross\_scale} post-processing, and an automated out-of-fold (OOF) acceptance gate}{figure.1}{}}
+\newlabel{eq:kin_x}{{1}{7}{Problem Formulation and Mathematical Analysis of the WorldNav Composite Score}{equation.1}{}}
+\newlabel{eq:kin_y}{{2}{7}{Problem Formulation and Mathematical Analysis of the WorldNav Composite Score}{equation.2}{}}
+\newlabel{eq:kin_yaw}{{3}{7}{Problem Formulation and Mathematical Analysis of the WorldNav Composite Score}{equation.3}{}}
+\newlabel{eq:norm_xy}{{4}{7}{Problem Formulation and Mathematical Analysis of the WorldNav Composite Score}{equation.4}{}}
+\newlabel{eq:norm_yaw}{{5}{7}{Problem Formulation and Mathematical Analysis of the WorldNav Composite Score}{equation.5}{}}
+\newlabel{eq:score}{{6}{8}{Problem Formulation and Mathematical Analysis of the WorldNav Composite Score}{equation.6}{}}
+\newlabel{eq:frf}{{9}{8}{Problem Formulation and Mathematical Analysis of the WorldNav Composite Score}{equation.9}{}}
+\newlabel{eq:htf}{{10}{8}{Problem Formulation and Mathematical Analysis of the WorldNav Composite Score}{equation.10}{}}
+\newlabel{eq:frf_asym}{{11}{8}{Problem Formulation and Mathematical Analysis of the WorldNav Composite Score}{equation.11}{}}
 \citation{kim2024openvla}
 \citation{kim2025openvlaoft}
 \citation{bai2025qwen25vl}
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces End-to-end architecture of our metric-aligned open-loop visual navigation framework. \textbf  {(a)}~During training, \texttt  {Qwen2.5-VL} (3B/7B) with in-place LLM LoRA encodes the initial RGB image $I_0$, instruction $L$, and $Q=32$ learnable action queries into a parallel \texttt  {TrajectoryRegressionHead}, supervised by differentiable metric-aware and action-frame losses. \textbf  {(b)}~At inference, six cross-scale and mirror-augmented models are combined with enforced mirror-pair symmetry, style-triplet consensus pooling, pooled Minimum Bayes Risk (MBR) decoding, per-source \texttt  {cross\_scale} post-processing, and an automated out-of-fold (OOF) acceptance gate.}}{4}{figure.1}\protected@file@percent }
-\newlabel{fig:architecture}{{1}{4}{End-to-end architecture of our metric-aligned open-loop visual navigation framework. \textbf {(a)}~During training, \texttt {Qwen2.5-VL} (3B/7B) with in-place LLM LoRA encodes the initial RGB image $I_0$, instruction $L$, and $Q=32$ learnable action queries into a parallel \texttt {TrajectoryRegressionHead}, supervised by differentiable metric-aware and action-frame losses. \textbf {(b)}~At inference, six cross-scale and mirror-augmented models are combined with enforced mirror-pair symmetry, style-triplet consensus pooling, pooled Minimum Bayes Risk (MBR) decoding, per-source \texttt {cross\_scale} post-processing, and an automated out-of-fold (OOF) acceptance gate}{figure.1}{}}
-\newlabel{eq:score}{{6}{4}{Problem Formulation and Mathematical Analysis of the WorldNav Composite Score}{equation.6}{}}
-\newlabel{eq:frf}{{9}{4}{Problem Formulation and Mathematical Analysis of the WorldNav Composite Score}{equation.9}{}}
-\newlabel{eq:htf}{{10}{4}{Problem Formulation and Mathematical Analysis of the WorldNav Composite Score}{equation.10}{}}
-\newlabel{eq:frf_asym}{{11}{4}{Problem Formulation and Mathematical Analysis of the WorldNav Composite Score}{equation.11}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-B}}Backbone, In-Place LoRA, and Parallel Trajectory Regression Head (Head B)}{4}{subsection.3.2}\protected@file@percent }
-\newlabel{sec:method_arch}{{\mbox  {III-B}}{4}{Backbone, In-Place LoRA, and Parallel Trajectory Regression Head (Head B)}{subsection.3.2}{}}
 \citation{hu2022lora}
-\@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces Analytical FRF Length Asymmetry for a Collinear Trajectory Scaled by $k = L_{\text  {pred}} / L_{\text  {ref}}$ Under~\eqref  {eq:frf_asym}.}}{5}{table.1}\protected@file@percent }
-\newlabel{tab:frf_asymmetry}{{I}{5}{Analytical FRF Length Asymmetry for a Collinear Trajectory Scaled by $k = L_{\text {pred}} / L_{\text {ref}}$ Under~\eqref {eq:frf_asym}}{table.1}{}}
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-B}1}In-Place LLM LoRA with Vision-Tower Exclusion}{5}{subsubsection.3.2.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-B}2}Learnable Action Query Tokens}{5}{subsubsection.3.2.2}\protected@file@percent }
-\newlabel{eq:query_concat}{{12}{5}{Learnable Action Query Tokens}{equation.12}{}}
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-B}3}Optional TemporalEncoder and Two-Block MLPResNet}{5}{subsubsection.3.2.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-C}}Differentiable Metric-Aware and Action-Frame Losses}{5}{subsection.3.3}\protected@file@percent }
-\newlabel{sec:method_losses}{{\mbox  {III-C}}{5}{Differentiable Metric-Aware and Action-Frame Losses}{subsection.3.3}{}}
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-C}1}Base Pose Regression and Stop Classification}{5}{subsubsection.3.3.1}\protected@file@percent }
-\newlabel{eq:l_pose}{{18}{5}{Base Pose Regression and Stop Classification}{equation.18}{}}
-\newlabel{eq:l_stop}{{19}{5}{Base Pose Regression and Stop Classification}{equation.19}{}}
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-C}2}Metric-Aware Loss (\texttt  {metric\_aware\_loss})}{5}{subsubsection.3.3.2}\protected@file@percent }
-\newlabel{eq:l_metric}{{20}{5}{Metric-Aware Loss (\texttt {metric\_aware\_loss})}{equation.20}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Analytical FRF Length Asymmetry for a Collinear Trajectory Scaled by $k = L_{\text  {pred}} / L_{\text  {ref}}$ Under~\eqref  {eq:frf_asym}.}}{9}{table.1}\protected@file@percent }
+\newlabel{tab:frf_asymmetry}{{1}{9}{Analytical FRF Length Asymmetry for a Collinear Trajectory Scaled by $k = L_{\text {pred}} / L_{\text {ref}}$ Under~\eqref {eq:frf_asym}}{table.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Backbone, In-Place LoRA, and Parallel Trajectory Regression Head (Head B)}{9}{subsection.3.2}\protected@file@percent }
+\newlabel{sec:method_arch}{{3.2}{9}{Backbone, In-Place LoRA, and Parallel Trajectory Regression Head (Head B)}{subsection.3.2}{}}
+\@writefile{toc}{\contentsline {subsubsection}{In-Place LLM LoRA with Vision-Tower Exclusion}{9}{section*.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{Learnable Action Query Tokens}{10}{section*.3}\protected@file@percent }
+\newlabel{eq:query_concat}{{12}{10}{Learnable Action Query Tokens}{equation.12}{}}
+\@writefile{toc}{\contentsline {subsubsection}{Optional TemporalEncoder and Two-Block MLPResNet}{10}{section*.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Differentiable Metric-Aware and Action-Frame Losses}{11}{subsection.3.3}\protected@file@percent }
+\newlabel{sec:method_losses}{{3.3}{11}{Differentiable Metric-Aware and Action-Frame Losses}{subsection.3.3}{}}
+\@writefile{toc}{\contentsline {subsubsection}{Base Pose Regression and Stop Classification}{11}{section*.5}\protected@file@percent }
+\newlabel{eq:l_pose}{{18}{11}{Base Pose Regression and Stop Classification}{equation.18}{}}
+\newlabel{eq:l_stop}{{19}{11}{Base Pose Regression and Stop Classification}{equation.19}{}}
+\@writefile{toc}{\contentsline {subsubsection}{Metric-Aware Loss (\texttt  {metric\_aware\_loss})}{11}{section*.6}\protected@file@percent }
+\newlabel{eq:l_metric}{{20}{11}{Metric-Aware Loss (\texttt {metric\_aware\_loss})}{equation.20}{}}
+\newlabel{eq:l_len}{{22}{11}{Metric-Aware Loss (\texttt {metric\_aware\_loss})}{equation.22}{}}
+\newlabel{eq:l_head}{{23}{12}{Metric-Aware Loss (\texttt {metric\_aware\_loss})}{equation.23}{}}
+\@writefile{toc}{\contentsline {subsubsection}{Action-Frame and Endpoint Loss (\texttt  {action\_frame\_loss})}{12}{section*.7}\protected@file@percent }
+\newlabel{eq:rot_pred}{{24}{12}{Action-Frame and Endpoint Loss (\texttt {action\_frame\_loss})}{equation.24}{}}
+\newlabel{eq:rot_gt}{{25}{12}{Action-Frame and Endpoint Loss (\texttt {action\_frame\_loss})}{equation.25}{}}
+\newlabel{eq:l_act}{{28}{12}{Action-Frame and Endpoint Loss (\texttt {action\_frame\_loss})}{equation.28}{}}
+\@writefile{toc}{\contentsline {subsubsection}{Differentiable FRF Proxy and Total Objective}{12}{section*.8}\protected@file@percent }
+\newlabel{eq:l_total}{{30}{12}{Differentiable FRF Proxy and Total Objective}{equation.30}{}}
 \citation{kumar2004mbr}
-\newlabel{eq:l_len}{{22}{6}{Metric-Aware Loss (\texttt {metric\_aware\_loss})}{equation.22}{}}
-\newlabel{eq:l_head}{{23}{6}{Metric-Aware Loss (\texttt {metric\_aware\_loss})}{equation.23}{}}
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-C}3}Action-Frame and Endpoint Loss (\texttt  {action\_frame\_loss})}{6}{subsubsection.3.3.3}\protected@file@percent }
-\newlabel{eq:rot_pred}{{24}{6}{Action-Frame and Endpoint Loss (\texttt {action\_frame\_loss})}{equation.24}{}}
-\newlabel{eq:rot_gt}{{25}{6}{Action-Frame and Endpoint Loss (\texttt {action\_frame\_loss})}{equation.25}{}}
-\newlabel{eq:l_act}{{28}{6}{Action-Frame and Endpoint Loss (\texttt {action\_frame\_loss})}{equation.28}{}}
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-C}4}Differentiable FRF Proxy and Total Objective}{6}{subsubsection.3.3.4}\protected@file@percent }
-\newlabel{eq:l_total}{{30}{6}{Differentiable FRF Proxy and Total Objective}{equation.30}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-D}}Inference Post-Processing, Mirror TTA, Six-Model Pooled MBR, Cross-Scale Adaptation, and OOF Gating}{6}{subsection.3.4}\protected@file@percent }
-\newlabel{sec:method_inference}{{\mbox  {III-D}}{6}{Inference Post-Processing, Mirror TTA, Six-Model Pooled MBR, Cross-Scale Adaptation, and OOF Gating}{subsection.3.4}{}}
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-D}1}Mirror Test-Time Augmentation (Mirror TTA)}{6}{subsubsection.3.4.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-D}2}Six-Model Cross-Scale Ensemble with Symmetric Mirror Weights}{6}{subsubsection.3.4.2}\protected@file@percent }
-\newlabel{eq:mirror_sym}{{32}{6}{Six-Model Cross-Scale Ensemble with Symmetric Mirror Weights}{equation.32}{}}
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-D}3}Style-Triplet Consensus Pooling}{6}{subsubsection.3.4.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-D}4}Pooled Minimum Bayes Risk (MBR) Decoding}{6}{subsubsection.3.4.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}Inference Post-Processing, Mirror TTA, Six-Model Pooled MBR, Cross-Scale Adaptation, and OOF Gating}{13}{subsection.3.4}\protected@file@percent }
+\newlabel{sec:method_inference}{{3.4}{13}{Inference Post-Processing, Mirror TTA, Six-Model Pooled MBR, Cross-Scale Adaptation, and OOF Gating}{subsection.3.4}{}}
+\@writefile{toc}{\contentsline {subsubsection}{Mirror Test-Time Augmentation (Mirror TTA)}{13}{section*.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{Six-Model Cross-Scale Ensemble with Symmetric Mirror Weights}{13}{section*.10}\protected@file@percent }
+\newlabel{eq:mirror_sym}{{32}{13}{Six-Model Cross-Scale Ensemble with Symmetric Mirror Weights}{equation.32}{}}
+\@writefile{toc}{\contentsline {subsubsection}{Style-Triplet Consensus Pooling}{13}{section*.11}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{Pooled Minimum Bayes Risk (MBR) Decoding}{14}{section*.12}\protected@file@percent }
+\newlabel{eq:mbr_util}{{34}{14}{Pooled Minimum Bayes Risk (MBR) Decoding}{equation.34}{}}
+\@writefile{toc}{\contentsline {subsubsection}{Unwrapped Yaw, Deadband, Length Shrink, and Per-Source Cross-Scale Post-Processing}{14}{section*.13}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{Out-of-Fold (OOF) Acceptance Gate}{14}{section*.14}\protected@file@percent }
 \citation{lcvn2026dataset}
 \citation{shah2023gnm}
-\newlabel{eq:mbr_util}{{34}{7}{Pooled Minimum Bayes Risk (MBR) Decoding}{equation.34}{}}
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-D}5}Unwrapped Yaw, Deadband, Length Shrink, and Per-Source \texttt  {cross\_scale} Post-Processing}{7}{subsubsection.3.4.5}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-D}6}Out-of-Fold (OOF) Acceptance Gate}{7}{subsubsection.3.4.6}\protected@file@percent }
-\newlabel{eq:oof_gate}{{35}{7}{Out-of-Fold (OOF) Acceptance Gate}{equation.35}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces Cross-Embodiment Kinematic Statistics of the Five \texttt  {fly1113/LCVN} Robot Sources and Aggregate Fallback (\texttt  {geometry.py}).}}{7}{table.2}\protected@file@percent }
-\newlabel{tab:lcvn_sources}{{II}{7}{Cross-Embodiment Kinematic Statistics of the Five \texttt {fly1113/LCVN} Robot Sources and Aggregate Fallback (\texttt {geometry.py})}{table.2}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {IV}Experimental Setup}{7}{section.4}\protected@file@percent }
-\newlabel{sec:setup}{{IV}{7}{Experimental Setup}{section.4}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-A}}Dataset and Cross-Embodiment Characteristics}{7}{subsection.4.1}\protected@file@percent }
-\newlabel{subsec:dataset}{{\mbox  {IV-A}}{7}{Dataset and Cross-Embodiment Characteristics}{subsection.4.1}{}}
+\newlabel{eq:oof_gate}{{35}{15}{Out-of-Fold (OOF) Acceptance Gate}{equation.35}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Experimental Setup}{15}{section.4}\protected@file@percent }
+\newlabel{sec:setup}{{4}{15}{Experimental Setup}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Dataset and Cross-Embodiment Characteristics}{15}{subsection.4.1}\protected@file@percent }
+\newlabel{subsec:dataset}{{4.1}{15}{Dataset and Cross-Embodiment Characteristics}{subsection.4.1}{}}
 \citation{bai2025qwen25vl}
 \citation{hu2022lora}
 \citation{kim2025openvlaoft}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Cross-Embodiment Kinematic Statistics of the Five \texttt  {fly1113/LCVN} Robot Sources and Aggregate Fallback (\texttt  {geometry.py}).}}{16}{table.2}\protected@file@percent }
+\newlabel{tab:lcvn_sources}{{2}{16}{Cross-Embodiment Kinematic Statistics of the Five \texttt {fly1113/LCVN} Robot Sources and Aggregate Fallback (\texttt {geometry.py})}{table.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Stream-Extract Data Pipeline and Training Protocol}{16}{subsection.4.2}\protected@file@percent }
+\newlabel{subsec:training_protocol}{{4.2}{16}{Stream-Extract Data Pipeline and Training Protocol}{subsection.4.2}{}}
 \citation{kumar2004mbr}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-B}}Stream-Extract Data Pipeline and Training Protocol}{8}{subsection.4.2}\protected@file@percent }
-\newlabel{subsec:training_protocol}{{\mbox  {IV-B}}{8}{Stream-Extract Data Pipeline and Training Protocol}{subsection.4.2}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-C}}Iterative Development Phases (A--J) and Regression Verification}{8}{subsection.4.3}\protected@file@percent }
-\newlabel{subsec:phases_regression}{{\mbox  {IV-C}}{8}{Iterative Development Phases (A--J) and Regression Verification}{subsection.4.3}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {V}Results and Analysis}{8}{section.5}\protected@file@percent }
-\newlabel{sec:results}{{V}{8}{Results and Analysis}{section.5}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {III}{\ignorespaces Summary of Iterative Development Phases (A--J) in \texttt  {worldnav/}, Core Artifacts, and Engineering Outcomes.}}{9}{table.3}\protected@file@percent }
-\newlabel{tab:phases_aj}{{III}{9}{Summary of Iterative Development Phases (A--J) in \texttt {worldnav/}, Core Artifacts, and Engineering Outcomes}{table.3}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-A}}Overall Benchmark Progression Across Five Robot Sources}{9}{subsection.5.1}\protected@file@percent }
-\newlabel{subsec:overall_progression}{{\mbox  {V-A}}{9}{Overall Benchmark Progression Across Five Robot Sources}{subsection.5.1}{}}
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {V-A}1}Dominant Contribution of Per-Source Length and Stop Calibration}{9}{subsubsection.5.1.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {V-A}2}Unseen Outdoor Generalization (\texttt  {tartan\_drive})}{9}{subsubsection.5.1.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {V-A}3}Metric-Aligned Trade-Off on Seen Outdoor Navigation (\texttt  {scand})}{9}{subsubsection.5.1.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {V-A}4}Non-Monotonic 7B Scaling on Indoor/Mixed Domains and HTF Invariance}{9}{subsubsection.5.1.4}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {IV}{\ignorespaces Quantitative Benchmark Progression Across Five Robot Sources on \texttt  {fly1113/LCVN} (Phases~G--I). Best Composite \texttt  {Score} Per Source is Highlighted in \textbf  {Bold}.}}{10}{table.4}\protected@file@percent }
-\newlabel{tab:main_results}{{IV}{10}{Quantitative Benchmark Progression Across Five Robot Sources on \texttt {fly1113/LCVN} (Phases~G--I). Best Composite \texttt {Score} Per Source is Highlighted in \textbf {Bold}}{table.4}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-B}}Cross-Scale Adaptation vs.\ Unscaled 7B TTA}{10}{subsection.5.2}\protected@file@percent }
-\newlabel{subsec:cross_scale_vs_tta}{{\mbox  {V-B}}{10}{Cross-Scale Adaptation vs.\ Unscaled 7B TTA}{subsection.5.2}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {V}{\ignorespaces Phase~H Comparison: \texttt  {cross\_scale} vs.\ \texttt  {7b\_tta\_support} (\texttt  {Score}).}}{10}{table.5}\protected@file@percent }
-\newlabel{tab:cross_vs_tta}{{V}{10}{Phase~H Comparison: \texttt {cross\_scale} vs.\ \texttt {7b\_tta\_support} (\texttt {Score})}{table.5}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {VI}{\ignorespaces Final Phase~I Accepted Per-Source Hyperparameters (\texttt  {phase\_i\_metrics\_eval.json}) and Coordinate Search Ranges.}}{11}{table.6}\protected@file@percent }
-\newlabel{tab:phase_i_hyperparams}{{VI}{11}{Final Phase~I Accepted Per-Source Hyperparameters (\texttt {phase\_i\_metrics\_eval.json}) and Coordinate Search Ranges}{table.6}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Phase~I geometric fidelity (\texttt  {FRF} vs.\ \texttt  {HTF}) across five robot sources ordered by decreasing \texttt  {HTF}, highlighting the $0.257$ outdoor--indoor heading gap.}}{11}{figure.2}\protected@file@percent }
-\newlabel{fig:frf_htf_gap}{{2}{11}{Phase~I geometric fidelity (\texttt {FRF} vs.\ \texttt {HTF}) across five robot sources ordered by decreasing \texttt {HTF}, highlighting the $0.257$ outdoor--indoor heading gap}{figure.2}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-C}}Indoor vs.\ Outdoor Geometric Fidelity Gap}{11}{subsection.5.3}\protected@file@percent }
-\newlabel{subsec:indoor_outdoor_gap}{{\mbox  {V-C}}{11}{Indoor vs.\ Outdoor Geometric Fidelity Gap}{subsection.5.3}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-D}}Out-of-Fold Acceptance Gating: Honest Negative Result on Phase~I2}{11}{subsection.5.4}\protected@file@percent }
-\newlabel{subsec:oof_gating}{{\mbox  {V-D}}{11}{Out-of-Fold Acceptance Gating: Honest Negative Result on Phase~I2}{subsection.5.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Data Leakage Prevention}{17}{subsection.4.3}\protected@file@percent }
+\newlabel{subsec:leakage}{{4.3}{17}{Data Leakage Prevention}{subsection.4.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Iterative Development Phases (A--J) and Regression Verification}{17}{subsection.4.4}\protected@file@percent }
+\newlabel{subsec:phases_regression}{{4.4}{17}{Iterative Development Phases (A--J) and Regression Verification}{subsection.4.4}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Results and Analysis}{18}{section.5}\protected@file@percent }
+\newlabel{sec:results}{{5}{18}{Results and Analysis}{section.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Overall Benchmark Progression Across Five Robot Sources}{18}{subsection.5.1}\protected@file@percent }
+\newlabel{subsec:overall_progression}{{5.1}{18}{Overall Benchmark Progression Across Five Robot Sources}{subsection.5.1}{}}
+\@writefile{toc}{\contentsline {subsubsection}{Dominant Contribution of Per-Source Length and Stop Calibration}{19}{section*.15}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{Unseen Outdoor Generalization (\texttt  {tartan\_drive})}{19}{section*.16}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{Metric-Aligned Trade-Off on Seen Outdoor Navigation (\texttt  {scand})}{19}{section*.17}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{Non-Monotonic 7B Scaling on Indoor/Mixed Domains and HTF Invariance}{19}{section*.18}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Cross-Scale Adaptation vs.\ Unscaled 7B TTA}{20}{subsection.5.2}\protected@file@percent }
+\newlabel{subsec:cross_scale_vs_tta}{{5.2}{20}{Cross-Scale Adaptation vs.\ Unscaled 7B TTA}{subsection.5.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Phase~I geometric fidelity (\texttt  {FRF} vs.\ \texttt  {HTF}) across five robot sources ordered by decreasing \texttt  {HTF}, highlighting the $0.257$ outdoor--indoor heading gap.}}{21}{figure.2}\protected@file@percent }
+\newlabel{fig:frf_htf_gap}{{2}{21}{Phase~I geometric fidelity (\texttt {FRF} vs.\ \texttt {HTF}) across five robot sources ordered by decreasing \texttt {HTF}, highlighting the $0.257$ outdoor--indoor heading gap}{figure.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Indoor vs.\ Outdoor Geometric Fidelity Gap}{21}{subsection.5.3}\protected@file@percent }
+\newlabel{subsec:indoor_outdoor_gap}{{5.3}{21}{Indoor vs.\ Outdoor Geometric Fidelity Gap}{subsection.5.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.4}Out-of-Fold Acceptance Gating: Honest Negative Result on Phase~I2}{22}{subsection.5.4}\protected@file@percent }
+\newlabel{subsec:oof_gating}{{5.4}{22}{Out-of-Fold Acceptance Gating: Honest Negative Result on Phase~I2}{subsection.5.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.5}Failure Mode Taxonomy}{22}{subsection.5.5}\protected@file@percent }
+\newlabel{subsec:failure_taxonomy}{{5.5}{22}{Failure Mode Taxonomy}{subsection.5.5}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {6}Limitations and Future Work}{23}{section.6}\protected@file@percent }
+\newlabel{sec:limitations}{{6}{23}{Limitations and Future Work}{section.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.1}Current Limitations}{23}{subsection.6.1}\protected@file@percent }
 \citation{lipman2023flow}
 \citation{cheng2024navila}
-\@writefile{lot}{\contentsline {table}{\numberline {VII}{\ignorespaces Out-of-Fold (OOF) Validation and Acceptance Gate Results Across Phases~H, I, and I2.}}{12}{table.7}\protected@file@percent }
-\newlabel{tab:oof_gate}{{VII}{12}{Out-of-Fold (OOF) Validation and Acceptance Gate Results Across Phases~H, I, and I2}{table.7}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-E}}Failure Mode Taxonomy}{12}{subsection.5.5}\protected@file@percent }
-\newlabel{subsec:failure_taxonomy}{{\mbox  {V-E}}{12}{Failure Mode Taxonomy}{subsection.5.5}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {VI}Limitations and Future Work}{12}{section.6}\protected@file@percent }
-\newlabel{sec:limitations}{{VI}{12}{Limitations and Future Work}{section.6}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-A}}Current Limitations}{12}{subsection.6.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-B}}Future Directions}{12}{subsection.6.2}\protected@file@percent }
-\bibstyle{IEEEtran}
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.2}Future Directions}{24}{subsection.6.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {7}Conclusion}{24}{section.7}\protected@file@percent }
+\newlabel{sec:conclusion}{{7}{24}{Conclusion}{section.7}{}}
+\bibstyle{splncs04}
 \bibdata{references}
-\bibcite{krantz2020vlnce}{1}
+\bibcite{bai2025qwen25vl}{1}
 \bibcite{cheng2024navila}{2}
-\bibcite{lcvn2026dataset}{3}
-\bibcite{kim2024openvla}{4}
-\bibcite{bai2025qwen25vl}{5}
-\bibcite{hu2022lora}{6}
-\bibcite{kim2025openvlaoft}{7}
-\bibcite{kumar2004mbr}{8}
-\bibcite{shah2023gnm}{9}
-\bibcite{shah2023vint}{10}
-\bibcite{sridhar2024nomad}{11}
-\bibcite{lipman2023flow}{12}
-\@writefile{toc}{\contentsline {section}{\numberline {VII}Conclusion}{13}{section.7}\protected@file@percent }
-\newlabel{sec:conclusion}{{VII}{13}{Conclusion}{section.7}{}}
-\@writefile{toc}{\contentsline {section}{References}{13}{section*.1}\protected@file@percent }
-\gdef \@abspage@last{13}
+\bibcite{hu2022lora}{3}
+\bibcite{kim2025openvlaoft}{4}
+\bibcite{kim2024openvla}{5}
+\bibcite{krantz2020vlnce}{6}
+\bibcite{kumar2004mbr}{7}
+\bibcite{lipman2023flow}{8}
+\bibcite{lcvn2026dataset}{9}
+\bibcite{shah2023gnm}{10}
+\bibcite{shah2023vint}{11}
+\bibcite{sridhar2024nomad}{12}
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Summary of Iterative Development Phases (A--J) in \texttt  {worldnav/}, Core Artifacts, and Engineering Outcomes.}}{26}{table.3}\protected@file@percent }
+\newlabel{tab:phases_aj}{{3}{26}{Summary of Iterative Development Phases (A--J) in \texttt {worldnav/}, Core Artifacts, and Engineering Outcomes}{table.3}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Quantitative Benchmark Progression Across Five Robot Sources on \texttt  {fly1113/LCVN} (Phases~G--I). Best Composite \texttt  {Score} Per Source is Highlighted in \textbf  {Bold}.}}{27}{table.4}\protected@file@percent }
+\newlabel{tab:main_results}{{4}{27}{Quantitative Benchmark Progression Across Five Robot Sources on \texttt {fly1113/LCVN} (Phases~G--I). Best Composite \texttt {Score} Per Source is Highlighted in \textbf {Bold}}{table.4}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Phase~H Comparison: \texttt  {cross\_scale} vs.\ \texttt  {7b\_tta\_support} (\texttt  {Score}).}}{27}{table.5}\protected@file@percent }
+\newlabel{tab:cross_vs_tta}{{5}{27}{Phase~H Comparison: \texttt {cross\_scale} vs.\ \texttt {7b\_tta\_support} (\texttt {Score})}{table.5}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {6}{\ignorespaces Final Phase~I Accepted Per-Source Hyperparameters (\texttt  {phase\_i\_metrics\_eval.json}) and Coordinate Search Ranges.}}{27}{table.6}\protected@file@percent }
+\newlabel{tab:phase_i_hyperparams}{{6}{27}{Final Phase~I Accepted Per-Source Hyperparameters (\texttt {phase\_i\_metrics\_eval.json}) and Coordinate Search Ranges}{table.6}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {7}{\ignorespaces Out-of-Fold (OOF) Validation and Acceptance Gate Results Across Phases~H, I, and I2.}}{28}{table.7}\protected@file@percent }
+\newlabel{tab:oof_gate}{{7}{28}{Out-of-Fold (OOF) Validation and Acceptance Gate Results Across Phases~H, I, and I2}{table.7}{}}
+\gdef \@abspage@last{28}
