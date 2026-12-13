@@ -6,7 +6,7 @@
 
 To overcome the step-index drift, heading discontinuities, asymmetric length penalties, and cross-embodiment stride disparities of open-loop language-conditioned visual navigation (LCVN), we design a unified metric-aligned training and inference framework built upon \texttt{Qwen2.5-VL}~\cite{bai2025qwen25vl}. Figure~\ref{fig:architecture} illustrates the complete two-stage pipeline, separating end-to-end differentiable training of our parallel trajectory regression head (\texttt{Head B}) from multi-model, source-calibrated inference and out-of-fold (OOF) gated ensembling.
 
-\begin{figure}[t]
+\begin{figure}[htbp]
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
@@ -47,7 +47,7 @@ To overcome the step-index drift, heading discontinuities, asymmetric length pen
 \node[box, text width=34mm, right=of t_in] (t_vlm) {
     \textbf{Qwen2.5-VL (3B/7B)}\\
     In-Place LLM LoRA\\
-    ($r{=}16, \alpha{=}32$; ViT frozen)
+    ($r{=}16/32, \alpha{=}32/64$; ViT frozen)
 };
 
 \node[cyanbox, text width=30mm, right=of t_vlm] (t_q) {
@@ -214,7 +214,7 @@ k, & 0 \le k \le 1, \\
 \end{equation}
 At the optimum $k = 1$, the left derivative is $\partial_- \text{FRF}(1) = +1$, whereas the right derivative is $\partial_+ \text{FRF}(1) = -2$: locally, \emph{overshooting the route incurs twice the FRF penalty of an identical undershoot}. Table~\ref{tab:frf_asymmetry} quantifies this cliff across $k \in \{0.8, 0.9, 1.0, 1.1, 1.2\}$: a $+20\%$ overshoot drops FRF to $0.67$ ($-0.33$), whereas a $-20\%$ undershoot retains $0.80$ ($-0.20$). Standard symmetric $L_1$/$L_2$ regression losses are blind to this asymmetry, motivating both our asymmetric length loss ($\beta_{\text{over}} = 2.5$) in Section~\ref{sec:method_losses} and conservative length shrinking ($\alpha_{\text{shrink}} \le 0.98$) in Section~\ref{sec:method_inference}.
 
-\begin{table}[t]
+\begin{table}[htbp]
 \centering
 \caption{Analytical FRF Length Asymmetry for a Collinear Trajectory Scaled by $k = L_{\text{pred}} / L_{\text{ref}}$ Under~\eqref{eq:frf_asym}.}
 \label{tab:frf_asymmetry}
@@ -241,7 +241,7 @@ Scale $k$ & Shape $1{-}|k{-}1|$ & Length $\min(1, 1/k)$ & $\text{FRF}(k)$ & Pena
 Early Vision--Language--Action (VLA) models decode robot actions autoregressively as discretized text tokens~\cite{kim2024openvla}, which in open-loop navigation suffers from exposure bias, step-index drift under sparse waypoints, and sequential decoding latency. Inspired by OpenVLA-OFT~\cite{kim2025openvlaoft}, we replace autoregressive action generation with a single-pass parallel continuous regression architecture (\texttt{Head B}) built on top of \texttt{Qwen2.5-VL-3B-Instruct} ($H = 2048$) and \texttt{Qwen2.5-VL-7B-Instruct} ($H = 3584$)~\cite{bai2025qwen25vl}.
 
 \subsubsection{In-Place LLM LoRA with Vision-Tower Exclusion}
-To adapt the pretrained multimodal backbone efficiently while preserving the exact module tree required by our wrapper (\texttt{HeadBModel} invokes \texttt{base\_model.model} and \texttt{get\_input\_embeddings} directly), we inject low-rank adapters~\cite{hu2022lora} \emph{in place} via \texttt{inject\_head\_b\_lora} (backed by PEFT's \texttt{inject\_adapter\_in\_model}) rather than wrapping the model in a proxy container. We configure rank $r = 16$, scaling $\alpha = 32$ ($\alpha / r = 2.0$), and $\texttt{bias} = \text{"none"}$ across all seven language-model linear projections (\texttt{q\_proj}, \texttt{k\_proj}, \texttt{v\_proj}, \texttt{o\_proj}, \texttt{gate\_proj}, \texttt{up\_proj}, \texttt{down\_proj}).
+To adapt the pretrained multimodal backbone efficiently while preserving the exact module tree required by our wrapper (\texttt{HeadBModel} invokes \texttt{base\_model.model} and \texttt{get\_input\_embeddings} directly), we inject low-rank adapters~\cite{hu2022lora} \emph{in place} via \texttt{inject\_head\_b\_lora} (backed by PEFT's \texttt{inject\_adapter\_in\_model}) rather than wrapping the model in a proxy container. We configure rank $r = 16$, scaling $\alpha = 32$ for the 3B branches and $r = 32$, $\alpha = 64$ for the 7B FRF branch (preserving $\alpha / r = 2.0$), with $\texttt{bias} = \text{"none"}$ across all seven language-model linear projections (\texttt{q\_proj}, \texttt{k\_proj}, \texttt{v\_proj}, \texttt{o\_proj}, \texttt{gate\_proj}, \texttt{up\_proj}, \texttt{down\_proj}).
 
 Crucially, Qwen2.5-VL's ViT vision encoder also names its feed-forward layers \texttt{gate\_proj}, \texttt{up\_proj}, and \texttt{down\_proj}. Na\"ive substring matching would inadvertently unfreeze vision MLP blocks and distort pretrained spatial features. We therefore filter target modules using a negative-lookahead regular expression:
 \begin{center}
@@ -274,6 +274,9 @@ Each query representation $\tilde{\mathbf{h}}_t \in \mathbb{R}^{H}$ is then proj
 \hat{\mathbf{y}}_t &= \mathbf{W}_{\text{out}}\,\mathrm{LN}_2(\mathbf{u}^{(2)}) + \mathbf{b}_{\text{out}} \in \mathbb{R}^{4}.
 \end{align}
 Stacking across all $Q = 32$ queries produces a tensor $\hat{\mathbf{Y}} \in \mathbb{R}^{B \times 32 \times 4}$, which is split into normalized local poses $\hat{\mathbf{p}}_t = (\hat{x}_t, \hat{y}_t, \hat{\psi}_t)$ and per-step stopping logits $\hat{z}_t^{\text{stop}}$. Predicting all $32$ future waypoints and stop probabilities in parallel eliminates autoregressive error compounding and covers the full $T \le 26$ LCVN horizon with headroom.
+
+\subsubsection{Dual-Image RGB-D Temporal Variant (Phase~J)}
+To test whether explicit geometric depth cues mitigate single-frame indoor scale ambiguity, our Phase~J variant (\texttt{3b\_rgbd}) feeds a dual-image multimodal prompt into \texttt{Qwen2.5-VL-3B}: the initial RGB frame $I_0$ ($392\times 392$) paired with a monocular relative depth map ($224\times 224$) generated offline via \texttt{Depth-Anything-V2-Small}~\cite{yang2024depthanythingv2}, decoded through a 2-layer \texttt{TemporalEncoder} ahead of \texttt{MLPResNet}.
 
 % ------------------------------------------------------------------------------
 \subsection{Differentiable Metric-Aware and Action-Frame Losses}
@@ -369,8 +372,8 @@ w_3 = w_4 = \frac{w_3 + w_4}{2}, \qquad w_5 = w_6 = \frac{w_5 + w_6}{2},
 \end{equation}
 pairing (\texttt{v2\_392}, \texttt{v2\_392\_mirror}) and (\texttt{qwen7b}, \texttt{qwen7b\_mirror}). Raw normalized poses and stop probabilities are linearly blended across $\mathcal{M}$ prior to truncation.
 
-\subsubsection{Style-Triplet Consensus Pooling}
-In \texttt{fly1113/LCVN}, each physical trajectory appears as a style triplet sharing the exact initial image $I_0$ paired with three linguistic phrasings (\textit{concise}, \textit{intricate}, \textit{landmark-grounded}). Grouping episodes by SHA-256 image digest (or path prefix fallback), we weight each style $i \in \{1, 2, 3\}$ by its lexical detail score $u_i \propto \max(1, |\text{words}_i| + 5\,|\text{clues}_i|)^{0.7}$ ($\sum_i u_i = 1$), where $\text{clues}_i$ counts directional and numeric keywords. Before stop truncation, we compute a consensus trajectory $(\bar{\mathbf{p}}_t, \bar{s}_t)$ using linear averaging for $(x, y, s)$ and a circular mean over unwrapped yaws:
+\subsubsection{Style-Triplet Consensus Pooling (Transductive Benchmark Extension)}
+In \texttt{fly1113/LCVN}, each physical trajectory appears as a style triplet sharing the exact initial image $I_0$ paired with three linguistic phrasings (\textit{concise}, \textit{intricate}, \textit{landmark-grounded}). \emph{Scope clarification:} grouping evaluation episodes by SHA-256 image digest is a \textbf{transductive, benchmark-specific} post-processing mechanism and is disabled ($\alpha_{\text{pool}}=1.0$) in single-instruction robot deployment. We therefore isolate strict single-episode performance (\texttt{no\_pool}) from transductive triplet pooling in Section~\ref{sec:results}. When enabled for grouped benchmark evaluation, we weight each style $i \in \{1, 2, 3\}$ by its lexical detail score $u_i \propto \max(1, |\text{words}_i| + 5\,|\text{clues}_i|)^{0.7}$ ($\sum_i u_i = 1$), where $\text{clues}_i$ counts directional and numeric keywords. Before stop truncation, we compute a consensus trajectory $(\bar{\mathbf{p}}_t, \bar{s}_t)$ using linear averaging for $(x, y, s)$ and a circular mean over unwrapped yaws:
 \begin{equation}
 \bar{\psi}_t = \mathrm{atan2}\!\left(\sum_{i} u_i \sin\hat{\psi}_{i,t},\; \sum_{i} u_i \cos\hat{\psi}_{i,t}\right),
 \end{equation}
