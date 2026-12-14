@@ -218,22 +218,70 @@ Song song đó, mọi cấu hình tinh chỉnh trên tập validation đều ph�
 \end{equation}
 Cơ chế này đảm bảo các mức cải thiện báo cáo ở Chương~5 là tín hiệu tổng quát hóa thật chứ không phải hiện tượng quá khớp hậu xử lý.
 
-\section{Thiết kế LCVN --- Phiên bản 2 (Hướng độc lập)}
+\section{Thiết kế LCVN --- Phiên bản 2 (\texttt{RCMG-M})}
 \label{sec:lcvn_v2_design}
 
-Song song với Phiên bản 1, thành viên Nguyễn Tấn Lộc phát triển độc lập \textbf{LCVN Phiên bản 2} nhằm khám phá một hướng cải tiến kiến trúc/huấn luyện khác trên cùng bài toán và tập dữ liệu \texttt{fly1113/LCVN}. Mục tiêu của việc duy trì hai phiên bản song song trong Giai đoạn 1 là so sánh khách quan hiệu quả giữa hai triết lý thiết kế trước khi tiến hành hợp nhất ở Giai đoạn 2.
-
-\begin{editnote}[Khung thiết kế LCVN Phiên bản 2 --- Anh Nguyễn Tấn Lộc điền chi tiết]
-Phần này được giữ cấu trúc gọn theo đúng thống nhất nhóm; anh Lộc cập nhật các ý sau từ bản trên máy mình:
-\begin{itemize}
-    \item \textbf{Ý tưởng cốt lõi \& điểm khác biệt:} Phiên bản 2 tiếp cận bài toán open-loop từ góc độ nào khác với bài báo gốc \texttt{LCVN-Uni} và Phiên bản 1 (ví dụ: backbone VLM khác, cách mã hóa hành động/token, cơ chế dự đoán điểm dừng hoặc chiến lược huấn luyện riêng)?
-    \item \textbf{Sơ đồ khối kiến trúc Phiên bản 2:} Mô tả ngắn gọn các khối chính (Encoder ảnh $\rightarrow$ Kết hợp ngôn ngữ $\rightarrow$ Bộ giải mã quỹ đạo $\rightarrow$ Hậu xử lý nếu có).
-    \item \textbf{Điểm bổ trợ dự kiến với Phiên bản 1:} Chỉ rõ khía cạnh mà Phiên bản 2 xử lý tốt (tốc độ, độ chính xác rẽ, hay độ gọn nhẹ) để làm cơ sở ghép với Phiên bản 1 ở Giai đoạn 2.
-\end{itemize}
-\end{editnote}
+Song song với Phiên bản 1, thành viên Nguyễn Tấn Lộc phát triển độc lập \textbf{LCVN Phiên bản 2} xoay quanh kiến trúc \textbf{RCMG-M} (\textit{Scale-Equivariant Robot-Anchor Factorization}). Thay vì dựa vào VLM quy mô lớn kèm hậu xử lý, Phiên bản 2 giải quyết bài toán điều hướng quỹ đạo mở bằng cách tách biến hình học và phân rã tỷ lệ theo từng nền tảng robot ngay trong thiết kế mô hình, nhắm trực tiếp vào Thách thức C1 và C2.
 
 \subsection{Tổng quan hướng tiếp cận và Kiến trúc Phiên bản 2}
-\textit{[Trình bày tóm tắt trong 2--3 đoạn văn về kiến trúc tổng quan của LCVN Phiên bản 2, nêu rõ các thành phần được nâng cấp so với bài báo gốc \texttt{LCVN-Uni}, lý do chọn kiến trúc và cách xử lý đầu vào $(I_0, L)$ thành chuỗi quỹ đạo đầu ra.]}
+
+Động lực thiết kế của \texttt{RCMG-M} bắt nguồn từ sự chênh lệch lớn về kích thước thân và sải bước giữa các nền tảng robot trong LCVN, khiến sai số tổng quãng đường di chuyển trở thành nguồn sai số chi phối khi chuyển giao sang robot mới. Khi một mạng đa robot hồi quy trực tiếp độ dài tuyệt đối, đặc trưng thị giác (độ cao camera, phối cảnh) dễ gắn liền với thang đo của các robot huấn luyện; nếu chuyển sang robot chưa thấy bằng cách chỉ cộng dịch tỷ lệ ở bước hậu xử lý, mô hình dễ gặp hiện tượng \textit{đếm trùng tỷ lệ thị giác} (\textit{visual-scale double-counting}). Do đó, \texttt{RCMG-M} được thiết kế cho chế độ \textbf{thích nghi không cập nhật gradient từ tập hỗ trợ không nhãn}: với mỗi robot mới $r$, hệ thống chỉ dùng một tập nhỏ $\mathcal{D}_r = \{\tau_i\}_{i=1}^{n_r}$ gồm các quỹ đạo \textit{chỉ chứa tư thế} (không ảnh, không câu lệnh, không siêu dữ liệu cơ khí và không cập nhật trọng số).
+
+Để tách độc lập hình dạng đường đi khỏi thang đo mét của từng nền tảng, mọi quỹ đạo phẳng trong hệ tọa độ xuất phát được biểu diễn bởi bộ ba tách biến gồm hình dạng đơn vị $U$, tổng chiều dài cung $L$ và số bước $T$:
+\begin{equation}
+    \tau \;\equiv\; (U,\; L,\; T), \qquad
+    U = \left[ \frac{x(s_k)}{L},\; \frac{y(s_k)}{L},\; \psi(s_k) \right]_{k=1}^{16}, \quad
+    s_k = \frac{k}{16}L,
+    \label{eq:rcmg_repr}
+\end{equation}
+trong đó $(x, y)$ được lấy mẫu đều theo chiều dài cung và chuẩn hóa theo $L$ (kẹp dưới ở ngưỡng dương nhỏ trong không gian logarit), còn $\psi$ là góc hướng liên tục (\textit{unwrapped heading}). Với biểu diễn~\eqref{eq:rcmg_repr}, phép phóng đại không gian chỉ tác động lên $L$ mà giữ bất biến $U$ và $T$.
+
+Trên nền biểu diễn đó, \texttt{RCMG-M} phân rã mục tiêu logarit độ dài ở cả huấn luyện lẫn suy luận thành một \textbf{neo tỷ lệ không tham số} $\mu_r$ và một \textbf{phần dư tương đối} $\hat{\delta}_L$ do mạng nơ-ron dự đoán:
+\begin{equation}
+    \log_2 \hat{L} \;=\; \mu_r + \hat{\delta}_L, \qquad
+    \mu_r \;=\; \operatorname{median}_{\tau \in \mathcal{D}_r} \log_2 L(\tau).
+    \label{eq:rcmg_factor}
+\end{equation}
+Ở đây, $\mu_r$ đóng vai trò neo phân rã mục tiêu độ dài thành phần dư chuẩn hóa $\delta_L^\star = \log_2 L^\star - \mu_r$ khi huấn luyện, định hướng đầu dự đoán học biến thiên tương đối trong từng nền tảng thay vì bù đắp trực tiếp chênh lệch tỷ lệ tuyệt đối giữa các robot, qua đó tránh lỗi đếm trùng khi thay neo cho robot mới. Về mặt đại số, khi nhân toàn bộ $\mathcal{D}_r$ với $\alpha > 0$, trung vị $\mu_r$ dịch đúng $+\log_2 \alpha$ trong khi nhánh mạng chỉ đọc $(I_0, \ell)$ nên $(\hat{\delta}_L, \hat{U}, \hat{T})$ không đổi, bảo đảm \textbf{tính đồng biến tỷ lệ chính xác} $\hat{L}(\alpha \mathcal{D}_r) = \alpha \hat{L}(\mathcal{D}_r)$ (trước bước kẹp giới hạn an toàn độ dài bước khi giải mã). Tuy nhiên, cần phân biệt rõ đây là \textit{tính chất đại số của phép phân rã}, không đồng nghĩa phần dư $\hat{\delta}_L$ tự động tổng quát hóa ngoài miền (OOD) tốt hơn neo hằng; hiệu quả chuyển giao thực nghiệm của $\mu_r$ và giới hạn của $\hat{\delta}_L$ sẽ được kiểm chứng tại Chương~\ref{ch:thuc_nghiem}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{rcmg_m_arch.pdf}
+\caption{Kiến trúc tổng quan của LCVN Phiên bản 2 (\texttt{RCMG-M}) gồm ba vùng chức năng: (1) mã hóa đa phương thức (\texttt{DINOv2-base} đóng băng và \texttt{DistilBERT} tinh chỉnh), (2) dự đoán phân cấp theo ngữ pháp 6 lớp động tác, và (3) thích nghi tỷ lệ bằng neo không tham số $\mu_r$ từ tập hỗ trợ tư thế $\mathcal{D}_r$ kết hợp giải mã hình học quỹ đạo.}
+\label{fig:rcmg_m_arch}
+\end{figure}
+
+Về cấu trúc mạng (Hình~\ref{fig:rcmg_m_arch}), nhánh dự đoán chung kết hợp \textbf{DINOv2-base} đóng băng để trích xuất đặc trưng không gian từ $I_0$ và \textbf{DistilBERT} tinh chỉnh để hợp nhất các token thị giác với câu lệnh $\ell$ thành biểu diễn mục tiêu $h$. Từ $h$, \textbf{đầu dự đoán phân cấp} (\textit{Hierarchical Prediction Head}) tổ chức quỹ đạo theo ngữ pháp 6 lớp động tác hình học đối xứng gương: trước hết dự đoán lớp động tác $m$, sau đó có điều kiện theo $m$ để sinh các giả thuyết hình dạng đơn vị $U$ cùng phân phối phần dư độ dài $\delta_L$, đồng thời dự đoán phân phối số bước $T$ nhằm tránh trung bình hóa giữa các nhánh rẽ. Khi suy luận trên robot mới, hệ thống tính $\mu_r$ một lần từ $\mathcal{D}_r$, dùng luật đọc cố định (\textit{argmax} cho lớp động tác, nhánh hình dạng, số bước và trung vị cho $\hat{\delta}_L$) để dựng $\hat{L} = 2^{\mu_r + \hat{\delta}_L}$, phóng $\hat{U}$ và lấy mẫu lại thành chuỗi hành động cục bộ. Nhánh mã hóa ngữ cảnh robot (\texttt{DeepSet/FiLM}) trong thiết kế ban đầu của họ RCMG đã được chủ động vô hiệu hóa ở \texttt{RCMG-M} để chỉ giữ lại neo $\mu_r$ không tham số.
 
 \subsection{Phân tích điểm giao thoa tiềm năng với Phiên bản 1}
-\textit{[Trình bày ngắn gọn trong 1--2 đoạn văn về sự khác biệt bản chất giữa Phiên bản 2 và Phiên bản 1 (về phân bố lỗi, độ nhạy với câu lệnh hoặc chi phí tính toán), từ đó chỉ ra giả thuyết hợp nhất cho Giai đoạn 2.]}
+
+Phiên bản 1 (Mục~\ref{sec:lcvn_v1_design}) và Phiên bản 2 thể hiện hai hướng đánh đổi bổ trợ nhau cho bài toán LCVN (Bảng~\ref{tab:v1_vs_v2_design}): Phiên bản 1 mạnh về suy luận ngữ cảnh sâu và tối ưu trực tiếp bất đối xứng thước đo điểm trên nền VLM quy mô lớn, trong khi Phiên bản 2 ưu tiên kiến trúc nhẹ và thích nghi tỷ lệ không cập nhật trọng số từ quỹ đạo tư thế không nhãn.
+
+\begin{table}[htbp]
+\centering
+\caption{Đối chiếu triết lý thiết kế giữa LCVN Phiên bản 1 và LCVN Phiên bản 2 (\texttt{RCMG-M}).}
+\label{tab:v1_vs_v2_design}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabularx}{\textwidth}{@{} >{\bfseries\raggedright\arraybackslash}p{2.7cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X @{}}
+\toprule
+\rowcolor{bkgray}
+Khía cạnh thiết kế & LCVN Phiên bản 1 (\texttt{worldnav/}) & LCVN Phiên bản 2 (\texttt{RCMG-M}) \\
+\midrule
+Xương sống \& Chi phí tính toán & VLM lớn \texttt{Qwen2.5-VL} (3B/7B) + tổ hợp 6 mô hình và Mirror TTA; giàu ngữ nghĩa nhưng chi phí suy luận cao. & \texttt{DINOv2-base} đóng băng + \texttt{DistilBERT} tinh chỉnh; kiến trúc gọn nhẹ hơn đáng kể, thuận lợi cho suy luận nhanh. \\
+\midrule
+Biểu diễn quỹ đạo \& Đầu dự đoán & Hồi quy trực tiếp pose tuyệt đối trên lưới thời gian gốc kèm xác suất dừng (\texttt{head\_b\_qwen7b\_frf}). & Tách biến $(U, L, T)$ với đầu dự đoán phân cấp theo ngữ pháp 6 lớp động tác và phân phối phần dư $\delta_L$. \\
+\midrule
+Thích nghi tỷ lệ đa robot (C2) & Tầng hậu xử lý \texttt{cross\_scale} tinh chỉnh bộ tham số tỷ lệ riêng theo từng miền robot trên tập kiểm định. & Phân rã neo tỷ lệ đồng biến $\mu_r + \hat{\delta}_L$ ngay lúc huấn luyện; thích nghi không gradient chỉ từ quỹ đạo tư thế không nhãn. \\
+\midrule
+Xử lý bất định \& Đọc đầu ra & Co độ dài (\textit{length shrink}), \textit{unwrapped yaw} + \textit{deadband} và giải mã MBR tối ưu kỳ vọng điểm chính thức. & Luật đọc cố định (\textit{argmax} + trung vị $\hat{\delta}_L$) giữ phân phối chuẩn xác, chưa tối ưu trực tiếp bất đối xứng FRF. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Từ tính bổ trợ ở Bảng~\ref{tab:v1_vs_v2_design}, nhóm hình thành ba \textbf{giả thuyết thiết kế} cho hướng hợp nhất ở Giai đoạn 2 (Mục~\ref{sec:phase2_plan}); các hướng này \textit{chưa được kiểm chứng thực nghiệm} trong Giai đoạn 1:
+\begin{enumerate}
+    \item \textbf{Tích hợp neo tỷ lệ vào xương sống VLM:} Áp dụng biểu diễn $(U, L, T)$ và phân rã $\mu_r + \hat{\delta}_L$ trên biểu diễn đa phương thức của Phiên bản 1 để thích nghi nhanh sang RX238 từ quỹ đạo mô phỏng MuJoCo không nhãn.
+    \item \textbf{Ghép phân phối ngữ pháp động tác với MBR và cổng OOF:} Kết hợp đầu ra xác suất đa nhánh của Phiên bản 2 với giải mã MBR và kiểm định OOF của Phiên bản 1 để xử lý bất đối xứng phạt đi thừa của FRF một cách có nguyên lý.
+    \item \textbf{Phân tầng tốc độ trên nền tảng RX238:} Dùng kiến trúc nhẹ của Phiên bản 2 làm nhánh hoạch định nhanh ở tầng biên, bổ trợ cho bộ hoạch định VLM quy mô lớn của Phiên bản 1.
+\end{enumerate}

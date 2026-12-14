@@ -1,0 +1,476 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 964 448" width="964" height="448"
+     font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+  <defs>
+    <marker id="arrow-navy" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1,1.5 L 9,5 L 1,8.5 L 2.8,5 Z" fill="#1E3A8A"/>
+    </marker>
+    <marker id="arrow-indigo" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1,1.5 L 9,5 L 1,8.5 L 2.8,5 Z" fill="#4338CA"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1,1.5 L 9,5 L 1,8.5 L 2.8,5 Z" fill="#0F766E"/>
+    </marker>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1,1.5 L 9,5 L 1,8.5 L 2.8,5 Z" fill="#64748B"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1,1.5 L 9,5 L 1,8.5 L 2.8,5 Z" fill="#B45309"/>
+    </marker>
+
+    <filter id="soft-shadow" x="-5%" y="-5%" width="110%" height="112%">
+      <feDropShadow dx="0" dy="1.2" stdDeviation="1.6" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+
+    <linearGradient id="sky-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#DBEAFE"/>
+      <stop offset="100%" stop-color="#EFF6FF"/>
+    </linearGradient>
+    <linearGradient id="floor-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#CBD5E1"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <linearGradient id="density-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#14B8A6" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#14B8A6" stop-opacity="0.04"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="964" height="448" fill="#FFFFFF"/>
+
+  <!-- ====================================================================== -->
+  <!-- BACKGROUND SEMANTIC ZONES (3 REGIONS)                                  -->
+  <!-- ====================================================================== -->
+  <g id="layer-zones">
+    <!-- Zone 1: Multimodal Encoding -->
+    <rect x="12" y="12" width="290" height="424" rx="12" fill="#F8FAFD" stroke="#D5E0EE" stroke-width="1.2"/>
+    <rect x="24" y="22" width="22" height="20" rx="5" fill="#1E3A8A"/>
+    <text x="35" y="36.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF">1</text>
+    <text x="54" y="37" font-size="15.2" font-weight="700" fill="#1E3A5F">Multimodal Encoding</text>
+
+    <!-- Zone 2: Hierarchical Prediction -->
+    <rect x="314" y="12" width="314" height="424" rx="12" fill="#F9F8FD" stroke="#DDD6FE" stroke-width="1.2"/>
+    <rect x="326" y="22" width="22" height="20" rx="5" fill="#4338CA"/>
+    <text x="337" y="36.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF">2</text>
+    <text x="356" y="37" font-size="15.2" font-weight="700" fill="#312E81">Hierarchical Prediction</text>
+
+    <!-- Zone 3: Robot-Scale Adaptation & Decoding -->
+    <rect x="640" y="12" width="312" height="424" rx="12" fill="#F3FAF8" stroke="#BCE3D9" stroke-width="1.2"/>
+    <rect x="652" y="22" width="22" height="20" rx="5" fill="#0F766E"/>
+    <text x="663" y="36.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF">3</text>
+    <text x="682" y="37" font-size="14.6" font-weight="700" fill="#115E59">Robot-Scale Adaptation &amp; Decoding</text>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- REGION 1: MULTIMODAL ENCODING                                          -->
+  <!-- ====================================================================== -->
+  <g id="layer-region1-encoding">
+    <!-- Egocentric Start Image I_0 -->
+    <g id="input-image" transform="translate(26,72)">
+      <rect x="0" y="0" width="76" height="60" rx="6" fill="#FFFFFF" stroke="#3B6EA5" stroke-width="1.3" filter="url(#soft-shadow)"/>
+      <clipPath id="img-clip"><rect x="2" y="2" width="72" height="56" rx="4.5"/></clipPath>
+      <g clip-path="url(#img-clip)">
+        <rect x="2" y="2" width="72" height="26" fill="url(#sky-grad)"/>
+        <polygon points="2,2 28,24 28,36 2,58" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.6"/>
+        <polygon points="74,2 48,24 48,36 74,58" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.6"/>
+        <polygon points="2,58 28,36 48,36 74,58" fill="url(#floor-grad)"/>
+        <polygon points="28,24 48,24 48,36 28,36" fill="#BFDBFE" stroke="#93C5FD" stroke-width="0.6"/>
+        <path d="M 38,57 Q 38,44 26,38" fill="none" stroke="#2563EB" stroke-width="2" stroke-dasharray="3,2" stroke-linecap="round"/>
+      </g>
+      <text x="38" y="75" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1E3A5F">Start RGB <tspan font-family="'Times New Roman', Georgia, serif" font-style="italic" font-size="13.5">I</tspan><tspan dy="2.5" font-size="9.5">0</tspan></text>
+    </g>
+
+    <!-- Frozen DINOv2-base encoder -->
+    <g id="dinov2-encoder" transform="translate(120,68)">
+      <polygon points="0,4 78,12 78,56 0,64" fill="#E8F0FA" stroke="#3B6EA5" stroke-width="1.4" filter="url(#soft-shadow)"/>
+      <g transform="translate(39,20)" stroke="#3B6EA5" stroke-width="1.2" stroke-linecap="round">
+        <line x1="0" y1="-5" x2="0" y2="5"/>
+        <line x1="-4.3" y1="-2.5" x2="4.3" y2="2.5"/>
+        <line x1="-4.3" y1="2.5" x2="4.3" y2="-2.5"/>
+      </g>
+      <text x="39" y="38" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1E3A5F">DINOv2-B</text>
+      <text x="39" y="51" text-anchor="middle" font-size="10.5" fill="#475569">(frozen)</text>
+    </g>
+
+    <!-- Visual Patches (4x4 spatial grid + CLS token) -->
+    <g id="visual-patches">
+      <rect x="222.0" y="76.0" width="12" height="12" rx="2" fill="#CBD8EA" stroke="#4A74A5" stroke-width="0.7"/>
+      <rect x="236.5" y="76.0" width="12" height="12" rx="2" fill="#BFD0E6" stroke="#4A74A5" stroke-width="0.7"/>
+      <rect x="251.0" y="76.0" width="12" height="12" rx="2" fill="#B3C8E2" stroke="#4A74A5" stroke-width="0.7"/>
+      <rect x="265.5" y="76.0" width="12" height="12" rx="2" fill="#CBD8EA" stroke="#4A74A5" stroke-width="0.7"/>
+      <rect x="222.0" y="90.5" width="12" height="12" rx="2" fill="#B7CCE4" stroke="#4A74A5" stroke-width="0.7"/>
+      <rect x="236.5" y="90.5" width="12" height="12" rx="2" fill="#9AB9DC" stroke="#4A74A5" stroke-width="0.7"/>
+      <rect x="251.0" y="90.5" width="12" height="12" rx="2" fill="#8EB0D8" stroke="#4A74A5" stroke-width="0.7"/>
+      <rect x="265.5" y="90.5" width="12" height="12" rx="2" fill="#B7CCE4" stroke="#4A74A5" stroke-width="0.7"/>
+      <rect x="222.0" y="105.0" width="12" height="12" rx="2" fill="#9FBBD9" stroke="#4A74A5" stroke-width="0.7"/>
+      <rect x="236.5" y="105.0" width="12" height="12" rx="2" fill="#7FA4D1" stroke="#4A74A5" stroke-width="0.7"/>
+      <rect x="251.0" y="105.0" width="12" height="12" rx="2" fill="#7098CA" stroke="#4A74A5" stroke-width="0.7"/>
+      <rect x="265.5" y="105.0" width="12" height="12" rx="2" fill="#9FBBD9" stroke="#4A74A5" stroke-width="0.7"/>
+      <rect x="222.0" y="119.5" width="12" height="12" rx="2" fill="#7D9FC9" stroke="#4A74A5" stroke-width="0.7"/>
+      <rect x="236.5" y="119.5" width="12" height="12" rx="2" fill="#5C86BD" stroke="#4A74A5" stroke-width="0.7"/>
+      <rect x="251.0" y="119.5" width="12" height="12" rx="2" fill="#4E79B4" stroke="#4A74A5" stroke-width="0.7"/>
+      <rect x="265.5" y="119.5" width="12" height="12" rx="2" fill="#7D9FC9" stroke="#4A74A5" stroke-width="0.7"/>
+      <rect x="222" y="59" width="55.5" height="12" rx="2.5" fill="#2563EB" stroke="#1E3A8A" stroke-width="0.8"/>
+      <text x="249.8" y="68.3" text-anchor="middle" font-size="9.2" font-weight="700" fill="#FFFFFF">CLS</text>
+      <text x="249.8" y="147" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">Visual tokens</text>
+    </g>
+
+    <!-- Instruction l as segmented language token pills (cleanly inset from left margin x=22) -->
+    <g id="input-instruction" transform="translate(36,184)">
+      <text x="0" y="0" font-size="12.5" font-weight="600" fill="#92400E">Instruction <tspan font-family="'Times New Roman', Georgia, serif" font-style="italic" font-size="14">ℓ</tspan></text>
+      <g transform="translate(0,9)">
+        <rect x="0" y="0" width="38" height="22" rx="5" fill="#F59E0B" stroke="#B45309" stroke-width="1"/>
+        <text x="19" y="14.5" text-anchor="middle" font-size="10.2" font-weight="700" fill="#FFFFFF">[CLS]</text>
+
+        <rect x="43" y="0" width="36" height="22" rx="5" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+        <text x="61" y="14.5" text-anchor="middle" font-size="10.5" font-weight="600" fill="#92400E">“go”</text>
+
+        <rect x="84" y="0" width="46" height="22" rx="5" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+        <text x="107" y="14.5" text-anchor="middle" font-size="10.5" font-weight="600" fill="#92400E">“past”</text>
+
+        <rect x="135" y="0" width="44" height="22" rx="5" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+        <text x="157" y="14.5" text-anchor="middle" font-size="10.5" font-weight="600" fill="#92400E">“turn”</text>
+
+        <rect x="184" y="0" width="42" height="22" rx="5" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+        <text x="205" y="14.5" text-anchor="middle" font-size="10.5" font-weight="600" fill="#92400E">“left”</text>
+
+        <text x="232" y="15" font-size="13" font-weight="700" fill="#B45309">…</text>
+      </g>
+    </g>
+
+    <!-- Multimodal Sequence Concatenation Bar [visual ; text] -->
+    <g id="concat-sequence" transform="translate(52,250)">
+      <rect x="0" y="0" width="11" height="14" rx="2" fill="#2563EB"/>
+      <rect x="13" y="0" width="11" height="14" rx="2" fill="#60A5FA"/>
+      <rect x="26" y="0" width="11" height="14" rx="2" fill="#60A5FA"/>
+      <rect x="39" y="0" width="11" height="14" rx="2" fill="#93C5FD"/>
+      <rect x="52" y="0" width="11" height="14" rx="2" fill="#93C5FD"/>
+      <text x="71" y="11" text-anchor="middle" font-size="11" font-weight="700" fill="#64748B">;</text>
+      <rect x="79" y="0" width="14" height="14" rx="2" fill="#F59E0B" stroke="#B45309" stroke-width="0.8"/>
+      <rect x="96" y="0" width="14" height="14" rx="2" fill="#FDE68A" stroke="#D97706" stroke-width="0.7"/>
+      <rect x="113" y="0" width="14" height="14" rx="2" fill="#FDE68A" stroke="#D97706" stroke-width="0.7"/>
+      <rect x="130" y="0" width="14" height="14" rx="2" fill="#FDE68A" stroke="#D97706" stroke-width="0.7"/>
+      <rect x="147" y="0" width="14" height="14" rx="2" fill="#FDE68A" stroke="#D97706" stroke-width="0.7"/>
+    </g>
+
+    <!-- Stacked DistilBERT (fine-tuned) Transformer Encoder -->
+    <g id="distilbert-fusion" transform="translate(42,290)">
+      <rect x="8" y="-8" width="174" height="72" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1"/>
+      <rect x="4" y="-4" width="174" height="72" rx="8" fill="#E0EDFF" stroke="#60A5FA" stroke-width="1"/>
+      <rect x="0" y="0" width="174" height="72" rx="8" fill="#DBEAFE" stroke="#1E3A8A" stroke-width="1.5" filter="url(#soft-shadow)"/>
+      <path d="M 30,16 Q 87,4 144,16" fill="none" stroke="#3B82F6" stroke-width="1.1" opacity="0.55"/>
+      <path d="M 48,16 Q 87,8 126,16" fill="none" stroke="#1E3A8A" stroke-width="1.1" opacity="0.45"/>
+      <text x="87" y="38" text-anchor="middle" font-size="14" font-weight="700" fill="#1E3A8A">DistilBERT</text>
+      <text x="87" y="54" text-anchor="middle" font-size="11.5" fill="#1E40AF">(fine-tuned fusion)</text>
+    </g>
+
+    <!-- Goal Feature Vector h -->
+    <g id="goal-vector-h" transform="translate(248,294)">
+      <rect x="0" y="0" width="18" height="64" rx="4" fill="#1E3A8A" stroke="#1E3A8A" stroke-width="1.2" filter="url(#soft-shadow)"/>
+      <rect x="2.5" y="4" width="13" height="8" rx="1.5" fill="#93C5FD"/>
+      <rect x="2.5" y="15" width="13" height="8" rx="1.5" fill="#60A5FA"/>
+      <rect x="2.5" y="26" width="13" height="8" rx="1.5" fill="#3B82F6"/>
+      <rect x="2.5" y="37" width="13" height="8" rx="1.5" fill="#60A5FA"/>
+      <rect x="2.5" y="48" width="13" height="12" rx="1.5" fill="#DBEAFE"/>
+      <text x="9" y="81" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1E3A8A" font-family="'Times New Roman', Georgia, serif" font-style="italic">h</text>
+      <text x="9" y="95" text-anchor="middle" font-size="10.5" fill="#475569">at [CLS]</text>
+    </g>
+
+    <!-- Connectors inside Region 1 (ZERO OVERLAPS!) -->
+    <g id="connectors-region1" fill="none" stroke-width="1.5">
+      <line x1="102" y1="102" x2="117" y2="102" stroke="#3B6EA5" marker-end="url(#arrow-navy)"/>
+      <line x1="198" y1="102" x2="218" y2="102" stroke="#3B6EA5" marker-end="url(#arrow-navy)"/>
+      <!-- Visual tokens routed cleanly via left gutter (x=22) into visual strip left edge (x=48, y=257) -->
+      <path d="M 250,152 L 250,164 L 22,164 L 22,257 L 48,257" stroke="#3B6EA5" stroke-dasharray="3.5,2.5" opacity="0.9" marker-end="url(#arrow-navy)"/>
+      <!-- Instruction pills cleanly down into language strip -->
+      <line x1="170" y1="217" x2="170" y2="246" stroke="#B45309" marker-end="url(#arrow-amber)"/>
+      <!-- Concat strip into DistilBERT -->
+      <line x1="130" y1="264" x2="130" y2="280" stroke="#1E3A8A" marker-end="url(#arrow-navy)"/>
+      <!-- DistilBERT into Goal Vector h -->
+      <line x1="216" y1="326" x2="244" y2="326" stroke="#1E3A8A" marker-end="url(#arrow-navy)"/>
+    </g>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- REGION 2: HIERARCHICAL PREDICTION (100% PLANAR, ZERO CROSSINGS!)       -->
+  <!-- ====================================================================== -->
+  <g id="layer-region2-prediction">
+    <!-- Shared MLP vertical bus -->
+    <g id="shared-mlp" transform="translate(328,118)">
+      <rect x="0" y="0" width="20" height="224" rx="6" fill="#E0E7FF" stroke="#4338CA" stroke-width="1.4" filter="url(#soft-shadow)"/>
+      <text x="10" y="112" text-anchor="middle" font-size="11.5" font-weight="700" fill="#312E81" transform="rotate(-90,10,112)">Shared MLP</text>
+    </g>
+
+    <!-- Parallel Branch (TOP-RIGHT of Zone 2): Step Count P(T) -->
+    <g id="step-count-head">
+      <text x="546" y="61" text-anchor="middle" font-size="12.5" font-weight="700" fill="#312E81">Step Count <tspan font-family="'Times New Roman', Georgia, serif" font-style="italic" font-weight="600">P(T)</tspan></text>
+      <rect x="478" y="68" width="136" height="54" rx="6" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="1.15" filter="url(#soft-shadow)"/>
+      <line x1="485" y1="108" x2="607" y2="108" stroke="#94A3B8" stroke-width="0.9"/>
+      <rect x="489.0" y="106.8" width="6.6" height="1.2" rx="1.5" fill="#C7D2FE"/>
+      <rect x="498.6" y="105.5" width="6.6" height="2.5" rx="1.5" fill="#C7D2FE"/>
+      <rect x="508.2" y="103.0" width="6.6" height="5.0" rx="1.5" fill="#C7D2FE"/>
+      <rect x="517.8" y="99.3" width="6.6" height="8.7" rx="1.5" fill="#C7D2FE"/>
+      <rect x="527.4" y="93.1" width="6.6" height="14.9" rx="1.5" fill="#C7D2FE"/>
+      <rect x="537.0" y="80.7" width="6.6" height="27.3" rx="1.5" fill="#4338CA"/>
+      <rect x="546.6" y="88.8" width="6.6" height="19.2" rx="1.5" fill="#C7D2FE"/>
+      <rect x="556.2" y="97.5" width="6.6" height="10.5" rx="1.5" fill="#C7D2FE"/>
+      <rect x="565.8" y="102.4" width="6.6" height="5.6" rx="1.5" fill="#C7D2FE"/>
+      <rect x="575.4" y="104.9" width="6.6" height="3.1" rx="1.5" fill="#C7D2FE"/>
+      <rect x="585.0" y="106.1" width="6.6" height="1.9" rx="1.5" fill="#C7D2FE"/>
+      <rect x="594.6" y="106.8" width="6.6" height="1.2" rx="1.5" fill="#C7D2FE"/>
+      <text x="546" y="119.5" text-anchor="middle" font-size="10" font-weight="600" fill="#4338CA">argmax → <tspan font-family="'Times New Roman', Georgia, serif" font-style="italic" font-size="11.5">T̂</tspan></text>
+    </g>
+
+    <!-- Level 1 (LEFT-MIDDLE of Zone 2): 6 Maneuver Classes P(m) -->
+    <g id="maneuver-branch">
+      <text x="406" y="125" text-anchor="middle" font-size="12.5" font-weight="700" fill="#312E81">6 Maneuvers <tspan font-family="'Times New Roman', Georgia, serif" font-style="italic" font-weight="600">P(m)</tspan></text>
+      <g id="maneuver-0" transform="translate(368,134)">
+        <rect x="0" y="0" width="26" height="24" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+        <path d="M 13,20 L 13,4" fill="none" stroke="#64748B" stroke-width="1.4" stroke-linecap="round"/>
+        <circle cx="13" cy="20" r="1.4" fill="#64748B" opacity="0.6"/>
+        <text x="31" y="10.5" font-size="10.5" font-weight="500" fill="#64748B">Straight</text>
+        <rect x="31" y="14" width="44" height="5" rx="2.5" fill="#E2E8F0"/>
+        <rect x="31" y="14" width="7.0" height="5" rx="2.5" fill="#CBD5E1"/>
+      </g>
+      <g id="maneuver-1" transform="translate(368,162)">
+        <rect x="0" y="0" width="26" height="24" rx="4" fill="#EEF2FF" stroke="#4338CA" stroke-width="1.5"/>
+        <path d="M 15,20 Q 15,10 6,4" fill="none" stroke="#4338CA" stroke-width="2.1" stroke-linecap="round"/>
+        <circle cx="13" cy="20" r="1.4" fill="#4338CA" opacity="0.6"/>
+        <text x="31" y="10.5" font-size="10.5" font-weight="700" fill="#312E81">Gentle-L</text>
+        <rect x="31" y="14" width="44" height="5" rx="2.5" fill="#E2E8F0"/>
+        <rect x="31" y="14" width="24.6" height="5" rx="2.5" fill="#4338CA"/>
+      </g>
+      <g id="maneuver-2" transform="translate(368,190)">
+        <rect x="0" y="0" width="26" height="24" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+        <path d="M 11,20 Q 11,10 20,4" fill="none" stroke="#64748B" stroke-width="1.4" stroke-linecap="round"/>
+        <circle cx="13" cy="20" r="1.4" fill="#64748B" opacity="0.6"/>
+        <text x="31" y="10.5" font-size="10.5" font-weight="500" fill="#64748B">Gentle-R</text>
+        <rect x="31" y="14" width="44" height="5" rx="2.5" fill="#E2E8F0"/>
+        <rect x="31" y="14" width="4.8" height="5" rx="2.5" fill="#CBD5E1"/>
+      </g>
+      <g id="maneuver-3" transform="translate(368,218)">
+        <rect x="0" y="0" width="26" height="24" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+        <path d="M 18,20 Q 18,9 4,9" fill="none" stroke="#64748B" stroke-width="1.4" stroke-linecap="round"/>
+        <circle cx="13" cy="20" r="1.4" fill="#64748B" opacity="0.6"/>
+        <text x="31" y="10.5" font-size="10.5" font-weight="500" fill="#64748B">Sharp-L</text>
+        <rect x="31" y="14" width="44" height="5" rx="2.5" fill="#E2E8F0"/>
+        <rect x="31" y="14" width="4.0" height="5" rx="2.5" fill="#CBD5E1"/>
+      </g>
+      <g id="maneuver-4" transform="translate(368,246)">
+        <rect x="0" y="0" width="26" height="24" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+        <path d="M 8,20 Q 8,9 22,9" fill="none" stroke="#64748B" stroke-width="1.4" stroke-linecap="round"/>
+        <circle cx="13" cy="20" r="1.4" fill="#64748B" opacity="0.6"/>
+        <text x="31" y="10.5" font-size="10.5" font-weight="500" fill="#64748B">Sharp-R</text>
+        <rect x="31" y="14" width="44" height="5" rx="2.5" fill="#E2E8F0"/>
+        <rect x="31" y="14" width="4.0" height="5" rx="2.5" fill="#CBD5E1"/>
+      </g>
+      <g id="maneuver-5" transform="translate(368,274)">
+        <rect x="0" y="0" width="26" height="24" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+        <path d="M 10,20 C 5,14 21,10 14,4" fill="none" stroke="#64748B" stroke-width="1.4" stroke-linecap="round"/>
+        <circle cx="13" cy="20" r="1.4" fill="#64748B" opacity="0.6"/>
+        <text x="31" y="10.5" font-size="10.5" font-weight="500" fill="#64748B">S / Rev</text>
+        <rect x="31" y="14" width="44" height="5" rx="2.5" fill="#E2E8F0"/>
+        <rect x="31" y="14" width="4.0" height="5" rx="2.5" fill="#CBD5E1"/>
+      </g>
+      <text x="406" y="317" text-anchor="middle" font-size="10.5" fill="#4338CA" font-weight="600">argmax → <tspan font-family="'Times New Roman', Georgia, serif" font-style="italic" font-size="12">m̂</tspan></text>
+    </g>
+
+    <!-- Level 2A (MIDDLE-RIGHT of Zone 2): Unit Shape Hypotheses P(j | m) -->
+    <g id="unit-shape-head" transform="translate(478,144)">
+      <text x="68" y="8" text-anchor="middle" font-size="12.5" font-weight="700" fill="#312E81">Unit Shape <tspan font-family="'Times New Roman', Georgia, serif" font-style="italic" font-weight="600">P(j|m)</tspan></text>
+      <!-- Hypothesis 1 (selected, curving gently left) -->
+      <g transform="translate(8,17)">
+        <rect x="0" y="0" width="56" height="58" rx="6" fill="#EEF2FF" stroke="#4338CA" stroke-width="1.6" filter="url(#soft-shadow)"/>
+        <path d="M 32,46 Q 32,22 14,10" fill="none" stroke="#4338CA" stroke-width="2.1" stroke-linecap="round"/>
+        <circle cx="31.3" cy="36.9" r="1.7" fill="#4338CA"/>
+        <circle cx="29.1" cy="28.7" r="1.7" fill="#4338CA"/>
+        <circle cx="25.5" cy="21.5" r="1.7" fill="#4338CA"/>
+        <circle cx="20.5" cy="15.3" r="1.7" fill="#4338CA"/>
+        <circle cx="14.0" cy="10.0" r="1.7" fill="#4338CA"/>
+        <text x="43" y="15" text-anchor="middle" font-size="10" font-weight="700" fill="#312E81">j=1</text>
+        <text x="28" y="72" text-anchor="middle" font-size="10.5" font-weight="700" fill="#4338CA">selected <tspan font-family="'Times New Roman', Georgia, serif" font-style="italic" font-size="12">Û</tspan></text>
+      </g>
+      <!-- Hypothesis 2 (alternative) -->
+      <g transform="translate(72,17)">
+        <rect x="0" y="0" width="56" height="58" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.1" stroke-dasharray="3,2"/>
+        <path d="M 36,46 Q 35,26 22,12" fill="none" stroke="#94A3B8" stroke-width="1.6" stroke-linecap="round"/>
+        <text x="43" y="15" text-anchor="middle" font-size="10" font-weight="600" fill="#64748B">j=2</text>
+        <text x="28" y="72" text-anchor="middle" font-size="10" fill="#64748B">alt. shape</text>
+      </g>
+    </g>
+
+    <!-- Level 2B (BOTTOM-RIGHT of Zone 2): Relative Log-Length Distribution P(delta_L | m, j) -->
+    <g id="rel-length-head">
+      <text x="546" y="278" text-anchor="middle" font-size="12.2" font-weight="700" fill="#312E81">Rel. Log-Length <tspan font-family="'Times New Roman', Georgia, serif" font-style="italic" font-weight="600">P(δ</tspan><tspan dy="2" font-size="8.8" font-style="italic">L</tspan><tspan dy="-2" font-family="'Times New Roman', Georgia, serif" font-style="italic" font-weight="600">|m,j)</tspan></text>
+      <rect x="478" y="286" width="136" height="90" rx="7" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="1.2" filter="url(#soft-shadow)"/>
+      <line x1="483" y1="356" x2="609" y2="356" stroke="#94A3B8" stroke-width="1"/>
+      <rect x="484.0" y="354.4" width="6.2" height="1.6" rx="1.5" fill="#CBD5E1"/>
+      <rect x="492.3" y="352.9" width="6.2" height="3.1" rx="1.5" fill="#CBD5E1"/>
+      <rect x="500.6" y="350.3" width="6.2" height="5.7" rx="1.5" fill="#CBD5E1"/>
+      <rect x="508.9" y="345.6" width="6.2" height="10.4" rx="1.5" fill="#CBD5E1"/>
+      <rect x="517.2" y="338.3" width="6.2" height="17.7" rx="1.5" fill="#CBD5E1"/>
+      <rect x="525.5" y="326.9" width="6.2" height="29.1" rx="1.5" fill="#818CF8"/>
+      <rect x="533.8" y="314.4" width="6.2" height="41.6" rx="1.5" fill="#818CF8"/>
+      <rect x="542.1" y="306.1" width="6.2" height="49.9" rx="1.5" fill="#818CF8"/>
+      <rect x="550.4" y="312.3" width="6.2" height="43.7" rx="1.5" fill="#818CF8"/>
+      <rect x="558.7" y="324.8" width="6.2" height="31.2" rx="1.5" fill="#818CF8"/>
+      <rect x="567.0" y="337.3" width="6.2" height="18.7" rx="1.5" fill="#CBD5E1"/>
+      <rect x="575.3" y="345.6" width="6.2" height="10.4" rx="1.5" fill="#CBD5E1"/>
+      <rect x="583.6" y="350.3" width="6.2" height="5.7" rx="1.5" fill="#CBD5E1"/>
+      <rect x="591.9" y="353.4" width="6.2" height="2.6" rx="1.5" fill="#CBD5E1"/>
+      <rect x="600.2" y="354.4" width="6.2" height="1.6" rx="1.5" fill="#CBD5E1"/>
+      <line x1="545.2" y1="294" x2="545.2" y2="360" stroke="#0F766E" stroke-width="1.8" stroke-dasharray="3,2"/>
+      <circle cx="545.2" cy="298" r="3" fill="#0F766E"/>
+      <text x="489" y="368" font-size="9.5" fill="#64748B">−</text>
+      <text x="545.2" y="369" text-anchor="middle" font-size="10.2" font-weight="700" fill="#0F766E">median</text>
+      <text x="603" y="368" text-anchor="end" font-size="9.5" fill="#64748B">+</text>
+      <text x="546" y="393" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0F766E">relative residual <tspan font-family="'Times New Roman', Georgia, serif" font-style="italic" font-size="12.5">δ̂</tspan><tspan dy="2" font-size="9" font-style="italic">L</tspan></text>
+    </g>
+
+    <!-- Connectors into & inside Region 2 (100% ZERO CROSSINGS!) -->
+    <g id="connectors-region2" fill="none" stroke-width="1.5">
+      <!-- h from Region 1 -> Shared MLP -->
+      <path d="M 266,326 L 308,326 L 308,230 L 324,230" stroke="#1E3A8A" stroke-width="1.7" marker-end="url(#arrow-navy)"/>
+      <!-- Shared MLP -> Step Count P(T) cleanly over the top -->
+      <path d="M 338,118 L 338,94 L 474,94" stroke="#4338CA" stroke-dasharray="4,2.5" marker-end="url(#arrow-indigo)"/>
+      <!-- Shared MLP -> 6 Maneuvers P(m) -->
+      <path d="M 348,224 L 364,224" stroke="#4338CA" marker-end="url(#arrow-indigo)"/>
+      <!-- Selected Maneuver (Gentle-L, y=174) -> Unit Shape P(j|m) -->
+      <path d="M 448,174 L 482,174" stroke="#4338CA" stroke-width="1.7" marker-end="url(#arrow-indigo)"/>
+      <!-- Conditioned chain: selected (m_hat, j_hat) -> Rel. Log-Length P(delta_L | m, j) -->
+      <path d="M 514,238 L 514,251 L 546,251 L 546,265" stroke="#4338CA" stroke-width="1.5" marker-end="url(#arrow-indigo)"/>
+    </g>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- REGION 3: ROBOT-SCALE ADAPTATION & DECODING                            -->
+  <!-- ====================================================================== -->
+  <g id="layer-region3-adaptation">
+    <!-- Top half: Trajectory Geometry Decoding (left-turn consistent!) -->
+    <g id="trajectory-decoding" transform="translate(658,56)">
+      <text x="139" y="10" text-anchor="middle" font-size="13" font-weight="700" fill="#115E59">Trajectory Geometry Decoding</text>
+      <rect x="0" y="18" width="278" height="156" rx="8" fill="#FFFFFF" stroke="#99D5C8" stroke-width="1.3" filter="url(#soft-shadow)"/>
+      <!-- Metric grid -->
+      <g stroke="#E6F4F1" stroke-width="0.8">
+        <line x1="18" y1="50" x2="262" y2="50"/>
+        <line x1="18" y1="86" x2="262" y2="86"/>
+        <line x1="18" y1="122" x2="262" y2="122"/>
+        <line x1="56" y1="28" x2="56" y2="162"/>
+        <line x1="108" y1="28" x2="108" y2="162"/>
+        <line x1="160" y1="28" x2="160" y2="162"/>
+        <line x1="212" y1="28" x2="212" y2="162"/>
+      </g>
+      <g transform="translate(0,18)">
+        <!-- Right-handed robot frame at origin (212, 130): +x forward (UP), +y left (LEFT) -->
+        <line x1="212" y1="130" x2="212" y2="96" stroke="#64748B" stroke-width="1.1" marker-end="url(#arrow-slate)"/>
+        <line x1="212" y1="130" x2="176" y2="130" stroke="#64748B" stroke-width="1.1" marker-end="url(#arrow-slate)"/>
+        <text x="220" y="102" font-size="10.2" fill="#64748B" font-family="'Times New Roman', Georgia, serif" font-style="italic">x</text>
+        <text x="167" y="133" font-size="10.2" fill="#64748B" font-family="'Times New Roman', Georgia, serif" font-style="italic">y</text>
+
+        <!-- Unit shape reference (dashed indigo, curving left) -->
+        <path d="M 212,130 Q 211.2,101.4 157.4,85.5"
+              fill="none" stroke="#6366F1" stroke-width="1.8" stroke-dasharray="4,2.5" stroke-linecap="round"/>
+        <text x="148" y="99" text-anchor="end" font-size="10.8" font-weight="600" fill="#4338CA">unit <tspan font-family="'Times New Roman', Georgia, serif" font-style="italic" font-size="12">Û</tspan></text>
+
+        <!-- Scaling visual arrow from unit end to scaled curve -->
+        <path d="M 152.4,82.5 L 111,45" fill="none" stroke="#0F766E" stroke-width="1.35" stroke-dasharray="2.5,2" marker-end="url(#arrow-teal)"/>
+        <text x="122" y="74" text-anchor="end" font-size="10.8" font-weight="700" fill="#0F766E">scale × <tspan font-family="'Times New Roman', Georgia, serif" font-style="italic" font-size="12">L̂</tspan></text>
+
+        <!-- Scaled decoded trajectory (bold teal, curving left) -->
+        <path d="M 212,130 Q 210,62 82,24"
+              fill="none" stroke="#0F766E" stroke-width="2.8" stroke-linecap="round"/>
+        <!-- Start robot pose triangle -->
+        <polygon points="212,123 207,134 217,134" fill="#1E293B"/>
+        <!-- Resampled T_hat discrete poses -->
+        <circle cx="208.9" cy="111.2" r="3.1" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8"/>
+        <circle cx="200.6" cy="93.6" r="3.1" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8"/>
+        <circle cx="187.1" cy="77.2" r="3.1" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8"/>
+        <circle cx="168.6" cy="62.1" r="3.1" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8"/>
+        <circle cx="144.9" cy="48.2" r="3.1" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8"/>
+        <circle cx="116.0" cy="35.5" r="3.1" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8"/>
+        <g transform="translate(82.0,24.0) rotate(-163.5)"><polygon points="7,0 -4,-4.5 -2,0 -4,4.5" fill="#0F766E"/></g>
+        <!-- Output annotation badge (bottom-left, clear of curves) -->
+        <rect x="14" y="106" width="114" height="36" rx="5" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1"/>
+        <text x="71" y="121" text-anchor="middle" font-size="10.8" font-weight="700" fill="#115E59"><tspan font-family="'Times New Roman', Georgia, serif" font-style="italic" font-size="12">T̂</tspan> planar poses</text>
+        <text x="71" y="135" text-anchor="middle" font-size="10" fill="#0F766E">(<tspan font-family="'Times New Roman', Georgia, serif" font-style="italic">x</tspan>, <tspan font-family="'Times New Roman', Georgia, serif" font-style="italic">y</tspan>, <tspan font-family="'Times New Roman', Georgia, serif" font-style="italic">ψ</tspan>) in start frame</text>
+      </g>
+    </g>
+
+    <!-- Scale Fusion Operator (+) -->
+    <g id="scale-fusion" transform="translate(866,284)">
+      <circle cx="0" cy="0" r="18" fill="#FFFFFF" stroke="#0F766E" stroke-width="2.2" filter="url(#soft-shadow)"/>
+      <text x="0" y="6.5" text-anchor="middle" font-size="22" font-weight="700" fill="#0F766E">+</text>
+      <text x="24" y="-2" font-size="10.5" font-weight="700" fill="#115E59">Scale</text>
+      <text x="24" y="11" font-size="10.5" font-weight="700" fill="#115E59">Fusion</text>
+    </g>
+
+    <!-- Bottom-left of Zone 3: Unlabelled Pose-Only Support Set D_r -->
+    <g id="support-set-dr" transform="translate(658,338)">
+      <rect x="0" y="0" width="102" height="72" rx="8" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.3" filter="url(#soft-shadow)"/>
+      <g transform="translate(1,6)">
+        <path d="M 50,58 Q 48,38 30,18" fill="none" stroke="#0F766E" stroke-width="1.35" stroke-linecap="round" opacity="0.28"/>
+        <path d="M 50,58 Q 50,36 52,14" fill="none" stroke="#0F766E" stroke-width="1.35" stroke-linecap="round" opacity="0.36"/>
+        <path d="M 50,58 Q 52,40 72,22" fill="none" stroke="#0F766E" stroke-width="1.35" stroke-linecap="round" opacity="0.44"/>
+        <path d="M 50,58 Q 46,42 22,30" fill="none" stroke="#0F766E" stroke-width="1.35" stroke-linecap="round" opacity="0.52"/>
+        <path d="M 50,58 Q 54,34 62,10" fill="none" stroke="#0F766E" stroke-width="1.35" stroke-linecap="round" opacity="0.28"/>
+        <path d="M 50,58 Q 49,44 42,26" fill="none" stroke="#0F766E" stroke-width="1.35" stroke-linecap="round" opacity="0.36"/>
+        <path d="M 50,58 Q 55,44 78,34" fill="none" stroke="#0F766E" stroke-width="1.35" stroke-linecap="round" opacity="0.44"/>
+        <circle cx="50" cy="58" r="2.6" fill="#0F766E"/>
+      </g>
+      <text x="51" y="86" text-anchor="middle" font-size="11.2" font-weight="700" fill="#115E59">Support <tspan font-family="'Times New Roman', Georgia, serif" font-style="italic" font-size="12.5">D</tspan><tspan dy="2" font-size="9" font-style="italic">r</tspan><tspan dy="-2" font-weight="500" font-size="10" fill="#475569"> (poses)</tspan></text>
+    </g>
+
+    <!-- Bottom-right of Zone 3: Parameter-Free Scale Anchor mu_r -->
+    <g id="scale-anchor-mu" transform="translate(796,338)">
+      <rect x="0" y="0" width="138" height="72" rx="8" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.3" filter="url(#soft-shadow)"/>
+      <path d="M 10,54 C 30,54 45,18 69,18 C 93,18 108,54 128,54 Z" fill="url(#density-grad)" stroke="#0D9488" stroke-width="1.2"/>
+      <line x1="10" y1="54" x2="128" y2="54" stroke="#94A3B8" stroke-width="0.9"/>
+        <circle cx="18" cy="46" r="2.6" fill="#0F766E" opacity="0.65"/>
+        <circle cx="29" cy="46" r="2.6" fill="#0F766E" opacity="0.65"/>
+        <circle cx="38" cy="46" r="2.6" fill="#0F766E" opacity="0.65"/>
+        <circle cx="46" cy="46" r="2.6" fill="#0F766E" opacity="0.65"/>
+        <circle cx="54" cy="46" r="2.6" fill="#0F766E" opacity="0.65"/>
+        <circle cx="60" cy="46" r="2.6" fill="#0F766E" opacity="0.65"/>
+        <circle cx="65" cy="46" r="2.6" fill="#0F766E" opacity="0.65"/>
+        <circle cx="69" cy="46" r="2.6" fill="#0F766E" opacity="0.65"/>
+        <circle cx="73" cy="46" r="2.6" fill="#0F766E" opacity="0.65"/>
+        <circle cx="77" cy="46" r="2.6" fill="#0F766E" opacity="0.65"/>
+        <circle cx="82" cy="46" r="2.6" fill="#0F766E" opacity="0.65"/>
+        <circle cx="89" cy="46" r="2.6" fill="#0F766E" opacity="0.65"/>
+        <circle cx="98" cy="46" r="2.6" fill="#0F766E" opacity="0.65"/>
+        <circle cx="112" cy="46" r="2.6" fill="#0F766E" opacity="0.65"/>
+      <line x1="69" y1="12" x2="69" y2="58" stroke="#0F766E" stroke-width="2.2"/>
+      <text x="69" y="67.5" text-anchor="middle" font-size="9.8" font-weight="700" fill="#0F766E">median log<tspan dy="2" font-size="7.5">2</tspan><tspan dy="-2"> </tspan><tspan font-family="'Times New Roman', Georgia, serif" font-style="italic" font-size="10.5">L</tspan></text>
+      <text x="69" y="86" text-anchor="middle" font-size="11.2" font-weight="700" fill="#115E59">Anchor <tspan font-family="'Times New Roman', Georgia, serif" font-style="italic" font-size="12.5">μ</tspan><tspan dy="2" font-size="9" font-style="italic">r</tspan><tspan dy="-2" font-weight="500" font-size="10" fill="#475569"> (0 params)</tspan></text>
+    </g>
+
+    <!-- Inter-region & intra-region connectors into Zone 3 -->
+    <g id="connectors-region3" fill="none" stroke-width="1.7">
+      <!-- Step count T_hat -> Trajectory Decoding (top) -->
+      <path d="M 614,95 L 654,95" stroke="#4338CA" marker-end="url(#arrow-indigo)"/>
+      <text x="634" y="88" text-anchor="middle" font-size="12" font-weight="700" fill="#4338CA" font-family="'Times New Roman', Georgia, serif" font-style="italic">T̂</text>
+
+      <!-- Unit shape U_hat -> Trajectory Decoding (middle) -->
+      <path d="M 606,190 L 654,190" stroke="#4338CA" marker-end="url(#arrow-indigo)"/>
+      <text x="634" y="183" text-anchor="middle" font-size="12" font-weight="700" fill="#4338CA" font-family="'Times New Roman', Georgia, serif" font-style="italic">Û</text>
+
+      <!-- Relative log-length delta_L_hat -> Scale Fusion (+) -->
+      <path d="M 614,328 L 716,328 L 716,284 L 844,284" stroke="#0F766E" marker-end="url(#arrow-teal)"/>
+      <text x="776" y="277" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F766E" font-family="'Times New Roman', Georgia, serif" font-style="italic">δ̂<tspan dy="2" font-size="9">L</tspan></text>
+
+      <!-- Support D_r -> Anchor mu_r -->
+      <line x1="760" y1="374" x2="792" y2="374" stroke="#0F766E" marker-end="url(#arrow-teal)"/>
+
+      <!-- Anchor mu_r -> Scale Fusion (+) -->
+      <line x1="866" y1="338" x2="866" y2="306" stroke="#0F766E" marker-end="url(#arrow-teal)"/>
+      <text x="879" y="326" font-size="12.5" font-weight="700" fill="#0F766E" font-family="'Times New Roman', Georgia, serif" font-style="italic">μ<tspan dy="2" font-size="9">r</tspan></text>
+
+      <!-- Scale Fusion (+) -> Trajectory Decoding (L_hat = 2^(mu_r + delta_L_hat)) -->
+      <line x1="866" y1="266" x2="866" y2="234" stroke="#0F766E" stroke-width="2.1" marker-end="url(#arrow-teal)"/>
+      <text x="814" y="255" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F766E">
+        <tspan font-family="'Times New Roman', Georgia, serif" font-style="italic">L̂</tspan> = 2<tspan dy="-4.5" font-size="9.2" font-family="'Times New Roman', Georgia, serif" font-style="italic">μ</tspan><tspan dy="1.8" font-size="7" font-family="'Times New Roman', Georgia, serif" font-style="italic">r</tspan><tspan dy="-1.8" font-size="9.2">+</tspan><tspan font-size="9.2" font-family="'Times New Roman', Georgia, serif" font-style="italic">δ̂</tspan><tspan dy="1.8" font-size="7" font-family="'Times New Roman', Georgia, serif" font-style="italic">L</tspan>
+      </text>
+    </g>
+  </g>
+</svg>

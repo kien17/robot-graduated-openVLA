@@ -4,7 +4,7 @@
 \contentsline {chapter}{Tóm tắt}{iii}{chapter*.3}%
 \contentsline {chapter}{Abstract}{iv}{chapter*.4}%
 \contentsline {chapter}{Bảng phân công nhiệm vụ nhóm}{v}{chapter*.5}%
-\contentsline {chapter}{Danh mục từ viết tắt}{xi}{chapter*.10}%
+\contentsline {chapter}{Danh mục từ viết tắt}{xii}{chapter*.10}%
 \contentsline {chapter}{\numberline {1}Tổng quan đề tài và Các vấn đề thách thức}{1}{chapter.1}%
 \contentsline {section}{\numberline {1.1}Đặt vấn đề và Lộ trình nghiên cứu của nhóm}{1}{section.1.1}%
 \contentsline {section}{\numberline {1.2}Ba vấn đề thách thức cốt lõi}{2}{section.1.2}%
@@ -27,37 +27,37 @@
 \contentsline {subsection}{\numberline {3.2.3}Hàm mất mát khả vi và Quy trình Huấn luyện -- Đánh giá}{17}{subsection.3.2.3}%
 \contentsline {subsection}{\numberline {3.2.4}Thuật toán Biểu diễn, Hậu xử lý và Giải mã Tổ hợp 6 Mô hình}{18}{subsection.3.2.4}%
 \contentsline {subsection}{\numberline {3.2.5}Cơ chế \texttt {cross\_scale} thích nghi 5 nguồn robot và Cổng kiểm định OOF}{19}{subsection.3.2.5}%
-\contentsline {section}{\numberline {3.3}Thiết kế LCVN --- Phiên bản 2 (Hướng độc lập)}{20}{section.3.3}%
+\contentsline {section}{\numberline {3.3}Thiết kế LCVN --- Phiên bản 2 (\texttt {RCMG-M})}{20}{section.3.3}%
 \contentsline {subsection}{\numberline {3.3.1}Tổng quan hướng tiếp cận và Kiến trúc Phiên bản 2}{20}{subsection.3.3.1}%
-\contentsline {subsection}{\numberline {3.3.2}Phân tích điểm giao thoa tiềm năng với Phiên bản 1}{21}{subsection.3.3.2}%
-\contentsline {chapter}{\numberline {4}Hiện thực Hệ thống}{22}{chapter.4}%
-\contentsline {section}{\numberline {4.1}Hiện thực LCVN --- Phiên bản 1 (\texttt {worldnav/}, Phases A--J)}{22}{section.4.1}%
-\contentsline {subsection}{\numberline {4.1.1}Tổ chức kiến trúc phần mềm của gói \texttt {worldnav/}}{22}{subsection.4.1.1}%
-\contentsline {subsection}{\numberline {4.1.2}Pipeline \textit {stream-extract} dữ liệu 85.3 GB và Cơ chế phục hồi huấn luyện}{22}{subsection.4.1.2}%
-\contentsline {subsection}{\numberline {4.1.3}Chi tiết hiện thực từng giai đoạn phát triển (Phases A đến J)}{24}{subsection.4.1.3}%
-\contentsline {subsection}{\numberline {4.1.4}Hệ thống kiểm thử hồi quy và Quy trình xác thực cấu hình}{26}{subsection.4.1.4}%
-\contentsline {section}{\numberline {4.2}Hiện thực LCVN --- Phiên bản 2}{27}{section.4.2}%
-\contentsline {subsection}{\numberline {4.2.1}Môi trường triển khai và Cấu hình huấn luyện Phiên bản 2}{27}{subsection.4.2.1}%
-\contentsline {subsection}{\numberline {4.2.2}Các cải tiến kỹ thuật chính so với bài báo gốc}{27}{subsection.4.2.2}%
-\contentsline {section}{\numberline {4.3}Hiện thực Nhân NaVILA, Digital Twin MuJoCo và Robot thật RX238}{27}{section.4.3}%
-\contentsline {subsection}{\numberline {4.3.1}Tái hiện nhân NaVILA và Kết nối vòng kín Cloud A100 -- Local MuJoCo}{27}{subsection.4.3.1}%
-\contentsline {subsection}{\numberline {4.3.2}Hiện thực Digital Twin MuJoCo 50 Hz, Thu dữ liệu Scale và Huấn luyện PPO}{28}{subsection.4.3.2}%
-\contentsline {subsection}{\numberline {4.3.3}Hiện thực Firmware ESP32-S3, Hub WebSocket và Dáng đi trên Robot thật RX238}{28}{subsection.4.3.3}%
-\contentsline {chapter}{\numberline {5}Thực nghiệm, Benchmark và So sánh Đánh giá}{30}{chapter.5}%
-\contentsline {section}{\numberline {5.1}Môi trường và Cấu hình Thực nghiệm}{30}{section.5.1}%
-\contentsline {section}{\numberline {5.2}Benchmark và Đánh giá LCVN --- Phiên bản 1 (Giải quyết C1 và C2)}{30}{section.5.2}%
-\contentsline {subsection}{\numberline {5.2.1}Kết quả định lượng qua các pha nâng cấp (Phases G $\rightarrow $ H $\rightarrow $ I)}{31}{subsection.5.2.1}%
-\contentsline {subsection}{\numberline {5.2.2}Đối chiếu \texttt {cross\_scale} với \texttt {7b\_tta\_support} và siêu tham số theo nguồn (C2)}{35}{subsection.5.2.2}%
-\contentsline {subsubsection}{Siêu tham số theo nguồn và không gian tìm kiếm}{36}{subsubsection*.22}%
-\contentsline {subsection}{\numberline {5.2.3}Chênh lệch hình học \texttt {FRF}--\texttt {HTF} giữa các môi trường}{38}{subsection.5.2.3}%
-\contentsline {subsection}{\numberline {5.2.4}Kiểm định ngoài tập OOF và Cổng chấp nhận Phase I/I2}{40}{subsection.5.2.4}%
-\contentsline {subsection}{\numberline {5.2.5}Phân tích lỗi điển hình và tổng kết Ưu điểm -- Nhược điểm của LCVN Phiên bản 1}{41}{subsection.5.2.5}%
-\contentsline {section}{\numberline {5.3}Benchmark và Đánh giá LCVN --- Phiên bản 2}{43}{section.5.3}%
-\contentsline {section}{\numberline {5.4}So sánh tổng hợp: Bài báo gốc LCVN, Phiên bản 1 và Phiên bản 2}{44}{section.5.4}%
-\contentsline {section}{\numberline {5.5}Thực nghiệm trên Nền tảng RX238 (Đánh giá C2, C3 và Nhân NaVILA/PPO)}{45}{section.5.5}%
-\contentsline {subsection}{\numberline {5.5.1}Kết quả Nhân NaVILA, Huấn luyện PPO và Lõi AI 14/14 mô-đun}{45}{subsection.5.5.1}%
-\contentsline {subsection}{\numberline {5.5.2}Thực nghiệm Hiệu chuẩn Tỷ lệ Bước (C2) và Robot thật RX238 đi ngoài đời thực (C3)}{46}{subsection.5.5.2}%
-\contentsline {chapter}{\numberline {6}Kết luận và Kế hoạch cho Giai đoạn sau}{48}{chapter.6}%
-\contentsline {section}{\numberline {6.1}Tổng kết kết quả Đồ án Chuyên ngành}{48}{section.6.1}%
-\contentsline {section}{\numberline {6.2}Kế hoạch phát triển cho Giai đoạn 2 (Đồ án Tốt nghiệp)}{49}{section.6.2}%
-\contentsline {chapter}{Tài liệu tham khảo}{51}{section*.32}%
+\contentsline {subsection}{\numberline {3.3.2}Phân tích điểm giao thoa tiềm năng với Phiên bản 1}{22}{subsection.3.3.2}%
+\contentsline {chapter}{\numberline {4}Hiện thực Hệ thống}{24}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Hiện thực LCVN --- Phiên bản 1 (\texttt {worldnav/}, Phases A--J)}{24}{section.4.1}%
+\contentsline {subsection}{\numberline {4.1.1}Tổ chức kiến trúc phần mềm của gói \texttt {worldnav/}}{24}{subsection.4.1.1}%
+\contentsline {subsection}{\numberline {4.1.2}Pipeline \textit {stream-extract} dữ liệu 85.3 GB và Cơ chế phục hồi huấn luyện}{24}{subsection.4.1.2}%
+\contentsline {subsection}{\numberline {4.1.3}Chi tiết hiện thực từng giai đoạn phát triển (Phases A đến J)}{26}{subsection.4.1.3}%
+\contentsline {subsection}{\numberline {4.1.4}Hệ thống kiểm thử hồi quy và Quy trình xác thực cấu hình}{28}{subsection.4.1.4}%
+\contentsline {section}{\numberline {4.2}Hiện thực LCVN --- Phiên bản 2}{29}{section.4.2}%
+\contentsline {subsection}{\numberline {4.2.1}Môi trường triển khai và Cấu hình huấn luyện Phiên bản 2}{29}{subsection.4.2.1}%
+\contentsline {subsection}{\numberline {4.2.2}Các cải tiến kỹ thuật chính so với bài báo gốc}{29}{subsection.4.2.2}%
+\contentsline {section}{\numberline {4.3}Hiện thực Nhân NaVILA, Digital Twin MuJoCo và Robot thật RX238}{29}{section.4.3}%
+\contentsline {subsection}{\numberline {4.3.1}Tái hiện nhân NaVILA và Kết nối vòng kín Cloud A100 -- Local MuJoCo}{29}{subsection.4.3.1}%
+\contentsline {subsection}{\numberline {4.3.2}Hiện thực Digital Twin MuJoCo 50 Hz, Thu dữ liệu Scale và Huấn luyện PPO}{30}{subsection.4.3.2}%
+\contentsline {subsection}{\numberline {4.3.3}Hiện thực Firmware ESP32-S3, Hub WebSocket và Dáng đi trên Robot thật RX238}{30}{subsection.4.3.3}%
+\contentsline {chapter}{\numberline {5}Thực nghiệm, Benchmark và So sánh Đánh giá}{32}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Môi trường và Cấu hình Thực nghiệm}{32}{section.5.1}%
+\contentsline {section}{\numberline {5.2}Benchmark và Đánh giá LCVN --- Phiên bản 1 (Giải quyết C1 và C2)}{32}{section.5.2}%
+\contentsline {subsection}{\numberline {5.2.1}Kết quả định lượng qua các pha nâng cấp (Phases G $\rightarrow $ H $\rightarrow $ I)}{33}{subsection.5.2.1}%
+\contentsline {subsection}{\numberline {5.2.2}Đối chiếu \texttt {cross\_scale} với \texttt {7b\_tta\_support} và siêu tham số theo nguồn (C2)}{37}{subsection.5.2.2}%
+\contentsline {subsubsection}{Siêu tham số theo nguồn và không gian tìm kiếm}{38}{subsubsection*.24}%
+\contentsline {subsection}{\numberline {5.2.3}Chênh lệch hình học \texttt {FRF}--\texttt {HTF} giữa các môi trường}{40}{subsection.5.2.3}%
+\contentsline {subsection}{\numberline {5.2.4}Kiểm định ngoài tập OOF và Cổng chấp nhận Phase I/I2}{42}{subsection.5.2.4}%
+\contentsline {subsection}{\numberline {5.2.5}Phân tích lỗi điển hình và tổng kết Ưu điểm -- Nhược điểm của LCVN Phiên bản 1}{43}{subsection.5.2.5}%
+\contentsline {section}{\numberline {5.3}Benchmark và Đánh giá LCVN --- Phiên bản 2}{45}{section.5.3}%
+\contentsline {section}{\numberline {5.4}So sánh tổng hợp: Bài báo gốc LCVN, Phiên bản 1 và Phiên bản 2}{46}{section.5.4}%
+\contentsline {section}{\numberline {5.5}Thực nghiệm trên Nền tảng RX238 (Đánh giá C2, C3 và Nhân NaVILA/PPO)}{47}{section.5.5}%
+\contentsline {subsection}{\numberline {5.5.1}Kết quả Nhân NaVILA, Huấn luyện PPO và Lõi AI 14/14 mô-đun}{47}{subsection.5.5.1}%
+\contentsline {subsection}{\numberline {5.5.2}Thực nghiệm Hiệu chuẩn Tỷ lệ Bước (C2) và Robot thật RX238 đi ngoài đời thực (C3)}{48}{subsection.5.5.2}%
+\contentsline {chapter}{\numberline {6}Kết luận và Kế hoạch cho Giai đoạn sau}{50}{chapter.6}%
+\contentsline {section}{\numberline {6.1}Tổng kết kết quả Đồ án Chuyên ngành}{50}{section.6.1}%
+\contentsline {section}{\numberline {6.2}Kế hoạch phát triển cho Giai đoạn 2 (Đồ án Tốt nghiệp)}{51}{section.6.2}%
+\contentsline {chapter}{Tài liệu tham khảo}{53}{section*.34}%
