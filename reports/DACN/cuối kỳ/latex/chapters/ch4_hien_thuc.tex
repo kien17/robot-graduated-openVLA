@@ -113,22 +113,35 @@ Nhánh & Xương sống & Phân giải & LoRA ($r/\alpha$) & Peak VRAM & Trọng
 
 Để ngăn lỗi hồi quy âm thầm (chẳng hạn sai dấu khi lật gương trục $y$/$\psi$, lệch chỉ số bước khi cắt dừng, hay sai định dạng JSONL đầu ra), nhóm xây dựng bộ kiểm thử tự động trong \texttt{worldnav/tests/} bao phủ toàn bộ các pha trọng yếu: \texttt{test\_phase\_a.py} kiểm chứng phép biến đổi hệ tọa độ cục bộ và unwrapped yaw; \texttt{test\_phase\_b.py} và \texttt{test\_phase\_c.py} kiểm tra baseline và bộ phân giải chuỗi hành động; \texttt{test\_phase\_e.py} xác nhận hình dạng tensor và đạo hàm của \texttt{HeadBModel} cùng \texttt{head\_b\_loss.py}; \texttt{test\_phase\_g.py} kiểm thử tính bất biến đối xứng của Mirror TTA và giải mã MBR; \texttt{test\_phase\_i2.py}, \texttt{test\_phase\_j.py} và \texttt{test\_prediction\_cache.py} kiểm tra cổng OOF và bộ đệm dự đoán. Trước khi chốt kết quả, hai kịch bản \texttt{tools/verify\_phase\_h\_config.py} và \texttt{worldnav/scripts/validate\_phase\_h\_zips.py} tự động đối soát toàn bộ khóa cấu hình, số lượng bản ghi theo từng phân tập và tính hữu hạn của mọi tọa độ đầu ra.
 
-\section{Hiện thực LCVN --- Phiên bản 2}
+\section{Hiện thực LCVN --- Phiên bản 2 (\texttt{RCMG-M})}
 \label{sec:impl_lcvn_v2}
 
-\begin{editnote}[Khung hiện thực LCVN Phiên bản 2 --- Anh Nguyễn Tấn Lộc điền chi tiết]
-Anh Lộc bổ sung ngắn gọn 2--3 đoạn mô tả triển khai thực tế của Phiên bản 2 trên máy mình:
-\begin{itemize}
-    \item Cấu trúc mã nguồn, thư viện và phần cứng GPU đã sử dụng để huấn luyện/suy luận Phiên bản 2.
-    \item Các bước tiền xử lý dữ liệu, cấu hình siêu tham số chính (learning rate, batch size, số epoch/steps) và điểm tinh chỉnh kỹ thuật quan trọng nhất so với bài báo gốc \texttt{LCVN-Uni}.
-\end{itemize}
-\end{editnote}
+Khác với nhánh \texttt{worldnav/} tinh chỉnh VLM kích thước lớn theo từng miền, LCVN Phiên bản~2 (\texttt{RCMG-M}) được hiện thực dưới dạng một đường ống gọn nhẹ, tách riêng khâu trích xuất đặc trưng thị giác đóng băng khỏi quá trình huấn luyện đầu dự đoán đa nhiệm và đánh giá theo giao thức \textit{Leave-One-Source-Out} (LOSO) trên 5~miền robot.
 
 \subsection{Môi trường triển khai và Cấu hình huấn luyện Phiên bản 2}
-\textit{[Trình bày ngắn gọn cấu hình phần cứng, phiên bản thư viện (PyTorch, Transformers, v.v.), tổ chức thư mục mã nguồn và cấu hình huấn luyện cốt lõi của LCVN Phiên bản 2.]}
+\label{subsec:v2_env_config}
+
+Mã nguồn của Phiên bản~2 được tổ chức tách biệt giữa lõi mô hình (\texttt{src/\allowbreak worldnav/\allowbreak exp/}) gồm \texttt{rcmg.py}, \texttt{curve.py}, \texttt{extent.py}, \texttt{targets.py}, \texttt{dataset.py}; bộ script tiền xử lý, huấn luyện và kiểm định (\texttt{scripts/exp/}) gồm \texttt{prepare.py}, \texttt{train\_\allowbreak rcmg.py}, \texttt{ra1\_\allowbreak report.py}, \texttt{rb1\_\allowbreak report.py}, \texttt{ls1\_\allowbreak log\_split.py}, \texttt{gate\_a\_\allowbreak counterfactual.py}, \texttt{tc1\_\allowbreak transfer.py}, \texttt{ca0\_\allowbreak const\_offset.py}, \texttt{cs1\_\allowbreak conf\_shrink.py}, \texttt{cost\_rcmg.py}; cùng bộ kiểm thử đơn vị trong \texttt{tests/} đạt \texttt{35/35} ca \texttt{pytest} trên \texttt{test\_\allowbreak rcmg.py}, \texttt{test\_\allowbreak flow\_\allowbreak head.py}, \texttt{test\_\allowbreak metrics\_\allowbreak golden.py} và \texttt{test\_\allowbreak harness.py}.
+
+\begin{itemize}
+    \item \textbf{Phần cứng và phần mềm:} Hệ thống chạy trên Python~3.10--3.13, PyTorch~2.5.1 (CUDA~12.x) và gói \texttt{transformers} ($\ge 4.44$) cho hai xương sống \texttt{facebook/\allowbreak dinov2-base} và \texttt{distilbert-\allowbreak base-\allowbreak uncased}. Quá trình huấn luyện và kiểm định thực hiện trên 1~GPU RTX~3090 (24\,GB VRAM) ở chế độ \texttt{bf16} (tắt biên dịch encoder); thời gian chạy trung vị đạt $10.1$\,phút/lần (biên độ $9.4$--$14.0$\,phút, tổng cộng $2.74$\,giờ cho 15~lượt chạy 5~fold $\times$ 3~seed), dung lượng mỗi checkpoint là $291$\,MB.
+    \item \textbf{Tiền xử lý ngoại tuyến (\texttt{prepare.py}):} Lệnh \texttt{prepare.py targets} chuẩn hóa quỹ đạo gốc qua \texttt{poses\_\allowbreak from\_traj}, \texttt{pad\_poses} và \texttt{resample} về $N_{\text{wp}}=16$ điểm dạng $(U, L, T)$ với $K=40$ điểm đánh giá ($L$ tính theo quỹ đạo gốc). Lệnh \texttt{prepare.py dino} trích xuất trước đặc trưng từ \texttt{facebook/\allowbreak dinov2-base} đóng băng trên ảnh $224\times 224$ nội suy bicubic, lưu thành mảng \texttt{dino\_<split>.npy} kiểu \texttt{float16} kích thước $[N, 17, 768]$ (1~token \texttt{CLS} và lưới $4\times 4$ gộp trung bình không gian), loại bỏ chi phí lan truyền qua encoder ảnh khi huấn luyện.
+    \item \textbf{Cấu hình huấn luyện (\texttt{train\_\allowbreak rcmg.py}):} Chạy với cờ \texttt{-\mbox{-}mode loso -\mbox{-}ablate mu\_only} trong 12~epoch, \texttt{batch\_size = 128}, bộ tối ưu \texttt{AdamW} (\texttt{lr\_text = 5e-5} cho DistilBERT, \texttt{lr\_head = 1e-3} cho các đầu dự đoán, \texttt{weight\_decay = 0.01}, 5\% bước đầu khởi động tuyến tính theo lịch cosine giảm về 0, cắt gradient tại chuẩn $1.0$), độ dài chuỗi lệnh tối đa $192$~token và lặp lại qua 3~seed $\{0, 1, 2\}$.
+\end{itemize}
 
 \subsection{Các cải tiến kỹ thuật chính so với bài báo gốc}
-\textit{[Mô tả ngắn gọn 2--3 cải tiến kỹ thuật tiêu biểu đã hiện thực trong mã nguồn Phiên bản 2 (ví dụ: hàm mất mát, cơ chế trích xuất đặc trưng hoặc hậu xử lý riêng) giúp nâng điểm so với \texttt{LCVN-Uni}.]}
+\label{subsec:v2_impl_highlights}
+
+Thay vì chỉnh sửa VLM để sinh chuỗi action tuyệt đối, Phiên bản~2 hiện thực bốn cải tiến kỹ thuật trực tiếp trong mã nguồn nhằm ổn định hình học quỹ đạo và tách biệt bài toán tỷ lệ giữa các robot:
+
+\begin{enumerate}
+    \item \textbf{Phân lớp thao tác và tăng cường đối xứng:} Hàm \texttt{classify\_\allowbreak maneuver\_\allowbreak from\_u} phân loại quỹ đạo đơn vị thành $N_{\text{maneuvers}} = 6$ nhóm thao tác (\textit{Straight}, \textit{Gentle-L}, \textit{Gentle-R}, \textit{Sharp-L}, \textit{Sharp-R}, \textit{S/Rev}) dựa trên ngưỡng góc và độ dịch chuyển ($0.35$, $1.0$ và $0.8$\,rad). Khi huấn luyện, phép lật ngang xác suất 50\% đảo đồng bộ lưới thị giác $4\times 4$, hoán đổi cặp từ trái/phải trong câu lệnh và ánh xạ nhãn qua bảng \texttt{MANEUVER\_FLIP}, giúp phân biệt hướng quay chính xác hơn.
+    \item \textbf{Kiểm soát đối chứng qua \texttt{-\mbox{-}ablate}, ngân hàng ngữ cảnh và gom cụm:} Cờ \texttt{-\mbox{-}ablate} bật/tắt rạch ròi các biến thể trên cùng mã nguồn (\texttt{none} cho mốc \texttt{N}, \texttt{meta} cho \texttt{META}, \texttt{full} cho \texttt{RCMG-I} và \texttt{mu\_only} cho \texttt{RCMG-M}). Ở cấu hình \texttt{mu\_only}, cờ \texttt{zero\_ctx\_mask=True} vô hiệu hóa \texttt{RobotContextEncoder} cùng tầng điều biến \texttt{film}, chỉ giữ vector độ lệch \texttt{film.bias} ($1,536$~tham số) đồng nhất giữa các nhánh đối chứng; thích nghi miền đích thu về đúng 1~giá trị $\mu_r = \text{median}(\log_2 L)$ qua hàm \texttt{summarize\_\allowbreak support\_set}. Hàm \texttt{\_prebuild\_\allowbreak ctx\_bank} dựng sẵn 2,048~tập con gồm 32~quỹ đạo để lấy mẫu $\mu_r$ khi huấn luyện (một lựa chọn triển khai chưa tách kiểm chứng độc lập so với ngân hàng cố định), còn \texttt{\_enc\_len\_buckets} gom nhóm mẫu theo độ dài văn bản nhằm giảm đệm thừa.
+    \item \textbf{Hàm mất mát đa nhiệm và làm mịn nhãn phần dư:} Phần dư $\delta_L = \log_2 L - \mu_r$ được rời rạc hóa trên $N_{\Delta L} = 49$~ngăn trong dải $[-3.0, +3.0]$\,octave (bước $0.125$\,oct) và gán nhãn mềm hai ngăn kề qua \texttt{soft\_dl\_target}. Hàm \texttt{rcmg\_loss} tổng hợp:
+    \[\mathcal{L} = 1.0\,\mathrm{CE}(m) + 0.3\,\mathrm{CE}(j^\star) + 1.0\,d(U) + 0.5\,\mathrm{CE}_{\text{soft}}(\delta_L) + 0.2\,\mathrm{CE}(T),\]
+    kết hợp lịch ủ \textit{winner-takes-all} hai giả thuyết ($k_{\text{eff}} = 2$ ở hai epoch đầu rồi thu về $1$ với trọng số phụ $0.05$ cho hình dạng và $0.10$ cho độ dài).
+    \item \textbf{Giải mã kèm ràng buộc bước an toàn:} Khi suy luận, \texttt{decode()} khôi phục độ dài $\hat{L} = 2^{\mu_r + \hat{\delta}_L}$, kẹp số bước thời gian $\hat{T} = \max(\hat{T}, \lceil \hat{L}/\text{SAFE\_STEP} \rceil, 1)$ với $\text{SAFE\_STEP} = 2.40$\,m và \texttt{actions\_\allowbreak from\_poses()} giới hạn độ dịch chuyển mỗi bước không vượt quá $2.40$\,m trước khi tính điểm WorldNav.
+\end{enumerate}
 
 \section{Hiện thực Nhân NaVILA, Digital Twin MuJoCo và Robot thật RX238}
 \label{sec:impl_rx238}
