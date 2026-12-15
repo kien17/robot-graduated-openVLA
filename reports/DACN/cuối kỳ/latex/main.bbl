@@ -77,4 +77,27 @@ J.~Schulman, F.~Wolski, P.~Dhariwal, A.~Radford, and O.~Klimov, ``Proximal
   vision-language-action model's quantization,'' \emph{arXiv preprint
   arXiv:2602.03782}, 2026.
 
+\bibitem{kim2025openvlaoft}
+M.~J. Kim, C.~Finn, and P.~Liang, ``Fine-tuning vision-language-action models:
+  Optimizing speed and success,'' \emph{arXiv preprint arXiv:2502.19645}, 2025.
+
+\bibitem{bai2025qwen25vl}
+S.~Bai, K.~Chen, X.~Liu, J.~Wang, W.~Ge, S.~Song, K.~Dang, P.~Wang, S.~Wang,
+  J.~Tang \emph{et~al.}, ``Qwen2.5-vl technical report,'' \emph{arXiv preprint
+  arXiv:2502.13923}, 2025.
+
+\bibitem{yang2024depthanythingv2}
+L.~Yang, B.~Kang, Z.~Huang, Z.~Zhao, X.~Xu, J.~Feng, and H.~Zhao, ``Depth
+  anything v2,'' in \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2024.
+
+\bibitem{lipman2023flow}
+Y.~Lipman, R.~T.~Q. Chen, H.~Ben-Hamu, M.~Nickel, and M.~Le, ``Flow matching
+  for generative modeling,'' in \emph{International Conference on Learning
+  Representations (ICLR)}, 2023.
+
+\bibitem{kumar2004mbr}
+S.~Kumar and W.~Byrne, ``Minimum bayes-risk decoding for statistical machine
+  translation,'' in \emph{Proceedings of HLT-NAACL}, 2004, pp. 169--176.
+
 \end{thebibliography}
