@@ -11,17 +11,88 @@ Các thí nghiệm trong báo cáo được tiến hành trên ba hạ tầng đ
 \section{Benchmark và Đánh giá LCVN --- Phiên bản 1 (Giải quyết C1 và C2)}
 \label{sec:eval_lcvn_v1}
 
-\subsection{Kết quả định lượng qua các pha nâng cấp (Phases G $\rightarrow$ H $\rightarrow$ I)}
+Mục này đánh giá định lượng LCVN Phiên bản 1 trên đúng hai thách thức mà phiên bản này được thiết kế để giải quyết. Thách thức C1 yêu cầu mô hình, chỉ từ một ảnh quan sát ban đầu $I_0$ và một câu lệnh ngôn ngữ $L$, ước lượng đồng thời khoảng cách đi, hình dạng tuyến đường và điểm dừng của quỹ đạo tương lai, tức là năng lực dự đoán open-loop không có bất kỳ khung hình phản hồi nào ở giữa. Thách thức C2 yêu cầu cùng một mô hình thích nghi được với tỷ lệ bước rất khác nhau giữa các nền tảng robot, bởi một bước đi của robot này có thể dài gấp nhiều lần bước đi của robot khác dù cả hai đều được biểu diễn trên cùng lưới thời gian. Để không trộn lẫn hai vấn đề này, toàn bộ đánh giá dưới đây được tổ chức theo đúng năm nguồn robot của benchmark WorldNav: \texttt{tartan\_drive} thuộc tập \texttt{val\_unseen} ($N=300$ mẫu, chưa từng xuất hiện trong huấn luyện) và bốn nguồn \texttt{recon}, \texttt{sacson}, \texttt{scand}, \texttt{stanford} thuộc tập \texttt{val\_seen} (mỗi nguồn $N=75$ mẫu). Sự phân chia này rất quan trọng về mặt diễn giải, bởi kết quả trên \texttt{val\_seen} đo khả năng vừa khớp, vừa tổng quát hóa nội miền, trong khi kết quả trên \texttt{tartan\_drive} là phép kiểm tra tổng quát hóa liên miền nghiêm ngặt nhất của toàn bộ hệ thống: mọi con số trên nguồn này đều phản ánh hành vi của mô hình trên một phân bố chưa từng thấy, đúng tinh thần mà C1 và C2 đặt ra.
 
-Để kiểm chứng trực tiếp \textbf{Thách thức C1} (khả năng dự đoán quỹ đạo, khoảng cách và điểm dừng từ một ảnh + một câu lệnh) và \textbf{Thách thức C2} (khả năng thích nghi tỷ lệ bước qua nhiều nền tảng robot khác nhau), Bảng~\ref{tab:v1_benchmark_phases} tổng hợp đầy đủ điểm số của LCVN Phiên bản 1 trên cả năm nguồn robot thuộc hai tập \texttt{val\_seen} (\texttt{recon}, \texttt{sacson}, \texttt{scand}, \texttt{stanford}, mỗi nguồn 75 mẫu đánh giá) và \texttt{val\_unseen} (\texttt{tartan\_drive}, 300 mẫu đánh giá) được trích xuất trực tiếp từ các nhật ký thực nghiệm \texttt{artifacts/phase\_g/} và \texttt{artifacts/phase\_h/}.
+Sáu chỉ số được báo cáo gồm tỷ lệ thành công \texttt{SR}, sai số quỹ đạo tuyệt đối \texttt{ATE} và sai số tương đối \texttt{RPE} tính theo chỉ số bước, hệ số độ trung thực tuyến đường \texttt{FRF}, hệ số độ trung thực hướng quay \texttt{HTF} và điểm tổng hợp \texttt{Score}. Theo công thức tổng hợp đã định nghĩa tại Chương~3, \texttt{Score} có cấu trúc nhân tính, trong đó \texttt{FRF} đóng vai trò hệ số nhân trực tiếp, \texttt{HTF} đi kèm qua thừa số $(1+\text{HTF})/2$, còn \texttt{SR}, \texttt{ATE} và \texttt{RPE} chỉ đóng góp qua một ngoặc cộng có trọng số giới hạn. Cấu trúc này quyết định cách đọc mọi bảng số liệu trong mục này: một cải tiến ở \texttt{FRF} có hiệu quả khuếch đại lên toàn bộ điểm, trong khi một hao hụt ở \texttt{ATE} chỉ làm giảm một hạng tử nhỏ trong ngoặc. Đồng thời, mọi giá trị trong các bảng đều là trung bình trên từng episode theo đúng hàm chấm điểm chính thức, nghĩa là \texttt{Score} của một nguồn là trung bình của \texttt{Score} từng episode chứ không phải giá trị suy ra từ các trung bình cộng của \texttt{FRF}, \texttt{HTF}, \texttt{SR}, \texttt{ATE} và \texttt{RPE}; vì vậy khi phân tích đóng góp ở dưới, nhóm chỉ dùng phép biến đổi trên các giá trị trung bình như một ước lượng chỉ dẫn về thứ tự độ lớn, chứ không khẳng định tính đẳng thức chính xác. Chuỗi nâng cấp được đánh giá gồm bốn cấu hình nối tiếp: Phase G Baseline (tổ hợp hậu xử lý mặc định), Phase G Tuned (tinh chỉnh hậu xử lý theo từng nguồn trên tổ hợp 3B), Phase H \texttt{cross\_scale} (bổ sung nhánh Qwen2.5-VL-7B với đầu hồi quy \texttt{head\_b\_qwen7b\_frf} và tổ hợp 6 mô hình có chuẩn hóa tỷ lệ theo nguồn) và Phase I Eval (cấu hình pooled MBR/pool sau tinh chỉnh cuối cùng và trước kiểm định cổng OOF tại Mục~\ref{subsec:v1_oof_gate}).
+
+\subsection{Đối chiếu mô hình cơ sở đơn tình huống (\texttt{no\_pool}) và bóc tách đóng góp thành phần}
+\label{subsec:v1_ablations}
+
+Trước khi đánh giá chuỗi hậu xử lý và tổ hợp đa mô hình, cần kiểm chứng độc lập đóng góp thực sự của kiến trúc học sâu (\texttt{Head B} + \textit{In-place LoRA} + nâng độ phân giải $392^2$ + mở rộng xương sống 7B) trong điều kiện \textbf{đơn tình huống chuẩn (\texttt{no\_pool})} --- tức tắt hoàn toàn cơ chế gom cụm bộ ba phong cách (\textit{Style-Triplet Consensus Pooling}) để phản ánh đúng điều kiện vận hành thực tế của robot. Bảng~\ref{tab:v1_ablations} tổng hợp điểm \texttt{Score} chính xác trên cả năm nguồn robot cho hai mô hình cận dưới Phase B, năm nhánh đơn lẻ (\texttt{no\_pool}), và ba bậc tăng cường suy luận nối tiếp.
+
+\begin{table}[htbp]
+\centering
+\caption{Thí nghiệm đối chiếu mô hình cơ sở đơn tình huống (\texttt{no\_pool}) và bóc tách đóng góp từng thành phần của LCVN Phiên bản 1 (chỉ số \texttt{Score} Exact Fréchet trên 5 nguồn).}
+\label{tab:v1_ablations}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}X c c c c c @{}}
+\toprule
+\rowcolor{bkgray}
+Cấu hình / Thành phần đánh giá & \texttt{tartan} (unseen) & \texttt{scand} & \texttt{recon} & \texttt{sacson} & \texttt{stanford} \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Cận dưới Phase B (đơn tình huống, không huấn luyện VLM hồi quy)}} \\
+\quad Heuristic đi thẳng (\texttt{heuristic}) & 28.28 & 36.82 & 32.75 & 24.22 & 20.66 \\
+\quad Truy xuất theo văn bản (\texttt{text\_retrieval}) & 18.46 & 25.92 & 21.46 & 29.24 & 10.40 \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Mô hình đơn lẻ (\texttt{no\_pool} --- tắt gom cụm bộ ba, dùng hậu xử lý mặc định theo nguồn)}} \\
+\quad 3B \texttt{merged24k} ($256^2$, $24\text{k}$ mẫu, đóng băng LLM) & 52.79 & 43.62 & 23.48 & 29.00 & 27.67 \\
+\quad 3B \texttt{e2e} ($256^2$, 1 epoch + LoRA $r=16$) & 54.25 & 45.65 & 41.49 & 37.34 & 35.48 \\
+\quad 3B \texttt{v2\_392} ($392^2$, 1 epoch + LoRA $r=16$) & 55.74 & 45.74 & 41.80 & \textbf{38.94} & \textbf{36.72} \\
+\quad 3B \texttt{3b\_rgbd} ($392^2 + D224^2$ + 2L Temporal) & 52.46 & 45.07 & 42.02 & 35.90 & 32.79 \\
+\quad 7B \texttt{qwen7b} ($392^2$, LoRA $r=32$ + $\mathcal{L}_{\text{FRF}}$) & \textbf{57.93} & \textbf{51.53} & \textbf{43.39} & 34.10 & 31.90 \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Tăng cường suy luận nối tiếp (tách bạch đơn tình huống vs.\ transductive)}} \\
+\quad 7B + Mirror TTA (\texttt{no\_pool}, đơn tình huống) & 58.93 & 51.87 & 44.54 & 36.42 & 38.41 \\
+\quad 7B + Mirror TTA + Style-Triplet (\textit{transductive}) & 60.20 & \textbf{52.62} & 45.68 & 36.69 & 38.95 \\
+\quad Tổ hợp \texttt{cross\_scale} 7B + 3B (\texttt{pool}) & \textbf{60.29} & 52.47 & \textbf{45.89} & \textbf{38.69} & \textbf{39.53} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Ba kết luận khoa học quan trọng nổi lên trực tiếp từ Bảng~\ref{tab:v1_ablations}. \textbf{Thứ nhất}, phần áp đảo của mức tăng hiệu năng đến từ thiết kế kiến trúc học sâu \texttt{Head B + LoRA + 392px + 7B FRF} ngay trong chế độ đơn tình huống \texttt{no\_pool}: trên miền chưa thấy \texttt{tartan\_drive}, điểm nhảy vọt từ $28.28$ (Heuristic) lên $52.79$ (\texttt{merged24k}), $54.25$ (\texttt{e2e}), $55.74$ (\texttt{v2\_392}) và đạt $57.93$ ở nhánh đơn \texttt{qwen7b} ($+29.65$ điểm so với cận dưới trước khi dùng bất kỳ kỹ thuật TTA hay tổ hợp nào); tương tự trên \texttt{scand}, nhánh đơn 7B nhảy $+14.71$ điểm ($36.82 \rightarrow 51.53$). \textbf{Thứ hai}, Mirror TTA đơn tình huống (\texttt{no\_pool}) mang lại mức tăng sạch $+1.00$ điểm trên \texttt{tartan\_drive} ($57.93 \rightarrow 58.93$) và $+6.51$ điểm trên \texttt{stanford} ($31.90 \rightarrow 38.41$), trong khi cơ chế \textit{transductive} Style-Triplet chỉ đóng góp thêm $+0.27\text{--}1.27$ điểm tùy nguồn --- khẳng định phần lớn năng lực của hệ thống vẫn bảo toàn khi triển khai đơn lệnh trên robot thật. \textbf{Thứ ba}, nhánh 3B \texttt{v2\_392} đơn lẻ thực tế vượt nhánh 7B đơn lẻ trên hai hành lang trong nhà chật hẹp là \texttt{sacson} ($38.94$ so với $34.10$) và \texttt{stanford} ($36.72$ so với $31.90$), lý giải trực tiếp vì sao tổ hợp đa quy mô 7B+3B (\texttt{cross\_scale}) lại vượt trội cấu hình chỉ dùng 7B ở Mục~\ref{subsec:v1_cross_scale}.
+
+\subsection{Kết quả định lượng qua các pha nâng cấp (Phases G $\rightarrow$ J) và Tập kiểm tra chính thức 15.303 tình huống}
+\label{subsec:v1_phases}
+
+Bảng~\ref{tab:v1_benchmark_phases} tổng hợp đầy đủ sáu chỉ số của bốn cấu hình trên cả năm nguồn robot thuộc phân tập kiểm định cục bộ, được trích xuất trực tiếp từ các nhật ký thực nghiệm của Phase G, Phase H và Phase I. Trên nền kết quả đơn mô hình đã chứng minh ở Bảng~\ref{tab:v1_ablations}, việc hiệu chuẩn hậu xử lý theo từng nguồn (Phase G Baseline $\rightarrow$ Phase G Tuned) tiếp tục mang lại bước nhảy rõ rệt trên cả năm nguồn ($+3.56$ trên \texttt{scand}, $+4.46$ trên \texttt{recon}, $+3.97$ trên \texttt{tartan\_drive}, $+1.42$ trên \texttt{sacson} và $+2.21$ trên \texttt{stanford}) nhờ hiệu chuẩn đồng thời độ dài tuyến đường (\texttt{shrink\_factor}, \texttt{step\_mult}) và thời điểm dừng (\texttt{stop\_threshold}). Tuy nhiên, do mỗi nguồn \texttt{val\_seen} cục bộ chỉ gồm $N=75$ mẫu ($25$ quỹ đạo vật lý $\times 3$ kiểu lệnh), cấu hình \texttt{Phase G Tuned} (tinh chỉnh trực tiếp trên tập con này) có nguy cơ lạc quan nội mẫu (\textit{in-sample optimism}). Để xác thực khả năng tổng quát hóa thật sự ở quy mô lớn, Bảng~\ref{tab:v1_codabench_test} trình bày kết quả chấm điểm chính thức trên toàn bộ \textbf{15.303 tình huống ẩn} của tập kiểm tra CodaBench Phase 2.
+
+\begin{table}[htbp]
+\centering
+\caption{Kết quả chính thức trên toàn bộ 15.303 tình huống ẩn của tập kiểm tra CodaBench Phase 2 (xác thực tổng quát hóa quy mô lớn).}
+\label{tab:v1_codabench_test}
+\renewcommand{\arraystretch}{1.16}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{} >{\bfseries}p{2.0cm} X c c c c c >{\bfseries}c @{}}
+\toprule
+\rowcolor{bkgray}
+Pha & Cấu hình nộp bài chính thức & SR $\uparrow$ & ATE $\downarrow$ & RPE $\downarrow$ & FRF $\uparrow$ & HTF $\uparrow$ & Score $\uparrow$ \\
+\midrule
+Phase G.1 & Tổ hợp 3B RGB + hiệu chuẩn theo nguồn & 0.4374 & $\approx 1.78^\dagger$ & 0.2599 & $\approx 0.583^\dagger$ & 0.8575 & 48.9634 \\
+Phase H & \texttt{cross\_scale} 7B+3B + Soft-Fréchet & 0.4576 & 1.7421 & 0.2237 & 0.5834 & 0.8548 & 49.0462 \\
+Phase I & FRF/HTF (\texttt{shrink}, \texttt{yaw\_shrink}) + \texttt{pooled\_mbr} & 0.4854 & \textbf{1.7372} & \textbf{0.2221} & \textbf{0.5855} & 0.8573 & \textbf{49.5181} \\
+Phase J & Tổ hợp 8 mô hình (\texttt{+3B RGB-D Temporal}) & \textbf{0.4856} & 1.7399 & 0.2221 & 0.5847 & \textbf{0.8573} & 49.4638 \\
+\bottomrule
+\end{tabularx}
+\begin{minipage}{\textwidth}
+\vspace{2pt}
+\footnotesize
+$^\dagger$Nhật ký CodaBench đời đầu của Phase G.1 chỉ lưu 2--3 chữ số thập phân cho ATE và FRF; các pha H, I, J lưu đầy đủ 6 chữ số thập phân từ hệ thống chấm điểm chính thức. Phase I2 bị cổng OOF từ chối nên tự động quay về cấu hình Phase I (trùng mã băm SHA-256).
+\end{minipage}
+\end{table}
+
+Kết quả quy mô lớn tại Bảng~\ref{tab:v1_codabench_test} giải tỏa hoàn toàn nghịch lý nội mẫu trên tập con validation: mặc dù \texttt{Phase G Tuned} nhỉnh hơn trên 3/5 phân tập \texttt{val\_seen} nhỏ ($N=75$), khi đánh giá độc lập trên $15.303$ tình huống ẩn, \textbf{Phase I đạt kỷ lục toàn hệ thống với \texttt{Score} $= 49.5181$} (vượt $+0.5547$ điểm so với Phase G.1 và $+0.4719$ điểm so với Phase H), đồng thời nâng tỷ lệ hoàn thành \texttt{SR} từ $43.74\%$ lên $48.54\%$ ($+4.80$ điểm phần trăm) và kéo giảm đồng thời cả \texttt{ATE} ($1.7372$) lẫn \texttt{RPE} ($0.2221$). Đáng chú ý, việc bổ sung nhánh 3B RGB-D ở Phase J giúp tăng nhẹ \texttt{SR} lên mức cao nhất $48.56\%$ và cải thiện điểm validation trên \texttt{tartan\_drive} ($60.41$) cùng \texttt{scand} ($52.76$), nhưng giảm nhẹ \texttt{Score} tổng trên $15.303$ mẫu xuống $49.4638$ ($-0.0543$) do sai số ước lượng chiều sâu đơn ảnh ở một số cảnh thiếu sáng --- xác nhận Phase I vẫn là cấu hình cân bằng và tổng quát hóa tốt nhất của Phiên bản 1.
 
 \begin{table}[htbp]
 \centering
 \caption{Kết quả Benchmark chi tiết của LCVN Phiên bản 1 qua các pha nâng cấp trên 5 nguồn robot.}
 \label{tab:v1_benchmark_phases}
 \renewcommand{\arraystretch}{1.15}
-\small
-\begin{tabularx}{\textwidth}{@{} l l c c c c c >{\bfseries}c @{}}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{} l X c c c c c >{\bfseries}c @{}}
 \toprule
 \rowcolor{bkgray}
 Nguồn robot (Split) & Cấu hình / Pha & SR $\uparrow$ & ATE $\downarrow$ & RPE $\downarrow$ & FRF $\uparrow$ & HTF $\uparrow$ & Score $\uparrow$ \\
@@ -59,12 +130,13 @@ Nguồn robot (Split) & Cấu hình / Pha & SR $\uparrow$ & ATE $\downarrow$ & R
 \end{tabularx}
 \end{table}
 
-Hình~\ref{fig:v1_bar_chart} trực quan hóa sự cải thiện điểm tổng hợp (\texttt{Score}) giữa cấu hình nền Phase G Baseline với các phiên bản nâng cấp Phase G Tuned, Phase H \texttt{cross\_scale} và Phase I trên cả năm nguồn robot. Có thể thấy ba kết luận khoa học rõ rệt:
-\begin{enumerate}
-    \item \textbf{Khẳng định khả năng nhận diện quỹ đạo và điểm dừng trong open-loop (C1):} Trên tập chưa từng thấy \texttt{tartan\_drive} (\texttt{val\_unseen}), tỷ lệ hoàn thành mục tiêu (\texttt{SR}) tăng gần gấp đôi từ $24.0\%$ (Phase G Baseline) lên \textbf{43.0\%} (Phase I), kéo điểm tổng hợp tăng $+4.09$ điểm từ $56.23$ lên \textbf{60.32}, với độ trung thực hướng quay đạt $\text{HTF} = 0.9733$. Tương tự trên \texttt{scand}, điểm tăng $+5.78$ điểm từ $46.81$ lên \textbf{52.58} ($\text{SR}$ tăng từ $29.3\%$ lên $48.0\%$). Điều này chứng minh chỉ từ một ảnh RGB và một câu lệnh, mô hình kết hợp đầu hồi quy FRF, \textit{length shrink} ($0.95\text{--}0.98$) và \textit{unwrapped yaw} hoàn toàn có khả năng ước lượng khoảng cách đi và vị trí dừng tin cậy.
-    \item \textbf{Hiệu quả của cơ chế \texttt{cross\_scale} so với \texttt{7b\_tta\_support} (C2):} Trên toàn bộ 5/5 nguồn robot của Phase H, cấu hình \texttt{cross\_scale} đều vượt trội hơn cấu hình \texttt{7b\_tta\_support} không chuẩn hóa tỷ lệ (ví dụ \texttt{tartan\_drive}: $60.3131$ vs.\ $59.7761$; \texttt{sacson}: $38.6484$ vs.\ $37.3216$; \texttt{stanford}: $39.1767$ vs.\ $38.6333$). Kết quả này xác nhận rằng hiệu chuẩn tỷ lệ bước theo từng miền robot mang lại lợi ích nhất quán hơn so với chỉ tăng cường TTA đơn thuần.
-    \item \textbf{Tính kỷ luật của kiểm định OOF (Phase I vs.\ Phase I2):} Bảng~\ref{tab:oof_gate} cho thấy khi thử nghiệm tối ưu thêm ở Phase I2, dù điểm trên tập toàn phần không giảm mạnh nhưng chỉ số kiểm định ngoài tập (\texttt{oof\_delta}) đều âm trên cả 5/5 nguồn (từ $-0.34$ đến $-1.84$ điểm). Cổng chấp nhận tự động đã từ chối toàn bộ cấu hình Phase I2 (\texttt{accepted: false}) và giữ lại cấu hình Phase I ổn định hơn, ngăn chặn hoàn toàn hiện tượng quá khớp hậu xử lý.
-\end{enumerate}
+Trên \texttt{tartan\_drive} (\texttt{val\_unseen}), chuỗi nâng cấp tạo ra bằng chứng mạnh nhất cho C1 trong toàn bộ báo cáo. Tỷ lệ hoàn thành mục tiêu tăng từ $24.00\%$ ở Phase G Baseline lên $37.33\%$ sau tinh chỉnh hậu xử lý, rồi tiếp tục lên $40.00\%$ ở Phase H và $43.00\%$ ở Phase I, tức tăng gấp $1.79$ lần so với điểm xuất phát trên một tập dữ liệu mô hình chưa từng thấy trong huấn luyện. Điểm tổng hợp tăng $+4.09$ điểm từ $56.23$ lên $60.32$ ($+7.3\%$ tương đối), trong đó riêng bước tinh chỉnh hậu xử lý Phase G đã đóng góp $3.97$ điểm, chiếm khoảng $97\%$ tổng mức tăng. Đáng chú ý hơn cả là cấu trúc của mức tăng này: \texttt{RPE} giảm đều đặn qua cả bốn cấu hình từ $0.3059$ xuống $0.2531$ (giảm $17.3\%$), trong khi \texttt{ATE} gần như đứng yên quanh $1.83$--$1.88$. Mẫu hình đối lập giữa hai chỉ số sai số này nói lên bản chất của những gì hậu xử lý đã sửa được và chưa sửa được. \texttt{RPE} đo sai số tương đối theo từng bước và do đó nhạy với \texttt{step\_mult} cùng cơ chế co độ dài, nên nó cải thiện ngay khi tỷ lệ bước được hiệu chuẩn đúng cho miền \texttt{tartan\_drive}; ngược lại \texttt{ATE} tích lũy sai số tuyệt đối trên toàn bộ quỹ đạo dài, nên nó bị chi phối bởi trôi tích lũy (drift) của dự đoán open-loop hơn là bởi sai lệch tỷ lệ cục bộ. Nói cách khác, trên miền chưa thấy, hệ thống đã học được cách đi đúng độ dài từng bước và dừng đúng chỗ như minh chứng bởi \texttt{SR} tăng gần gấp đôi, nhưng vị trí tuyệt đối ở cuối quỹ đạo vẫn ở quanh giá trị $1.84$ do sai số tích lũy không thể khử bằng hậu xử lý tĩnh. Đây chính là giới hạn kiến trúc của dự đoán một phát từ một ảnh duy nhất, và nó sẽ là một trong các động lực để Chương~6 đề xuất vòng phản hồi kín ở giai đoạn sau.
+
+Trên \texttt{scand}, toàn bộ chuỗi nâng cấp tạo ra mức tăng điểm lớn nhất trong năm nguồn, từ $46.81$ lên $52.58$ ($+5.78$ điểm, $+12.3\%$ tương đối), đưa nguồn này trở thành nguồn robot thứ hai có \texttt{Score} vượt ngưỡng $50$. Tuy nhiên, nguồn này cũng phơi bày rõ nhất sự đánh đổi nội tại của việc tối ưu theo cấu trúc điểm số. Trong khi \texttt{SR} tăng từ $29.33\%$ lên $48.00\%$ và \texttt{FRF} tăng từ $0.5327$ lên $0.5920$ ($+11.1\%$ tương đối), thì \texttt{ATE} lại xấu đi đáng kể từ $0.8477$ lên $1.0842$ ($+27.9\%$) và \texttt{RPE} cũng tăng từ $0.1398$ lên $0.1586$. Nếu chỉ đọc riêng \texttt{ATE}, người ta có thể kết luận việc tinh chỉnh làm quỹ đạo tệ hơn; nhưng khi phân rã theo công thức điểm, hạng tử \texttt{ATE} chỉ xuất hiện trong ngoặc cộng qua số hạng $0.10/(1+\text{ATE})$, giảm từ khoảng $0.0541$ xuống $0.0480$, tức làm hạng tử này giảm khoảng $0.006$ trong ngoặc, trong khi hệ số nhân \texttt{FRF} tăng $11.1\%$ tương đối và hạng tử \texttt{SR} cộng thêm khoảng $1.87$ điểm phần trăm. Phép biến đổi tương đương trên các giá trị trung bình cho thấy mức tăng \texttt{Score} quan sát được ($+12.3\%$) được giải thích chủ yếu bởi \texttt{FRF} và \texttt{SR}, với hao hụt do \texttt{ATE} chỉ ở mức thứ yếu. Về mặt vật lý, điều này có nghĩa cơ chế co độ dài và ngưỡng dừng đã chủ động đánh đổi sai số vị trí tuyệt đối ở phần giữa quỹ đạo để đổi lấy độ dài tuyến đường và điểm dừng cuối cùng đúng hơn, đúng với yêu cầu của C1 đối với một lệnh điều hướng dạng ``đi đến đâu đó rồi dừng''. Đây không phải là một sự thỏa hiệp ngẫu nhiên, mà là hệ quả trực tiếp của tính bất đối xứng trong phép phạt độ dài của \texttt{FRF}: đi thừa bị phạt nặng hơn đi thiếu, nên một dự đoán hơi ngắn nhưng dừng đúng vị trí đích sẽ được chấm cao hơn một dự đoán bám sát phần đầu quỹ đạo nhưng đi quá đích.
+
+Ngược lại với hai nguồn trên, ba nguồn \texttt{recon}, \texttt{sacson} và \texttt{stanford} cho thấy một mẫu hình khác hẳn và cần được đọc một cách trung thực. Cả ba đều đạt đỉnh tại cấu hình Phase G Tuned (\texttt{recon} $46.71$, \texttt{sacson} $40.07$, \texttt{stanford} $39.77$) rồi giảm nhẹ ở Phase H \texttt{cross\_scale} (lần lượt $-0.69$, $-1.42$ và $-0.59$ điểm so với đỉnh) trước khi Phase I phục hồi một phần nhưng vẫn chưa vượt lại đỉnh của Phase G Tuned. Trên \texttt{recon}, mức giảm ở Phase H đến chủ yếu từ \texttt{SR} giảm $4$ điểm phần trăm từ $56.00\%$ xuống $52.00\%$ trong khi \texttt{FRF} chỉ giảm nhẹ từ $0.5550$ xuống $0.5507$; trên \texttt{sacson}, sự suy giảm lan rộng hơn cả \texttt{FRF} ($0.5048\rightarrow0.4902$), \texttt{ATE} ($1.0811\rightarrow1.1339$) lẫn \texttt{RPE} ($0.1541\rightarrow0.1658$); còn trên \texttt{stanford}, \texttt{SR} giữ nguyên $80.00\%$ và mức giảm chủ yếu do \texttt{RPE} xấu đi từ $0.0866$ lên $0.0926$. Nhận định thận trọng rút ra từ mẫu hình này là nhánh 7B mới không tự động cải thiện mọi miền: trên các miền vốn đã được tổ hợp 3B tinh chỉnh hậu xử lý rất sát, việc đưa thêm hai thành viên 7B với trọng số áp đảo có thể làm loãng các quyết định dừng và độ dài vốn đã tối ưu. Nhóm không khẳng định đây là nguyên nhân duy nhất, bởi dữ liệu tổng hợp theo nguồn không đủ để quy kết nhân quả, nhưng chính sự không đơn điệu này là lý do Mục~\ref{subsec:v1_cross_scale} ở dưới đối chiếu trực tiếp \texttt{cross\_scale} với cấu hình chỉ dùng 7B và lý do Mục~\ref{subsec:v1_oof_gate} giữ cấu hình Phase I bằng cổng OOF thay vì mặc định tin rằng cấu hình mới hơn luôn tốt hơn.
+
+Một quan sát có tính hệ thống khác là \texttt{HTF} gần như bất biến qua cả bốn cấu hình trên cả năm nguồn. Biên độ dao động của \texttt{HTF} từ Phase G Baseline đến Phase I chỉ nằm trong khoảng $0.0023$ trên \texttt{scand} đến $0.0044$ trên \texttt{sacson}, trong khi \texttt{FRF} dao động tới $0.0593$ trên cùng một nguồn. Điều này cho thấy toàn bộ chuỗi tinh chỉnh hậu xử lý, vốn tác động lên phép tịnh tiến và điểm dừng, hầu như không chạm tới chất lượng hướng quay; \texttt{HTF} được quyết định bởi biểu diễn yaw liên tục, vùng chết yaw và phép đối xứng gương đã có sẵn từ cấu hình nền, cộng với thống kê góc quay của từng miền dữ liệu. Hệ quả là trần của \texttt{HTF} không thể nâng bằng cách tinh chỉnh thêm \texttt{stop\_threshold} hay \texttt{shrink\_factor}, mà phải được giải thích bằng đặc tính của nguồn dữ liệu, đúng như phân tích ở Mục~\ref{subsec:v1_frf_htf}. Tương tự, mức tăng từ Phase H sang Phase I chỉ còn $+0.005$ điểm trên \texttt{tartan\_drive}, $+0.017$ trên \texttt{recon} và $+0.100$ trên \texttt{scand}, cho thấy hậu xử lý đã tiến gần điểm bão hòa; việc tiếp tục bóp thêm các tham số này trên cùng tập xác thực nhiều khả năng chỉ làm tăng nguy cơ quá khớp, điều được kiểm chứng trực tiếp ở Phase I2 trong Mục~\ref{subsec:v1_oof_gate}.
 
 \begin{figure}[htbp]
 \centering
@@ -102,13 +174,145 @@ Hình~\ref{fig:v1_bar_chart} trực quan hóa sự cải thiện điểm tổng 
 \label{fig:v1_bar_chart}
 \end{figure}
 
+Hình~\ref{fig:v1_bar_chart} trực quan hóa cùng một thông tin dưới dạng cột ghép. Ba cột cuối cho thấy rõ đường gấp khúc của ba nguồn \texttt{recon}, \texttt{sacson} và \texttt{stanford}, nơi Phase G Tuned vẫn là cột cao nhất, đối lập với \texttt{tartan\_drive} và \texttt{scand} nơi đường đi của các cột tăng đơn điệu. Đồ thị cũng cho thấy khoảng cách tuyệt đối giữa các nguồn không thu hẹp qua các pha: \texttt{tartan\_drive} luôn dẫn đầu với \texttt{Score} quanh $60$, trong khi \texttt{sacson} và \texttt{stanford} dao động quanh $39$--$40$ ở mọi cấu hình. Khoảng cách bền vững này không phải là khoảng cách về kỹ thuật tinh chỉnh, bởi cùng một quy trình tinh chỉnh đã được áp cho cả năm nguồn, mà là khoảng cách về độ khó hình học nội tại của từng miền, được phân tích sâu ở Mục~\ref{subsec:v1_frf_htf}. Trước khi đi vào khoảng cách đó, Mục~\ref{subsec:v1_cross_scale} trả lời câu hỏi nền tảng còn lại của C2: vì sao cùng một mô hình lại cần tỷ lệ bước khác nhau theo nguồn, và việc chuẩn hóa theo nguồn mang lại lợi ích định lượng bao nhiêu.
+
+\subsection{Đối chiếu \texttt{cross\_scale} với \texttt{7b\_tta\_support} và siêu tham số theo nguồn (C2)}
+\label{subsec:v1_cross_scale}
+
+Thách thức C2 xuất phát từ một thực tế vật lý đơn giản: các nguồn robot trong benchmark WorldNav không dùng chung một độ dài bước. Bảng~\ref{tab:v1_step_scales} liệt kê tỷ lệ bước trung vị dự phòng của từng nguồn theo thống kê đã cài đặt trong mã nguồn hiện thực ($\text{DEFAULT\_SOURCE\_STEP\_SCALE}$), cùng phạm vi cắt của độ dịch chuyển và góc quay mỗi bước theo nguồn ($\text{DATASET\_RANGES}$). Tỷ lệ bước của \texttt{tartan\_drive} là $0.523$ m/bước, lớn gấp khoảng $3.6$ lần tỷ lệ $0.147$ m/bước của \texttt{stanford}; tương đương, một mét quãng đường cần chưa đến hai bước trên \texttt{tartan\_drive} nhưng cần tới khoảng $6.8$ bước trên \texttt{stanford}. Vì quỹ đạo được chuẩn hóa theo bước trung vị của nguồn trước khi đưa vào mô hình và được giải chuẩn hóa bằng đúng hệ số đó khi xuất ra hành động, một sai lệch về tỷ lệ sẽ nhân trực tiếp lên toàn bộ độ dài tuyến đường dự đoán: áp nhầm tỷ lệ của \texttt{stanford} cho \texttt{tartan\_drive} sẽ làm tuyến đường bị rút ngắn theo hệ số $0.147/0.523 \approx 0.28$, tức robot dừng sớm ở khoảng một phần tư quãng đường cần đi. Đây không phải là sai số nhỏ có thể bù bằng tinh chỉnh chung, mà là sai số có cấu trúc theo nguồn, và đó chính là lý do cơ chế \texttt{cross\_scale} phải mang cấu hình riêng cho từng miền thay vì một cấu hình dùng chung.
+
+\begin{table}[htbp]
+\centering
+\caption{Thống kê tỷ lệ bước và phạm vi hình học theo từng nguồn robot dùng cho cơ chế \texttt{cross\_scale} (C2).}
+\label{tab:v1_step_scales}
+\renewcommand{\arraystretch}{1.2}
+\small
+\begin{tabularx}{\textwidth}{@{} p{2.5cm} c c X X @{}}
+\toprule
+\rowcolor{bkgray}
+Nguồn robot & $s_{\text{src}}$ (m/bước) & Bước/mét ($1/s_{\text{src}}$) & Phạm vi $d_{xy}$ mỗi bước (m) & Phạm vi $d\psi$ mỗi bước (rad, $\approx$ độ) \\
+\midrule
+\texttt{tartan\_drive} (\texttt{val\_unseen}) & 0.523 & 1.91 & $[-2.05,\ 2.05]$ & $[-0.17,\ 0.17]$ ($\approx \pm 9.7^\circ$) \\
+\texttt{scand} (\texttt{val\_seen}) & 0.355 & 2.82 & $[-0.79,\ 0.85]$ & $[-0.48,\ 0.48]$ ($\approx \pm 27.5^\circ$) \\
+\texttt{recon} (\texttt{val\_seen}) & 0.257 & 3.89 & $[-2.46,\ 2.46]$ & $[-1.87,\ 1.87]$ ($\approx \pm 107.1^\circ$) \\
+\texttt{sacson} (\texttt{val\_seen}) & 0.248 & 4.03 & $[-1.35,\ 1.35]$ & $[-2.82,\ 2.82]$ ($\approx \pm 161.6^\circ$) \\
+\texttt{stanford} (\texttt{val\_seen}) & 0.147 & 6.80 & $[-0.18,\ 0.18]$ & $[-0.63,\ 0.63]$ ($\approx \pm 36.1^\circ$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Bảng~\ref{tab:v1_cross_vs_tta} đối chiếu trực tiếp hai cấu hình Phase H trên cả năm nguồn. Cần nói rõ cơ chế của phép đối chiếu này để kết luận rút ra không vượt quá dữ liệu: cấu hình \texttt{7b\_tta\_support} giữ nguyên các tham số hậu xử lý theo nguồn đã tinh chỉnh, nhưng thay toàn bộ trọng số tổ hợp bằng preset $TTA$ (cặp 7B chiếm $90\%$ trọng số, xem Mục~\ref{subsec:v1_hyperparams}) và ép chế độ hợp nhất về \texttt{pool} thuần túy. Phép đối chiếu do đó cô lập đóng góp của bề rộng tổ hợp sáu mô hình có đối xứng gương và giải mã pooled MBR của \texttt{cross\_scale} so với một tổ hợp thu hẹp gần như chỉ gồm nhánh 7B cộng mirror TTA, trong khi tầng tỷ lệ bước theo nguồn vẫn được giữ chung cho cả hai cấu hình. Kết quả là \texttt{cross\_scale} thắng trên cả $5/5$ nguồn, với mức chênh từ $+0.08$ điểm trên \texttt{recon} đến $+1.33$ điểm trên \texttt{sacson}, trung bình khoảng $+0.53$ điểm. Thứ tự của mức chênh cũng giàu ý nghĩa. Lợi ích lớn nhất xuất hiện trên \texttt{sacson} ($+3.56\%$ tương đối), nguồn có góc quay mỗi bước lớn nhất trong năm nguồn, gợi ý rằng khi quỹ đạo chứa nhiều khúc cua gắt thì đa dạng dự đoán của các thành viên 3B giúp pooled MBR chọn được ứng viên quỹ đạo nhất quán hơn thay vì bị một dự đoán 7B đơn lẻ chi phối. Lợi ích nhỏ nhất nằm trên \texttt{recon} ($+0.08$ điểm, $+0.18\%$), cho thấy trên miền này dự đoán 7B tự nó đã tốt gần như tổ hợp đầy đủ và bề rộng tổ hợp không còn tạo ra khác biệt đáng kể. Điều này phù hợp với quan sát ở Mục~\ref{subsec:v1_phases} rằng Phase H không vượt Phase G Tuned trên \texttt{recon}: vấn đề của \texttt{recon} không nằm ở bề rộng tổ hợp, mà nằm ở mức trần hình học của chính miền dữ liệu, được phân tích ở Mục~\ref{subsec:v1_frf_htf}.
+
+\begin{table}[htbp]
+\centering
+\caption{Đối chiếu trực tiếp \texttt{cross\_scale} với \texttt{7b\_tta\_support} trên 5 nguồn robot (Phase H, chỉ số \texttt{Score}).}
+\label{tab:v1_cross_vs_tta}
+\renewcommand{\arraystretch}{1.2}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{} X c c c c @{}}
+\toprule
+\rowcolor{bkgray}
+Nguồn robot & \texttt{cross\_scale} $\uparrow$ & \texttt{7b\_tta\_support} $\uparrow$ & $\Delta$ \texttt{Score} & $\Delta$ tương đối \\
+\midrule
+\texttt{tartan\_drive} (\texttt{val\_unseen}) & 60.3131 & 59.7761 & $+0.5370$ & $+0.90\%$ \\
+\texttt{scand} (\texttt{val\_seen}) & 52.4841 & 52.3330 & $+0.1511$ & $+0.29\%$ \\
+\texttt{recon} (\texttt{val\_seen}) & 46.0130 & 45.9314 & $+0.0816$ & $+0.18\%$ \\
+\texttt{sacson} (\texttt{val\_seen}) & 38.6484 & 37.3216 & $+1.3268$ & $+3.56\%$ \\
+\texttt{stanford} (\texttt{val\_seen}) & 39.1767 & 38.6333 & $+0.5434$ & $+1.41\%$ \\
+\midrule
+\multicolumn{1}{@{}l}{Trung bình trên 5 nguồn} & & & $+0.5280$ & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{Siêu tham số theo nguồn và không gian tìm kiếm}
+\label{subsec:v1_hyperparams}
+
+Bảng~\ref{tab:v1_hyperparams} trình bày cấu hình theo từng nguồn trong cơ chế \texttt{cross\_scale}: trọng số preset của sáu mô hình thành phần (\texttt{merged24k}, \texttt{e2e}, \texttt{v2\_392}, \texttt{v2\_392\_mirror}, \texttt{qwen7b}, \texttt{qwen7b\_mirror}), các giá trị khởi tạo của \texttt{stop\_threshold}, \texttt{step\_mult}, \texttt{shrink\_factor} và \texttt{yaw\_shrink}, cùng không gian tìm kiếm mà bước tinh chỉnh theo từng nguồn đã duyệt qua. Ba điểm thiết kế đáng chú ý được thể hiện trực tiếp trong bảng. Thứ nhất, trọng số preset của \texttt{tartan\_drive} phân bổ $0.15$ cho \texttt{merged24k} và $0$ cho \texttt{e2e}, trong khi bốn nguồn còn lại dùng $0.05$ và $0.10$ tương ứng; cặp 7B luôn chiếm $65\%$ trọng số ở preset \texttt{cross\_scale}, so với $90\%$ ở preset \texttt{7b\_tta\_support} ($0.45$ mỗi thành viên, cộng $0.05$ cho mỗi thành viên \texttt{v2\_392}), nên chênh lệch $5/5$ ở Bảng~\ref{tab:v1_cross_vs_tta} thực chất là chênh lệch của việc giữ lại $35\%$ tiếng nói của các thành viên 3B so với việc gần như loại bỏ chúng. Thứ hai, lưới tìm kiếm cho \texttt{tartan\_drive} bị thu hẹp có chủ đích so với lưới của bốn nguồn \texttt{val\_seen}: \texttt{shrink\_factor} chỉ được duyệt trên $[0.96, 1.00]$ thay vì $[0.78, 1.00]$, \texttt{step\_mult} trên $[0.95, 1.20]$ thay vì $[0.85, 1.20]$ và \texttt{stop\_threshold} trên $[0.25, 0.65]$ thay vì $[0.15, 0.75]$. Việc thu hẹp này phản ánh nguyên tắc thận trọng đối với miền chưa thấy: vì \texttt{tartan\_drive} có bước đi dài nhất, các hệ số co mạnh hoặc ngưỡng dừng cực đoan sẽ khuếch đại thành sai số quãng đường tuyệt đối lớn nhất, nên không gian được phép dịch chuyển bị giới hạn quanh cấu hình cấu tạo. Thứ ba, một ràng buộc cứng được cài trong phép chuẩn hóa cấu hình là \texttt{shrink\_factor} của \texttt{tartan\_drive} không bao giờ được thấp hơn $0.96$ và \texttt{pool\_alpha} không thấp hơn $0.70$, bất kể giá trị đầu vào là gì. Đây là một dạng tiên nghiệm được mã hóa bằng luật, bổ sung cho tiên nghiệm thống kê của lưới tìm kiếm, và nó giúp lý giải vì sao \texttt{tartan\_drive} duy trì \texttt{FRF} cao và ổn định nhất (xung quanh $0.70$) ở mọi cấu hình thay vì bị co quá mức bởi tối ưu cục bộ.
+
+\begin{table}[htbp]
+\centering
+\caption{Cấu hình tối ưu cuối cùng Phase I (trích từ \texttt{phase\_i\_metrics\_eval.json}) và không gian tìm kiếm theo từng nguồn robot của LCVN Phiên bản 1.}
+\label{tab:v1_hyperparams}
+\renewcommand{\arraystretch}{1.25}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{} >{\bfseries}p{2.7cm} *{5}{>{\centering\arraybackslash}X} @{}}
+\toprule
+\rowcolor{bkgray}
+Tham số $\backslash$ Nguồn & \texttt{tartan\_drive} & \texttt{scand} & \texttt{recon} & \texttt{sacson} & \texttt{stanford} \\
+\midrule
+Tỷ lệ bước $s_{\text{src}}$ (m/bước) & 0.523 & 0.355 & 0.257 & 0.248 & 0.147 \\
+\makecell[l]{\textbf{Trọng số Phase I}\\\textbf{(6 mô hình)}} & \makecell{0.30 / 0 / 0.05\\0.05 / 0.30 / 0.30} & \makecell{0 / 0 / 0.05\\0.05 / 0.45 / 0.45} & \makecell{0.05 / 0.05 / 0.05\\0.05 / 0.40 / 0.40} & \makecell{0 / 0 / 0.20\\0.20 / 0.30 / 0.30} & \makecell{0 / 0 / 0.20\\0.20 / 0.30 / 0.30} \\
+\texttt{stop\_threshold} & \textbf{0.65} \newline $[0.25,0.65]$ & \textbf{0.45} \newline $[0.15,0.75]$ & \textbf{0.50} \newline $[0.15,0.75]$ & \textbf{0.50} \newline $[0.15,0.75]$ & \textbf{0.35} \newline $[0.15,0.75]$ \\
+\texttt{step\_mult} & \textbf{1.00} \newline $[0.95,1.20]$ & \textbf{0.95} \newline $[0.85,1.20]$ & \textbf{0.95} \newline $[0.85,1.20]$ & \textbf{0.95} \newline $[0.85,1.20]$ & \textbf{0.95} \newline $[0.85,1.20]$ \\
+\texttt{shrink\_factor} & \textbf{0.98} \newline $[0.96,1.00]$ & \textbf{0.98} \newline $[0.78,1.00]$ & \textbf{0.95} \newline $[0.78,1.00]$ & \textbf{0.95} \newline $[0.78,1.00]$ & \textbf{0.90} \newline $[0.78,1.00]$ \\
+\texttt{yaw\_shrink} & \textbf{0.75} \newline $[0.55,1.00]$ & \textbf{1.00} \newline $[0.55,1.00]$ & \textbf{1.00} \newline $[0.55,1.00]$ & \textbf{1.00} \newline $[0.55,1.00]$ & \textbf{1.00} \newline $[0.55,1.00]$ \\
+\texttt{pool\_$\alpha$ / stop\_$\alpha$} & 1.00 / 1.00 & 0.50 / 0.50 & 0.85 / 1.00 & 1.00 / 0.50 & 0.70 / 0.50 \\
+Mode \& Cờ đặc thù & \texttt{pooled\_mbr} \newline \texttt{adaptive=true} & \texttt{pooled\_mbr} & \texttt{pooled\_mbr} \newline \texttt{retr\_w=0.15} & \texttt{pool} & \texttt{pool} \newline \texttt{closed=true} \\
+\bottomrule
+\end{tabularx}
+\begin{minipage}{\textwidth}
+\vspace{2pt}
+\footnotesize
+\textit{Ghi chú:} Thứ tự trọng số 6 mô hình: \texttt{merged24k} / \texttt{e2e} / \texttt{v2\_392} / \texttt{v2\_392\_mirror} / \texttt{qwen7b} / \texttt{qwen7b\_mirror} (tất cả có \texttt{deadband\_deg} $= 0.0$ ở cấu hình chốt Phase I). Số \textbf{in đậm} là giá trị tối ưu cuối cùng được cổng OOF chấp nhận trong \texttt{phase\_i\_metrics\_eval.json}; khoảng $[a, b]$ phía dưới là lưới tìm kiếm tinh chỉnh tương ứng.
+\end{minipage}
+\end{table}
+
+Về mặt thuật toán, bước tinh chỉnh theo từng nguồn duyệt mười hai ứng viên trọng số (từ preset nặng 7B $0/0/0.05/0.05/0.45/0.45$ đến các biến thể cân bằng hơn như $0.25/0/0.05/0.05/0.325/0.325$ hay $0.30/0/0.05/0.05/0.30/0.30$) kết hợp với lưới tọa độ của \texttt{pool\_alpha}, \texttt{stop\_alpha}, \texttt{stop\_threshold}, \texttt{step\_mult}, \texttt{shrink\_factor}, \texttt{deadband\_deg}, \texttt{yaw\_shrink}, \texttt{smooth\_xy}, \texttt{tangent\_blend} và hai cờ hợp nhất thích ứng. Trước khi chấm điểm, mọi vectơ trọng số đều được chuẩn hóa lại: giá trị âm bị cắt về $0$, hai cặp mirror (\texttt{v2\_392} với \texttt{v2\_392\_mirror}, \texttt{qwen7b} với \texttt{qwen7b\_mirror}) bị lấy trung bình để bảo đảm tính đối xứng lật trái--phải, rồi toàn bộ được chia cho tổng để tổng bằng một. Phép đối xứng gương bắt buộc này là một chi tiết nhỏ nhưng có vai trò lớn đối với C1: một câu lệnh ``rẽ trái'' và câu lệnh đối xứng ``rẽ phải'' trên ảnh đã lật ngang phải cho ra hai quỹ đạo đối xứng, và việc ép trọng số của hai thành viên mirror bằng nhau ngăn tổ hợp phá vỡ tính đối xứng ấy vì thiên lệch riêng của từng thành viên. Tổng hợp lại, bằng chứng cho C2 trong mục này gồm ba lớp độc lập: thống kê tỷ lệ bước chênh nhau $3.6$ lần giữa hai thái cực trong Bảng~\ref{tab:v1_step_scales}, lợi thế tuyệt đối $5/5$ nguồn của \texttt{cross\_scale} trong Bảng~\ref{tab:v1_cross_vs_tta}, và cấu trúc lưới tìm kiếm bị thu hẹp riêng cho miền chưa thấy trong Bảng~\ref{tab:v1_hyperparams}. Ba lớp này cùng hội tụ về một kết luận: tỷ lệ bước không phải là một hằng số toàn cục có thể dùng chung, mà là một thuộc tính có cấu trúc của từng miền robot, và việc tôn trọng cấu trúc đó ngay cả ở tầng hậu xử lý đã tạo ra lợi ích đo được trên mọi nguồn.
+
+\subsection{Chênh lệch hình học \texttt{FRF}--\texttt{HTF} giữa các môi trường}
+\label{subsec:v1_frf_htf}
+
+Nếu \texttt{Score} là một con số tổng hợp tiện lợi cho việc xếp hạng, thì cặp chỉ số \texttt{FRF} và \texttt{HTF} mới là nơi bộc lộ bản chất hình học của khó khăn ở mỗi miền. Hình~\ref{fig:v1_frf_htf} vẽ hai chỉ số này cho cấu hình cuối cùng Phase I trên cả năm nguồn, sắp xếp theo thứ tự giảm dần của \texttt{HTF}. Sự phân tách thành hai cụm xuất hiện ngay lập tức. Cụm thứ nhất gồm hai môi trường ngoài trời, \texttt{tartan\_drive} và \texttt{scand}, trên đó \texttt{HTF} đạt $0.9733$ và $0.9647$, trung bình $0.9690$; cụm thứ hai gồm các môi trường trong nhà khuất tầm nhìn như \texttt{sacson} và \texttt{stanford}, trên đó \texttt{HTF} chỉ đạt $0.7023$ và $0.7221$, trung bình $0.7122$. Khoảng cách giữa hai cụm là khoảng $0.257$ trên thang $[0,1]$, tức một phần tư toàn bộ thang đo, và nó tồn tại ở cả bốn cấu hình chứ không phải là sản phẩm của một lần chạy. \texttt{recon} nằm ở giữa với \texttt{HTF} $0.7863$, gần cụm trong nhà hơn là cụm ngoài trời. Đối với \texttt{FRF}, thứ tự tương tự nhưng mức độ phân tách thấp hơn: \texttt{tartan\_drive} dẫn đầu với $0.6997$, kế tiếp là \texttt{scand} $0.5920$ và \texttt{recon} $0.5509$, trong khi \texttt{sacson} $0.4921$ và \texttt{stanford} $0.4678$ xếp cuối. Như vậy, cả độ dài tuyến đường lẫn độ trung thực hướng quay đều kém hơn có hệ thống trong môi trường trong nhà, và vì \texttt{Score} nhân trực tiếp với \texttt{FRF} rồi lại nhân một nửa tổng của \texttt{HTF}, khoảng cách hình học này bị khuếch đại thành khoảng cách điểm: chênh lệch \texttt{Score} giữa \texttt{tartan\_drive} ($60.32$) và \texttt{stanford} ($39.53$) vượt $20$ điểm, phần lớn đến từ thừa số \texttt{FRF} ($0.6997$ so với $0.4678$) chứ không phải từ \texttt{SR}, vốn trên \texttt{stanford} còn cao hơn cả \texttt{tartan\_drive}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar,
+    bar width=11pt,
+    width=0.88\textwidth,
+    height=6.6cm,
+    ymin=0, ymax=1.08,
+    ylabel={Chỉ số fidelity ($[0,1]$)},
+    symbolic x coords={tartan\_drive, scand, recon, stanford, sacson},
+    xtick=data,
+    x tick label style={font=\scriptsize},
+    legend style={at={(0.5,1.04)}, anchor=south, legend columns=2, font=\small},
+    ymajorgrids=true,
+    grid style=dashed,
+    nodes near coords,
+    nodes near coords style={font=\tiny, /pgf/number format/fixed, /pgf/number format/precision=3},
+]
+\addplot[fill=bkblue!75, draw=bkblue] coordinates {
+    (tartan\_drive, 0.6997) (scand, 0.5920) (recon, 0.5509) (stanford, 0.4678) (sacson, 0.4921)
+};
+\addplot[fill=teal!65, draw=teal!90!black] coordinates {
+    (tartan\_drive, 0.9733) (scand, 0.9647) (recon, 0.7863) (stanford, 0.7221) (sacson, 0.7023)
+};
+\legend{\texttt{FRF}, \texttt{HTF}}
+\end{axis}
+\end{tikzpicture}
+\caption{Cặp chỉ số hình học \texttt{FRF} và \texttt{HTF} của cấu hình Phase I trên 5 nguồn robot, sắp xếp theo \texttt{HTF} giảm dần.}
+\label{fig:v1_frf_htf}
+\end{figure}
+
+Cơ chế vật lý đằng sau khoảng cách này có thể được đối chiếu trực tiếp với Bảng~\ref{tab:v1_step_scales}. Hai nguồn ngoài trời có phạm vi góc quay mỗi bước hẹp nhất, $\pm 0.17$ rad trên \texttt{tartan\_drive} và $\pm 0.48$ rad trên \texttt{scand}, tương ứng quỹ đạo tương đối thẳng và mượt, nên ngay cả khi mô hình mắc sai số hướng nhỏ ở từng bước thì sai số đó khó tích lũy thành một khúc cua sai hoàn toàn. Ngược lại, \texttt{sacson} cho phép tới $\pm 2.82$ rad mỗi bước và \texttt{recon} tới $\pm 1.87$ rad, nghĩa là các quỹ đạo trong nhà chứa những khúc cua gắt ngay sau góc khuất, nơi một ảnh đơn lẻ ban đầu không quan sát được phần hành lang phía sau khúc cua; mô hình buộc phải suy đoán hình dạng bị che khuất từ câu lệnh, và mỗi lần suy đoán sai một hướng quay lớn đều bị \texttt{HTF} phạt gần như không có cơ hội bù trừ trong phần quỹ đạo còn lại. Trường hợp \texttt{stanford} đặc biệt thú vị bởi nó phá vỡ giải thích đơn giản theo độ lớn góc quay: phạm vi $\pm 0.63$ rad mỗi bước của nó chỉ nhỉnh hơn \texttt{scand}, vậy mà \texttt{HTF} chỉ đạt $0.7221$ và \texttt{FRF} thấp nhất trong năm nguồn. Điểm khác biệt của \texttt{stanford} nằm ở tỷ lệ bước nhỏ nhất, $0.147$ m, tức cần khoảng $6.8$ bước cho mỗi mét đường đi, gấp $3.6$ lần số bước của \texttt{tartan\_drive} trên cùng một quãng đường. Vì \texttt{HTF} và \texttt{FRF} đều là đại lượng tích lũy dọc theo chiều dài quỹ đạo tính bằng bước, số bước lớn hơn đồng nghĩa với nhiều số hạng sai số hướng được cộng dồn hơn, và ngay cả sai số mỗi bước rất nhỏ cũng hội tụ thành độ lệch hình học đáng kể ở cuối tuyến. Cộng hưởng với dữ kiện \texttt{SR} của \texttt{stanford} vẫn đạt $80.00\%$ trong khi \texttt{FRF} chỉ đạt $0.4678$, bức tranh đầy đủ là tiêu chí dừng của benchmark đủ rộng để chấp nhận một quỹ đạo tới đích, nhưng phép đo hình học tuyến đường vẫn phạt nặng sự răng cưa tích lũy dọc đường. Đây cũng là lời nhắc rằng tối ưu trực tiếp \texttt{Score} không đồng nghĩa với tối ưu đồng đều mọi chỉ số thành phần: tại một cấu hình, mô hình có thể ``mua'' tỷ lệ thành công bằng cách chấp nhận hình dạng tuyến đường kém hơn, và chỉ khi tách riêng \texttt{FRF} và \texttt{HTF} như Hình~\ref{fig:v1_frf_htf} thì sự đánh đổi này mới lộ rõ.
+
+\subsection{Kiểm định ngoài tập OOF và Cổng chấp nhận Phase I/I2}
+\label{subsec:v1_oof_gate}
+
+Toàn bộ các tinh chỉnh theo nguồn ở Mục~\ref{subsec:v1_hyperparams} đều vấp phải một câu hỏi phương pháp: khi một cấu hình được chọn vì đạt điểm cao nhất trên chính tập dùng để tinh chỉnh, làm sao biết mức tăng đó là thật chứ không phải do chạm đúng nhiễu của tập đó. Câu trả lời của quy trình Phase I/I2 là kiểm định ngoài vòng lặp (out-of-fold): tập xác thực được chia thành các folds, cấu hình được tinh chỉnh trên phần còn lại và chấm điểm trên fold chưa dùng, rồi chỉ khi điểm ngoài tập của cấu hình mới vượt cấu hình đương nhiệm thì cổng chấp nhận mới cho phép thay thế. Bảng~\ref{tab:oof_gate} tổng hợp kết quả của cổng này giữa ba mốc: điểm Phase H của cấu hình \texttt{7b\_tta\_support} làm mốc tham chiếu khởi đầu, điểm OOF của Phase I và điểm OOF của Phase I2 sau khi tinh chỉnh thêm một vòng nữa.
+
 \begin{table}[htbp]
 \centering
 \caption{Kết quả kiểm định Out-of-Fold (OOF) và Cổng chấp nhận giữa Phase H, Phase I và Phase I2.}
 \label{tab:oof_gate}
 \renewcommand{\arraystretch}{1.15}
-\small
-\begin{tabularx}{0.92\textwidth}{@{} l c c c c c @{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{} X c c c c c @{}}
 \toprule
 \rowcolor{bkgray}
 Nguồn dữ liệu & Phase H Score & Phase I OOF & Phase I2 OOF & \texttt{oof\_delta} & Chấp nhận I2? \\
@@ -122,11 +326,72 @@ Nguồn dữ liệu & Phase H Score & Phase I OOF & Phase I2 OOF & \texttt{oof\_
 \end{tabularx}
 \end{table}
 
-\subsection{Phân tích Ưu điểm và Nhược điểm của LCVN Phiên bản 1}
+Nhìn từ Phase I, kiểm định cho thấy cấu hình được giữ lại thực sự cải thiện ngoài tập so với mốc Phase H trên cả năm nguồn, với mức tăng ngoài tập từ $+0.10$ điểm trên \texttt{recon} đến $+1.41$ điểm trên \texttt{sacson}. Đây là bằng chứng rằng phần tinh chỉnh sinh ra Phase I, bao gồm hiệu chuẩn \texttt{yaw\_shrink} và trọng số truy hồi cho từng nguồn, chứa đựng tín hiệu tổng quát hóa thật chứ không chỉ là nhiễu, bởi nếu không thì điểm trên các folds chưa từng dùng để chọn cấu hình sẽ không tăng đồng loạt trên cả năm miền độc lập. Ngược lại, toàn bộ năm nguồn đều cho \texttt{oof\_delta} âm ở Phase I2, từ $-0.34$ trên \texttt{recon} đến $-1.84$ trên \texttt{scand}, và do điều kiện chấp nhận là $\texttt{oof\_delta} > 0$, cổng tự động từ chối cả năm cấu hình Phase I2 và giữ nguyên Phase I. Cần nhấn mạnh một sắc thái thường bị bỏ sót khi đọc bảng này: Phase I2 không sụp đổ một cách thảm họa, mà trên ba nguồn \texttt{tartan\_drive}, \texttt{stanford} và \texttt{sacson} điểm OOF của nó vẫn nhỉnh hơn mốc Phase H vài phần mười điểm; nó bị từ chối không phải vì tệ tuyệt đối, mà vì tệ hơn cấu hình đương nhiệm Phase I trên chính thước đo ngoài tập. Quyết định từ chối do đó là một quyết định bảo thủ có chủ đích: cổng ưu tiên phương sai thấp và khả năng tái lập hơn là điểm kỳ vọng cao hơn một chút đi kèm rủi ro ẩn.
 
-\textbf{Ưu điểm nổi bật:} Phiên bản 1 tối ưu hóa nhất quán trực tiếp theo cấu trúc toán học của thước đo WorldNav, đạt độ ổn định hướng quay vượt trội ($\text{HTF} > 0.96$ trên \texttt{tartan\_drive} và \texttt{scand}) nhờ loại bỏ hiện tượng nhảy pha $\pm 2\pi$ và rung yaw. Đầu hồi quy \texttt{head\_b\_qwen7b\_frf} kết hợp cơ chế \texttt{cross\_scale} và tổ hợp 6 mô hình giúp hệ thống tổng quát hóa rất mạnh sang miền chưa thấy (\texttt{tartan\_drive} đạt $60.32$ điểm), đồng thời quy trình kiểm định OOF đảm bảo không quá khớp hậu xử lý.
+Thứ tự độ lớn của \texttt{oof\_delta} ở Phase I2 cũng tự nó chứa thông tin chẩn đoán. Mức suy giảm lớn nhất nằm trên \texttt{scand} ($-1.84$) và \texttt{sacson} ($-1.22$), trong khi \texttt{recon} chỉ giảm $-0.34$. Ba nguồn \texttt{val\_seen} này đều có cùng cỡ mẫu $N=75$, nên khác biệt không thể quy về quy mô mẫu; thay vào đó, thứ tự này cho thấy mức độ mà một vòng tinh chỉnh thêm có thể ``học thuộc'' đặc thù của các folds dùng để tinh chỉnh khác nhau theo miền. Trên \texttt{scand}, nơi Phase H và Phase I đã chứng kiến mức tăng rất lớn từ tinh chỉnh hậu xử lý ($+3.56$ và sau đó $+2.12$ điểm), không gian cấu hình còn lại có khả năng giải thích nhiễu của tập tinh chỉnh lớn hơn phần tín hiệu thật có thể khai thác, nên vòng lặp thêm nhanh chóng chuyển từ vừa khớp sang quá khớp. Ở thái cực ngược lại, ngay cả \texttt{tartan\_drive} với $N=300$ mẫu chưa thấy vẫn cho \texttt{oof\_delta} âm $-0.47$, chứng tỏ hiện tượng quá khớp hậu xử lý không chỉ là vấn đề của mẫu nhỏ mà còn là giới hạn cấu trúc của việc tiếp tục tối ưu trên một họ tham số đã bão hòa tín hiệu thật, đúng như quan sát mức tăng H$\rightarrow$I gần bằng không ở Mục~\ref{subsec:v1_phases}. Một hệ quả thực hành quan trọng là toàn bộ cấu hình đóng gói nộp bài đều xuất phát từ Phase I đã qua cổng, chứ không phải Phase I2 có điểm trên tập toàn phần trông có vẻ cạnh tranh; kỷ luật này làm cho các con số Phase I trong Bảng~\ref{tab:v1_benchmark_phases} trở thành đại diện trung thực cho hành vi kỳ vọng trên dữ liệu mới, thay vì là điểm tối ưu lạc quan nhất thu được trên tập đã dùng để chọn tham số.
 
-\textbf{Nhược điểm cốt lõi:} Thứ nhất, chi phí suy luận của tổ hợp 6 mô hình gồm nhánh 7B và Mirror TTA còn nặng, chưa thể chạy thời gian thực ở tần số $1\text{--}2\text{ Hz}$ trên phần cứng cục bộ tầm trung. Thứ hai, trên các môi trường trong nhà chật hẹp có nhiều khúc cua khuất tầm nhìn như \texttt{sacson} ($\text{Score} \approx 38.73$, $\text{HTF} \approx 0.70$) và \texttt{stanford} ($\text{FRF} \approx 0.47$), dự đoán thuần open-loop từ một ảnh ban đầu vẫn gặp sai số tích lũy khi hành lang bị che khuất. Thứ ba, bản 1 chưa tự thích ứng tức thời khi gặp vật cản động mới xuất hiện giữa chừng.
+\subsection{Phân tích lỗi điển hình, Trực quan hóa Quỹ đạo và Tổng kết Ưu -- Nhược điểm của LCVN Phiên bản 1}
+\label{subsec:v1_strengths_weaknesses}
+
+Để minh họa trực quan cơ chế thành công và thất bại thay vì chỉ đọc các con số tổng hợp, Hình~\ref{fig:v1_qualitative} đối chiếu quỹ đạo 2D thực tế trên bốn tình huống kiểm định đại diện (hai ca thành công ngoài trời trên \texttt{tartan\_drive}, \texttt{scand} và hai ca thất bại trong nhà trên \texttt{sacson}, \texttt{stanford}), trích xuất trực tiếp từ bộ đệm dự đoán chuẩn. Trên \texttt{tartan\_drive} và \texttt{scand}, nhánh \texttt{7B FRF} cùng \texttt{Mirror TTA} bám sát hình dạng tuyến đường chuẩn và dừng gần đích hơn hẳn so với mốc nền 3B \texttt{merged24k} (vốn bỏ lỡ khúc cua phải ở \texttt{tartan\_drive} và đi vượt quá đích $+2.3\text{ m}$ ở \texttt{scand}). Ngược lại, trên \texttt{sacson}, robot chuẩn rẽ gắt sang trái ngay sau góc khuất không quan sát được từ $I_0$, khiến mọi mô hình open-loop đều đi thiếu góc rẽ (sai số cuối $3.93\text{ m}$); còn trên \texttt{stanford}, mật độ $6.80\text{ bước/m}$ khiến độ lệch ngang nhỏ tích lũy dọc hành lang dù khoảng cách điểm dừng vẫn nằm trong ngưỡng chấp nhận \texttt{SR}.
+
+\begin{figure}[htbp]
+\centering
+\setlength{\tabcolsep}{2pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{cc}
+\begin{tikzpicture}
+\begin{axis}[width=6.0cm, height=4.4cm, title={\scriptsize\textbf{(a) Thành công: \texttt{tartan\_drive} (ngoài trời, unseen)}\\\tiny ``Drive straight across the gravel lot, then turn right...'' (lệch: $1.87\text{ m}$)}, title style={align=center, yshift=-2pt}, xlabel={\tiny Ngang $-y$ (m)}, ylabel={\tiny Tiến $x$ (m)}, tick label style={font=\tiny}, grid=both, grid style={dotted, gray!50}, legend style={at={(0.02,0.98)}, anchor=north west, font=\tiny, draw=gray!50, fill=white, fill opacity=0.85, inner sep=1.5pt}]
+\addplot[black, line width=1.1pt] coordinates {(-0.00,0.00) (0.14,0.52) (0.30,0.96) (0.51,1.39) (0.74,1.80) (1.18,1.73) (1.53,2.13) (1.87,2.45) (2.22,2.74) (2.66,3.04) (3.06,3.27) (3.48,3.49) (3.94,3.21) (4.40,3.33) (4.94,3.42) (5.43,3.45) (5.93,3.45) (6.42,3.39) (6.90,3.30) (7.14,2.80)};\addlegendentry{Chuẩn (GT)}
+\addplot[gray, dashed, line width=0.8pt] coordinates {(-0.00,0.00) (0.01,0.46) (-0.00,0.97) (-0.02,1.50) (-0.02,1.96) (-0.04,2.57) (-0.07,2.90) (-0.05,3.28) (-0.10,3.77) (-0.13,4.18) (-0.11,4.34) (-0.19,4.65) (-0.15,5.10) (-0.17,5.43) (-0.15,6.40) (-0.19,6.00) (-0.15,6.21) (-0.20,6.67) (-0.16,6.99)};\addlegendentry{3B \texttt{merged24k}}
+\addplot[bkblue, dashdotted, line width=0.9pt] coordinates {(-0.00,0.00) (0.02,0.31) (0.04,0.77) (0.09,1.28) (0.18,1.74) (0.34,2.13) (0.56,2.44) (0.83,2.65) (1.17,2.80) (1.47,2.95) (1.79,3.13) (2.09,3.38) (2.36,3.56) (2.65,3.74) (2.90,3.90) (3.21,3.99) (3.49,4.05) (3.79,4.21) (4.13,4.36) (4.49,4.54) (4.86,4.48) (5.18,4.42) (5.44,4.43) (5.71,4.49) (5.98,4.60) (6.32,4.85) (6.65,5.05)};\addlegendentry{7B FRF}
+\addplot[teal, line width=1.1pt] coordinates {(-0.00,0.00) (0.01,0.30) (0.04,0.75) (0.09,1.22) (0.17,1.65) (0.33,2.02) (0.54,2.33) (0.78,2.54) (1.11,2.72) (1.40,2.89) (1.72,3.06) (2.00,3.29) (2.27,3.47) (2.55,3.64) (2.83,3.80) (3.14,3.92) (3.43,4.04) (3.75,4.22) (4.12,4.38) (4.49,4.55) (4.88,4.49) (5.23,4.44) (5.51,4.43) (5.77,4.45) (6.04,4.48) (6.35,4.58) (6.66,4.61)};\addlegendentry{7B+TTA}
+\addplot[only marks, mark=star, mark size=2.4pt, black] coordinates {(7.14,2.80)};
+\end{axis}
+\end{tikzpicture}
+&
+\begin{tikzpicture}
+\begin{axis}[width=6.0cm, height=4.4cm, title={\scriptsize\textbf{(b) Thành công: \texttt{scand} (ngoài trời, seen)}\\\tiny ``Walk straight ahead under the overpass and stop...'' (lệch: $0.47\text{ m}$)}, title style={align=center, yshift=-2pt}, xlabel={\tiny Ngang $-y$ (m)}, ylabel={\tiny Tiến $x$ (m)}, tick label style={font=\tiny}, grid=both, grid style={dotted, gray!50}]
+\addplot[black, line width=1.1pt] coordinates {(-0.00,0.00) (-0.02,0.34) (-0.04,0.67) (-0.08,1.08) (-0.10,1.42) (-0.13,1.79) (-0.15,2.20) (-0.17,2.56) (-0.19,2.97) (-0.23,3.30) (-0.27,3.65) (-0.32,4.06)};
+\addplot[gray, dashed, line width=0.8pt] coordinates {(-0.00,0.00) (-0.01,0.27) (-0.00,0.60) (-0.02,0.96) (-0.02,1.28) (-0.02,1.61) (-0.03,1.99) (-0.02,2.27) (-0.03,2.86) (-0.06,3.28) (-0.05,3.63) (-0.11,4.04) (-0.09,4.51) (-0.09,5.00) (-0.10,4.36) (-0.08,5.57) (-0.10,6.35)};
+\addplot[bkblue, dashdotted, line width=0.9pt] coordinates {(-0.00,0.00) (0.00,0.27) (0.00,0.62) (-0.00,0.97) (-0.01,1.33) (-0.01,1.68) (-0.01,2.02) (-0.02,2.34) (-0.02,2.65) (-0.02,2.95) (-0.04,3.27) (-0.03,3.59) (-0.04,3.93) (-0.04,4.26) (-0.04,4.59)};
+\addplot[teal, line width=1.1pt] coordinates {(-0.00,0.00) (0.00,0.26) (-0.00,0.60) (0.00,0.94) (-0.00,1.28) (-0.00,1.61) (-0.00,1.94) (0.00,2.24) (0.00,2.54) (0.00,2.83) (0.00,3.14) (0.00,3.44) (0.00,3.77) (0.00,4.09) (0.00,4.40)};
+\addplot[only marks, mark=star, mark size=2.4pt, black] coordinates {(-0.32,4.06)};
+\end{axis}
+\end{tikzpicture}
+\\[4pt]
+\begin{tikzpicture}
+\begin{axis}[width=6.0cm, height=4.4cm, title={\scriptsize\textbf{(c) Thất bại: \texttt{sacson} (góc khuất trong nhà)}\\\tiny ``Walk straight ahead, then turn left and stop...'' (lệch: $3.93\text{ m}$)}, title style={align=center, yshift=-2pt}, xlabel={\tiny Ngang $-y$ (m)}, ylabel={\tiny Tiến $x$ (m)}, tick label style={font=\tiny}, grid=both, grid style={dotted, gray!50}]
+\addplot[black, line width=1.1pt] coordinates {(-0.00,0.00) (-0.00,0.34) (-0.03,0.72) (-0.11,1.05) (-0.27,1.35) (-0.52,1.60) (-0.81,1.79) (-1.16,1.94) (-1.48,2.05) (-1.84,2.16) (-2.17,2.26) (-2.49,2.36) (-2.85,2.47) (-3.18,2.54) (-3.55,2.60) (-3.87,2.63) (-4.22,2.63) (-4.54,2.67) (-4.86,2.70)};
+\addplot[gray, dashed, line width=0.8pt] coordinates {(-0.00,0.00) (-0.01,0.21) (-0.01,0.43) (-0.01,0.66) (-0.01,0.89) (-0.01,1.09) (-0.04,1.23) (-0.04,1.38) (-0.05,1.63) (-0.06,1.73) (-0.08,1.95) (-0.09,2.02) (-0.09,2.21) (-0.10,2.38) (-0.07,2.89) (-0.12,2.89) (-0.10,2.79) (-0.12,3.09)};
+\addplot[bkblue, dashdotted, line width=0.9pt] coordinates {(-0.00,0.00) (0.00,0.14) (-0.00,0.36) (-0.02,0.59) (-0.04,0.81) (-0.06,1.01) (-0.09,1.18) (-0.14,1.30) (-0.21,1.45) (-0.29,1.61) (-0.37,1.80) (-0.47,1.98) (-0.58,2.17) (-0.65,2.32) (-0.73,2.50) (-0.84,2.69) (-0.91,2.88) (-0.96,3.08)};
+\addplot[teal, line width=1.1pt] coordinates {(-0.00,0.00) (-0.00,0.13) (-0.00,0.34) (-0.02,0.56) (-0.03,0.78) (-0.05,0.97) (-0.09,1.15) (-0.14,1.27) (-0.21,1.42) (-0.29,1.57) (-0.36,1.76) (-0.47,1.93) (-0.57,2.11) (-0.64,2.24) (-0.72,2.43) (-0.82,2.61) (-0.90,2.80) (-0.94,2.98)};
+\addplot[only marks, mark=star, mark size=2.4pt, black] coordinates {(-4.86,2.70)};
+\end{axis}
+\end{tikzpicture}
+&
+\begin{tikzpicture}
+\begin{axis}[width=6.0cm, height=4.4cm, title={\scriptsize\textbf{(d) Thất bại: \texttt{stanford} (mật độ bước dày)}\\\tiny ``Walk straight down the hallway and stop near...'' (lệch: $1.31\text{ m}$)}, title style={align=center, yshift=-2pt}, xlabel={\tiny Ngang $-y$ (m)}, ylabel={\tiny Tiến $x$ (m)}, tick label style={font=\tiny}, grid=both, grid style={dotted, gray!50}]
+\addplot[black, line width=1.1pt] coordinates {(-0.00,0.00) (-0.01,0.07) (-0.05,0.19) (-0.11,0.32) (-0.19,0.43) (-0.28,0.54) (-0.37,0.64) (-0.46,0.74) (-0.55,0.83) (-0.65,0.92) (-0.74,1.01) (-0.83,1.10) (-0.91,1.18) (-0.99,1.26) (-1.07,1.33) (-1.14,1.39) (-1.17,1.43) (-1.19,1.45) (-1.21,1.48)};
+\addplot[gray, dashed, line width=0.8pt] coordinates {(-0.00,0.00) (-0.00,0.11) (-0.01,0.27) (-0.01,0.38) (-0.01,0.51) (-0.01,0.66) (-0.02,0.85) (-0.03,0.86) (-0.03,0.99) (-0.04,1.10) (-0.04,1.28) (-0.06,1.37) (-0.06,1.53) (-0.06,1.68) (-0.04,1.80) (-0.06,1.82) (-0.06,1.88) (-0.06,2.14)};
+\addplot[bkblue, dashdotted, line width=0.9pt] coordinates {(-0.00,0.00) (0.00,0.10) (0.00,0.25) (0.00,0.40) (-0.00,0.55) (-0.00,0.70) (-0.00,0.84) (-0.01,0.97) (-0.01,1.11) (-0.01,1.25) (-0.02,1.39) (-0.01,1.52) (-0.01,1.67) (-0.01,1.80) (-0.01,1.94) (-0.02,2.08)};
+\addplot[teal, line width=1.1pt] coordinates {(-0.00,0.00) (-0.00,0.10) (-0.00,0.24) (0.00,0.38) (0.00,0.53) (0.00,0.67) (0.00,0.80) (-0.00,0.94) (-0.00,1.07) (-0.00,1.20) (-0.00,1.33) (-0.00,1.46) (-0.00,1.60) (-0.00,1.73) (-0.00,1.86) (-0.00,1.99)};
+\addplot[only marks, mark=star, mark size=2.4pt, black] coordinates {(-1.21,1.48)};
+\end{axis}
+\end{tikzpicture}
+\end{tabular}%
+}
+\caption{Trực quan hóa định tính quỹ đạo 2D (góc nhìn từ trên xuống, xuất phát tại $(0,0)$, dấu sao đánh dấu đích chuẩn GT) trên bốn tình huống kiểm định thực tế của LCVN Phiên bản 1.}
+\label{fig:v1_qualitative}
+\end{figure}
+
+Từ các bảng và đối chiếu ở trên, có thể phân loại các mẫu lỗi điển hình của LCVN Phiên bản 1 theo chữ ký của chúng trên các chỉ số thành phần, thay vì chỉ liệt kê điểm số tổng hợp. Nhóm lỗi thứ nhất là lỗi độ dài và điểm dừng, biểu hiện qua \texttt{FRF} dao động mạnh theo hậu xử lý trong khi \texttt{HTF} đứng yên; trên \texttt{scand}, đây là nhóm lỗi đã được xử lý thành công nhất khi \texttt{FRF} tăng $0.0593$ và \texttt{SR} tăng gần $19$ điểm phần trăm, nhưng cũng là nhóm đặt ra đánh đổi với \texttt{ATE} như đã phân tích. Nhóm lỗi thứ hai là lỗi tích lũy hướng trong môi trường khuất tầm nhìn, biểu hiện qua \texttt{HTF} quanh $0.70$ trên \texttt{sacson} và \texttt{stanford} ở mọi cấu hình; lỗi này không phản ứng với hậu xử lý tịnh tiến và chỉ có thể giảm bằng thông tin quan sát bổ sung hoặc vòng phản hồi, cả hai đều nằm ngoài phạm vi một ảnh đầu vào của C1. Nhóm lỗi thứ ba là trôi tuyệt đối dài hạn, biểu hiện qua \texttt{ATE} của \texttt{tartan\_drive} kẹt quanh $1.84$ dù \texttt{RPE} đã giảm liên tục, cho thấy sai số bước cục bộ đã được hiệu chuẩn tốt trong khi sai số tích lũy của quỹ đạo dài vẫn là trần hiệu năng. Nhóm lỗi thứ tư, tinh tế hơn, là lỗi pha trộn tổ hợp: trên \texttt{recon}, \texttt{sacson} và \texttt{stanford}, việc tăng trọng số nhánh 7B ở Phase H đi kèm giảm điểm so với đỉnh Phase G Tuned, cho thấy một thành viên mạnh tổng thể nhưng áp đảo có thể làm lệch các quyết định dừng vốn đã được tổ hợp 3B xử lý tốt trên miền đó. Bốn nhóm lỗi này cùng nhau vẽ nên chân dung của Phiên bản 1: mạnh ở tầng hiệu chuẩn khoảng cách và điểm dừng có cấu trúc, yếu ở tầng tích lũy hình học dài hạn và ở các cảnh mà hình dạng tuyến đường bị thông tin một ảnh che khuất.
+
+\textbf{Ưu điểm thứ nhất, năng lực ước lượng khoảng cách và điểm dừng cho C1 đã được chứng minh trên cả tập chưa thấy:} trên \texttt{tartan\_drive} thuộc \texttt{val\_unseen}, \texttt{SR} tăng từ $24.00\%$ lên $43.00\%$ và \texttt{Score} từ $56.23$ lên $60.32$ chỉ nhờ kết hợp chuỗi pose tuyệt đối, yaw liên tục, co độ dài bất đối xứng và hậu xử lý theo nguồn, trong khi trên \texttt{scand} \texttt{SR} tăng từ $29.33\%$ lên $48.00\%$. Đây không phải là mức tăng trên tập huấn luyện hay tập đã thấy, mà là mức tăng trên miền chưa từng xuất hiện, nên nó trả lời khẳng định cho câu hỏi cốt lõi của C1 ở mức bài toán open-loop một ảnh một lệnh. \textbf{Ưu điểm thứ hai, thích nghi tỷ lệ bước cho C2 có bằng chứng định lượng độc lập ở ba lớp:} tỷ lệ bước trung vị chênh nhau $3.6$ lần giữa \texttt{tartan\_drive} và \texttt{stanford} trong Bảng~\ref{tab:v1_step_scales}, cấu hình \texttt{cross\_scale} thắng \texttt{7b\_tta\_support} trên cả $5/5$ nguồn trong Bảng~\ref{tab:v1_cross_vs_tta}, và lưới tìm kiếm cho miền chưa thấy bị thu hẹp cùng ràng buộc cứng $\texttt{shrink\_factor} \geq 0.96$ trong Bảng~\ref{tab:v1_hyperparams}; ba lớp này cho thấy hệ thống coi tỷ lệ bước là thuộc tính cấu trúc của nguồn chứ không phải siêu tham số dùng chung. \textbf{Ưu điểm thứ ba, độ ổn định hướng quay ngoài trời rất cao nhờ thiết kế biểu diễn:} \texttt{HTF} đạt $0.9733$ trên \texttt{tartan\_drive} và $0.9647$ trên \texttt{scand} ở cấu hình cuối, đến từ yaw liên tục loại bỏ nhảy pha $\pm 2\pi$, vùng chết yaw và phép chuẩn hóa đối xứng gương ép sáu thành viên tổ hợp tôn trọng tính trái--phải của câu lệnh. \textbf{Ưu điểm thứ tư, tính kỷ luật đánh giá:} toàn bộ quyết định giữ cấu hình đều đi qua cổng OOF tại Mục~\ref{subsec:v1_oof_gate}, và việc từ chối Phase I2 trên cả $5/5$ nguồn khi \texttt{oof\_delta} âm cho thấy hệ thống không đánh đổi độ tin cậy lấy điểm lạc quan trên tập tinh chỉnh.
+
+\textbf{Nhược điểm thứ nhất là trần hình học trong nhà khuất tầm nhìn:} trên \texttt{sacson}, cả \texttt{HTF} ($0.7023$) và \texttt{FRF} ($0.4921$) đều thấp nhất nhì trong năm nguồn và điểm tổng hợp chỉ đạt $38.73$, trong khi trên \texttt{stanford}, \texttt{FRF} $0.4678$ thấp nhất dù \texttt{SR} đạt tới $80.00\%$; mẫu hình này cho thấy khi tuyến đường bị che khuất hoặc chứa nhiều khúc cua gắt sau góc khuất, một ảnh ban đầu không chứa đủ thông tin để tái tạo hình dạng phía sau, và không một lượng tinh chỉnh hậu xử lý nào trong các pha đã khảo sát có thể vượt qua giới hạn thông tin đó. \textbf{Nhược điểm thứ hai là bản chất open-loop và trôi tích lũy:} \texttt{ATE} trên \texttt{tartan\_drive} đứng yên quanh $1.84$ qua cả bốn cấu hình dù \texttt{RPE} giảm $17.3\%$, nghĩa là sai số tuyệt đối cuối quỹ đạo không được cơ chế hiện tại chủ động khử; hệ quả là nếu vật cản mới xuất hiện giữa chừng hoặc robot lệch khỏi pose dự đoán trong lúc thực thi, phiên bản 1 không có kênh thông tin nào để tự điều chỉnh, bởi đầu ra của nó được sinh một lần từ ảnh đầu tiên. \textbf{Nhược điểm thứ ba là chi phí suy luận của tổ hợp:} sáu thành viên gồm nhánh 7B và mirror TTA cộng với việc chấm điểm ứng viên của pooled MBR tạo ra một pipeline nặng, phù hợp với suy luận trên GPU đám mây nhưng chưa phù hợp để chạy trực tiếp theo thời gian thực trên phần cứng cục bộ tầm trung, một hạn chế đã được ghi nhận nhất quán từ Phase G đến Phase I. \textbf{Nhược điểm thứ tư là giá trị biên của backbone lớn không đơn điệu:} Phase G Tuned vẫn cao hơn cấu hình cuối Phase I trên \texttt{recon} ($46.71$ so với $46.03$), \texttt{sacson} ($40.07$ so với $38.73$) và \texttt{stanford} ($39.77$ so với $39.53$), cho thấy chỉ việc tăng dung lượng mô hình không đảm bảo cải thiện trên mọi miền và quyết định tổ chức tổ hợp cần được kiểm chứng bằng thí nghiệm loại bỏ thành viên chứ không thể suy ra từ quy mô tham số.
+
+Tổng hợp lại, LCVN Phiên bản 1 đóng góp cho hệ thống ba tài sản có thể tái sử dụng trực tiếp ở các phần sau: một đầu hồi quy quỹ đạo open-loop đã được hiệu chuẩn khoảng cách và điểm dừng trên cả miền chưa thấy, một tầng chuẩn hóa tỷ lệ bước theo nguồn với thống kê định lượng rõ ràng cho C2, và một quy trình cổng chấp nhận OOF bảo vệ cấu hình đã chốt khỏi quá khớp hậu xử lý. Đồng thời, các nhược điểm liệt kê ở trên chỉ ra chính xác những gì còn thiếu: khả năng quan sát lại và điều chỉnh trong lúc di chuyển, hiệu năng trong nhà khuất tầm nhìn, và chi phí suy luận đủ nhẹ cho phần cứng thật. Chính ba khoảng thiếu này tạo thành cơ sở đối chiếu trực tiếp với LCVN Phiên bản 2 trong Mục~\ref{sec:eval_lcvn_v2}, với bảng so sánh ba cột ở Mục~\ref{sec:compare_3_versions}, và với tầng điều khiển vòng kín NaVILA/PPO cùng thực nghiệm RX238 ở Mục~\ref{sec:eval_rx238}; kế hoạch hợp nhất hai phiên bản và chuyển giao tỷ lệ bước cho RX238 được hệ thống hóa ở Chương~6 trên nền các con số đã được kiểm chứng trong mục này.
 
 \section{Benchmark và Đánh giá LCVN --- Phiên bản 2}
 \label{sec:eval_lcvn_v2}
@@ -140,8 +405,9 @@ Anh Lộc điền bảng số liệu benchmark thực tế của Phiên bản 2 
 \caption{Kết quả Benchmark sau nâng cấp của LCVN Phiên bản 2 (máy anh Nguyễn Tấn Lộc).}
 \label{tab:v2_benchmark}
 \renewcommand{\arraystretch}{1.15}
-\small
-\begin{tabularx}{0.92\textwidth}{@{} l l c c c c c c @{}}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{} l X c c c c c c @{}}
 \toprule
 \rowcolor{bkgray}
 Phân tập / Nguồn & Phiên bản & SR $\uparrow$ & ATE $\downarrow$ & RPE $\downarrow$ & FRF $\uparrow$ & HTF $\uparrow$ & Score $\uparrow$ \\
@@ -179,7 +445,7 @@ Kiến trúc \& Biểu diễn & VLM nền tảng sinh tuần tự action/waypoin
 \midrule
 Xử lý tỷ lệ đa robot (C2) & Dùng chung một tỷ lệ bước cho mọi nguồn dữ liệu. & Có tầng \texttt{cross\_scale} tinh chỉnh riêng (\texttt{step\_mult}, \texttt{shrink\_factor}, \texttt{stop\_threshold}) cho từng miền robot. & \textit{[Điền cơ chế xử lý tỷ lệ của Bản 2]} \\
 \midrule
-Benchmark nổi bật & Mốc tham chiếu cơ sở (baseline). & \texttt{tartan\_drive} (\texttt{val\_unseen}): \textbf{60.32} ($\text{HTF}=0.973$, $\text{SR}=0.43$); \texttt{scand}: \textbf{52.58}; kiểm định OOF chặt. & \textit{[Điền điểm benchmark nổi bật Bản 2]} \\
+Benchmark nổi bật & Mốc tham chiếu cơ sở (baseline). & \texttt{tartan\_drive} (\texttt{val\_unseen}): \textbf{60.32} ($\text{HTF}=0.973$, $\text{SR}=0.43$); \texttt{scand}: \textbf{52.58}; tập test ẩn CodaBench ($15.303$ mẫu): \textbf{49.52} ($\text{SR}=48.54\%$). & \textit{[Điền điểm benchmark nổi bật Bản 2]} \\
 \midrule
 Ưu điểm chính & Cấu trúc thống nhất, đơn giản, dễ tái lập làm mốc chuẩn. & Tối ưu sát FRF/HTF, độ ổn định hướng quay rất cao, tổng quát hóa mạnh sang \texttt{val\_unseen}, chống quá khớp OOF. & \textit{[Điền ưu điểm nổi bật của Bản 2]} \\
 \midrule
