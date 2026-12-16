@@ -30,6 +30,11 @@ SOURCE_SUFFIXES = {
     ".yaml",
     ".yml",
 }
+REQUIRED_FILES = (
+    "tools/benchmark_phase_k_latency.py",
+    "tools/make_phase_k_bundle.py",
+    "worldnav/scripts/run_phase_k_colab.sh",
+)
 
 
 def source_files() -> list[Path]:
@@ -51,6 +56,10 @@ def create_bundle(output: Path) -> Path:
     files = source_files()
     if not files:
         raise RuntimeError("no source files found for Phase K bundle")
+    relative_names = {path.relative_to(ROOT).as_posix() for path in files}
+    missing = [name for name in REQUIRED_FILES if name not in relative_names]
+    if missing:
+        raise RuntimeError(f"Phase K bundle is missing required files: {missing}")
     with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
         for path in files:
             archive.write(path, path.relative_to(ROOT).as_posix())

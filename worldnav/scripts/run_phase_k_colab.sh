@@ -3,13 +3,35 @@ set -euo pipefail
 
 ROOT="${WORLDNAV_ROOT:-/content/worldnav}"
 DRIVE=/content/drive/MyDrive/RoboWorld
-CHECKPOINT="$DRIVE/checkpoints/head_b_qwen3b_phase_k"
-WARM_START="$DRIVE/checkpoints/head_b_qwen3b_rgbd_temporal/head_b.pt"
+PHASE_K_MODE="${PHASE_K_MODE:-full}"
+PHASE_K_EPOCHS="${PHASE_K_EPOCHS:-1.0}"
+
+case "$PHASE_K_MODE" in
+    full)
+        CHECKPOINT_NAME="head_b_qwen3b_phase_k_full"
+        CACHE_PREFIX="head_b_phase_k_full"
+        ;;
+    ablation_vlora)
+        CHECKPOINT_NAME="head_b_qwen3b_phase_k_vlora"
+        CACHE_PREFIX="head_b_phase_k_vlora"
+        ;;
+    ablation_world)
+        CHECKPOINT_NAME="head_b_qwen3b_phase_k_world"
+        CACHE_PREFIX="head_b_phase_k_world"
+        ;;
+    *)
+        printf 'error: invalid PHASE_K_MODE=%s (expected full, ablation_vlora, ablation_world)\n' "$PHASE_K_MODE" >&2
+        exit 2
+        ;;
+esac
+
+CHECKPOINT="$DRIVE/checkpoints/$CHECKPOINT_NAME"
+WARM_START="$DRIVE/checkpoints/head_b_e2e_v2_392/head_b.pt"
 CACHE="$DRIVE/cache_preds"
 STATS="$ROOT/worldnav/configs/source_stats_train.json"
 LOG="$ROOT/logs/phase_k.log"
 STATUS="$ROOT/logs/phase_k.status"
-DONE_DIR="$DRIVE/phase_k_done"
+DONE_DIR="$DRIVE/phase_k_done/$PHASE_K_MODE"
 TRAIN_TAR="${LCVN_TRAIN_TAR:-/content/train.tar}"
 SMOKE_DIR=/tmp/smoke_phase_k
 NUM_FUTURE_FRAMES=4
@@ -46,6 +68,10 @@ run_step() {
     step "done:$name"
 }
 
+uses_future_frames() {
+    [[ "$PHASE_K_MODE" == "full" || "$PHASE_K_MODE" == "ablation_world" ]]
+}
+
 patch_peft() {
     python3 -u worldnav/scripts/patch_peft_torchao.py
 }
@@ -64,8 +90,10 @@ with path.open(encoding="utf-8") as handle:
         if not line:
             continue
         row = json.loads(line)
-        if row.get("future_image_paths"):
+        paths = row.get("future_image_paths") or []
+        if paths and Path(paths[0]).is_file():
             raise SystemExit(0)
+        break
 raise SystemExit(1)
 PY
 }
@@ -93,6 +121,36 @@ ensure_future_frames() {
     manifest_has_future_frames
 }
 
+mode_train_args() {
+    case "$PHASE_K_MODE" in
+        full)
+            cat <<EOF
+--use-future-frames
+--num-future-frames $NUM_FUTURE_FRAMES
+--future-image-size $FUTURE_IMAGE_SIZE
+--world-loss-weight 0.25
+--use-flow-refiner
+--flow-loss-weight 0.5
+EOF
+            ;;
+        ablation_vlora)
+            cat <<EOF
+--world-loss-weight 0.0
+--flow-loss-weight 0.0
+EOF
+            ;;
+        ablation_world)
+            cat <<EOF
+--use-future-frames
+--num-future-frames $NUM_FUTURE_FRAMES
+--future-image-size $FUTURE_IMAGE_SIZE
+--world-loss-weight 0.25
+--flow-loss-weight 0.0
+EOF
+            ;;
+    esac
+}
+
 train_args() {
     cat <<EOF
 --train-manifest data/manifests/train.jsonl
@@ -108,28 +166,25 @@ train_args() {
 --lora-alpha 32
 --vision-lora
 --vision-lora-blocks 4
---use-future-frames
---num-future-frames $NUM_FUTURE_FRAMES
---future-image-size $FUTURE_IMAGE_SIZE
---world-loss-weight 0.2
 --world-dim 0
---use-flow-refiner
---flow-loss-weight 0.1
 --flow-hidden-dim 256
 --flow-steps 8
 --metric-loss
+--length-weight 1.0
 --action-loss
 --frf-loss
---frf-weight 0.5
+--frf-weight 1.0
 --mirror-prob 0.5
---eval-every-steps 500
+--grad-checkpoint
+--eval-every-steps 2700
 --early-stop-patience 2
 --save-steps 500
 EOF
+    mode_train_args
 }
 
 smoke_test() {
-    local extra=(--limit 32 --val-limit 8 --epochs 1.0 --batch-size 2 --grad-accum 8 --grad-checkpoint)
+    local extra=(--limit 32 --val-limit 8 --epochs 1.0 --batch-size 2 --grad-accum 8)
     local warm=()
     if [[ -s "$WARM_START" ]]; then
         warm=(--init-checkpoint "$WARM_START")
@@ -139,7 +194,7 @@ smoke_test() {
     python3 -u worldnav/train/train_head_b.py \
         $(train_args) \
         "${extra[@]}" \
-        "${warm[@]}" \
+        ${warm[@]+"${warm[@]}"} \
         --output-dir "$SMOKE_DIR"
     test -s "$SMOKE_DIR/head_b.pt"
     rm -rf "$SMOKE_DIR"
@@ -163,11 +218,11 @@ train_phase_k() {
     # shellcheck disable=SC2046
     python3 -u worldnav/train/train_head_b.py \
         $(train_args) \
-        --epochs 2.0 \
-        --batch-size 4 \
+        --epochs "$PHASE_K_EPOCHS" \
+        --batch-size 2 \
         --grad-accum 8 \
         --lr 5e-5 \
-        "${resume_args[@]}" \
+        ${resume_args[@]+"${resume_args[@]}"} \
         --output-dir "$CHECKPOINT"
     test -s "$CHECKPOINT/head_b.pt"
 }
@@ -176,6 +231,11 @@ cache_one() {
     local checkpoint_file="$1"
     local manifest="$2"
     local output="$3"
+    local mirror="$4"
+    local extra=()
+    if [[ "$mirror" -eq 1 ]]; then
+        extra+=(--mirror-tta)
+    fi
     if [[ -s "$output" ]]; then
         printf 'CACHE_EXISTS %s\n' "$output"
         return
@@ -188,33 +248,48 @@ cache_one() {
         --source-stats "$STATS" \
         --output-npz "$output" \
         --image-size 392 \
-        --batch-size 8 \
-        --chunk-size 300 \
-        --flow-samples 8
+        --batch-size 16 \
+        --chunk-size 500 \
+        --flow-samples 8 \
+        ${extra[@]+"${extra[@]}"}
 }
 
 cache_predictions() {
     test -s "$CHECKPOINT/head_b.pt"
-    local tag
-    for tag in best_seen best_unseen; do
-        local checkpoint_file="$CHECKPOINT/$tag.pt"
-        test -s "$checkpoint_file"
-        cache_one "$checkpoint_file" data/manifests/val_seen_groups100.jsonl \
-            "$CACHE/head_b_phase_k_${tag}_val_seen_392.npz"
-        cache_one "$checkpoint_file" data/manifests/val_unseen_groups100.jsonl \
-            "$CACHE/head_b_phase_k_${tag}_val_unseen_392.npz"
-        cache_one "$checkpoint_file" data/manifests/test_with_source.jsonl \
-            "$CACHE/head_b_phase_k_${tag}_test_with_source_392.npz"
-    done
-    for tag in best_seen best_unseen; do
-        test -s "$CACHE/head_b_phase_k_${tag}_val_seen_392.npz"
-        test -s "$CACHE/head_b_phase_k_${tag}_val_unseen_392.npz"
-        test -s "$CACHE/head_b_phase_k_${tag}_test_with_source_392.npz"
-    done
+    # Q1 model-selection hygiene: only best_seen.pt is ever cached. best_unseen.pt
+    # is intentionally NOT cached (it leaks unseen-model selection and doubles
+    # CU/Drive usage). Fall back to the final head_b.pt when no best_seen exists.
+    local checkpoint_file="$CHECKPOINT/best_seen.pt"
+    if [[ ! -s "$checkpoint_file" ]]; then
+        checkpoint_file="$CHECKPOINT/head_b.pt"
+    fi
+    cache_one "$checkpoint_file" data/manifests/val_seen_groups100.jsonl \
+        "$CACHE/${CACHE_PREFIX}_best_seen_val_seen_392.npz" 0
+    cache_one "$checkpoint_file" data/manifests/val_seen_groups100.jsonl \
+        "$CACHE/${CACHE_PREFIX}_best_seen_mirror_val_seen_392.npz" 1
+    cache_one "$checkpoint_file" data/manifests/val_unseen_groups100.jsonl \
+        "$CACHE/${CACHE_PREFIX}_best_seen_val_unseen_392.npz" 0
+    cache_one "$checkpoint_file" data/manifests/val_unseen_groups100.jsonl \
+        "$CACHE/${CACHE_PREFIX}_best_seen_mirror_val_unseen_392.npz" 1
+    cache_one "$checkpoint_file" data/manifests/test_with_source.jsonl \
+        "$CACHE/${CACHE_PREFIX}_best_seen_test_with_source_392.npz" 0
+    cache_one "$checkpoint_file" data/manifests/test_with_source.jsonl \
+        "$CACHE/${CACHE_PREFIX}_best_seen_mirror_test_with_source_392.npz" 1
+}
+
+benchmark_latency() {
+    mkdir -p "$DRIVE/artifacts/phase_k"
+    python3 -u tools/benchmark_phase_k_latency.py \
+        --drive "$DRIVE" \
+        --manifest data/manifests/val_seen_groups100.jsonl \
+        --source-stats "$STATS" \
+        --warmup-steps 5 \
+        --episodes 50 \
+        --flow-samples 8 \
+        --output "$DRIVE/artifacts/phase_k/latency_benchmark.json"
 }
 
 for manifest in \
-    data/manifests/train.jsonl \
     data/manifests/val_seen_groups100.jsonl \
     data/manifests/val_unseen_groups100.jsonl \
     data/manifests/test_with_source.jsonl; do
@@ -222,11 +297,22 @@ for manifest in \
 done
 test -d /content/drive/MyDrive
 
+printf 'PHASE_K_MODE=%s\n' "$PHASE_K_MODE"
+printf 'PHASE_K_EPOCHS=%s\n' "$PHASE_K_EPOCHS"
+printf 'CHECKPOINT=%s\n' "$CHECKPOINT"
+
 step "running:patch_peft"
 patch_peft
-run_step extract_future_frames ensure_future_frames
+if uses_future_frames; then
+    ensure_future_frames
+else
+    printf 'SKIP_FUTURE_FRAMES mode=%s\n' "$PHASE_K_MODE"
+fi
 run_step smoke_test smoke_test
 run_step train_phase_k train_phase_k
 run_step prediction_caches cache_predictions
+if [[ "$PHASE_K_MODE" == "full" ]]; then
+    run_step latency_benchmark benchmark_latency
+fi
 step done
 printf 'PHASE_K_DONE\n'

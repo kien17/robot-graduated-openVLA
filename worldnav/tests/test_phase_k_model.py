@@ -56,37 +56,106 @@ class ResidualFlowRefinerTests(unittest.TestCase):
             )
         )
 
-    def test_forward_predicts_velocity_shape(self):
+    def test_forward_predicts_velocity_shape_for_multiple_lengths(self):
+        # Q=32 is the canonical (32 -> 16 -> 8 -> 16 -> 32) U-Net path;
+        # Q=15 exercises the right-padding and final crop.
         refiner = ResidualFlowRefiner(cond_dim=11, refiner_dim=32)
-        cond = torch.randn(2, 5, 11)
-        noisy = torch.randn(2, 5, 3)
-        t = torch.full((2,), 0.4)
+        for num_queries in (32, 15):
+            cond = torch.randn(2, num_queries, 11)
+            noisy = torch.randn(2, num_queries, 3)
+            t = torch.full((2,), 0.4)
+            velocity = refiner(noisy, t, cond)
+            self.assertEqual(tuple(velocity.shape), (2, num_queries, 3))
+            self.assertTrue(torch.isfinite(velocity).all())
+
+    def test_zero_init_forward_and_sampling_are_exact_zero(self):
+        refiner = ResidualFlowRefiner(cond_dim=11, refiner_dim=32)
+        for num_queries in (32, 15):
+            cond = torch.randn(2, num_queries, 11)
+            noisy = torch.randn(2, num_queries, 3)
+            t = torch.full((2,), 0.4)
+
+            velocity = refiner(noisy, t, cond)
+            self.assertEqual(tuple(velocity.shape), (2, num_queries, 3))
+            self.assertTrue(
+                torch.equal(velocity, torch.zeros_like(velocity))
+            )
+
+            multi = refiner.sample_delta(cond, steps=8, num_samples=8)
+            self.assertEqual(tuple(multi.shape), (2, num_queries, 3))
+            self.assertTrue(torch.equal(multi, torch.zeros_like(multi)))
+
+            single = refiner.sample_delta(cond, steps=8, num_samples=1)
+            self.assertEqual(tuple(single.shape), (2, num_queries, 3))
+            self.assertTrue(torch.equal(single, torch.zeros_like(single)))
+
+            odd = refiner.sample_delta(cond, steps=8, num_samples=7)
+            self.assertEqual(tuple(odd.shape), (2, num_queries, 3))
+            self.assertTrue(torch.equal(odd, torch.zeros_like(odd)))
+
+            gaussian_single = refiner.sample_delta(
+                cond, steps=8, num_samples=1, deterministic=False
+            )
+            self.assertEqual(
+                tuple(gaussian_single.shape), (2, num_queries, 3)
+            )
+            self.assertTrue(
+                torch.equal(
+                    gaussian_single, torch.zeros_like(gaussian_single)
+                )
+            )
+
+    def test_backward_reaches_all_components_without_nan(self):
+        torch.manual_seed(0)
+        refiner = ResidualFlowRefiner(cond_dim=11, refiner_dim=32)
+        # The output projection is zero by design, which would zero every
+        # upstream gradient.  Perturb it so the backward pass exercises the
+        # full encoder -> bottleneck -> decoder -> skip -> FiLM graph.
+        with torch.no_grad():
+            nn.init.normal_(refiner.out_proj.weight, std=0.02)
+            refiner.out_proj.bias.zero_()
+
+        cond = torch.randn(2, 15, 11)
+        noisy = torch.randn(2, 15, 3, requires_grad=True)
+        t = torch.tensor([0.2, 0.7])
         velocity = refiner(noisy, t, cond)
-        self.assertEqual(tuple(velocity.shape), (2, 5, 3))
-        self.assertTrue(torch.isfinite(velocity).all())
+        velocity.square().mean().backward()
 
-    def test_zero_init_sampling_returns_exact_zero(self):
-        refiner = ResidualFlowRefiner(cond_dim=11, refiner_dim=32)
-        cond = torch.randn(2, 5, 11)
-        multi = refiner.sample_delta(cond, steps=8, num_samples=8)
-        self.assertEqual(tuple(multi.shape), (2, 5, 3))
-        self.assertTrue(torch.equal(multi, torch.zeros_like(multi)))
+        for name, param in refiner.named_parameters():
+            self.assertIsNotNone(param.grad, name)
+            self.assertTrue(torch.isfinite(param.grad).all(), name)
 
-        single = refiner.sample_delta(cond, steps=8, num_samples=1)
-        self.assertEqual(tuple(single.shape), (2, 5, 3))
-        self.assertTrue(torch.equal(single, torch.zeros_like(single)))
-
-        odd = refiner.sample_delta(cond, steps=8, num_samples=7)
-        self.assertEqual(tuple(odd.shape), (2, 5, 3))
-        self.assertTrue(torch.equal(odd, torch.zeros_like(odd)))
-
-        gaussian_single = refiner.sample_delta(
-            cond, steps=8, num_samples=1, deterministic=False
+        key_modules = (
+            "enc0.conv",
+            "enc0.film",
+            "down0",
+            "enc1.conv",
+            "down1",
+            "bottleneck.0.conv",
+            "bottleneck.1.conv",
+            "up1",
+            "dec1.conv",
+            "dec1.skip",
+            "up0",
+            "dec0.conv",
+            "dec0.skip",
+            "cond_mlp.0",
+            "cond_proj",
+            "noisy_proj",
+            "out_proj",
         )
-        self.assertEqual(tuple(gaussian_single.shape), (2, 5, 3))
-        self.assertTrue(
-            torch.equal(gaussian_single, torch.zeros_like(gaussian_single))
-        )
+        params = dict(refiner.named_parameters())
+        for prefix in key_modules:
+            grad = params[f"{prefix}.weight"].grad
+            self.assertGreater(float(grad.abs().sum()), 0.0, prefix)
+
+    def test_film_block_accepts_per_step_embedding(self):
+        block = ResidualFlowRefiner(cond_dim=11, refiner_dim=32).enc0
+        x = torch.randn(2, 32, 32)
+        film_emb = torch.randn(2, 32, 32)
+        out = block(x, film_emb)
+        self.assertEqual(tuple(out.shape), (2, 32, 32))
+        self.assertTrue(torch.isfinite(out).all())
 
 
 @unittest.skipUnless(_HAS_TORCH, "torch is not installed")

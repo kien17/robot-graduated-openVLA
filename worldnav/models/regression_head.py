@@ -109,14 +109,86 @@ if _HAS_TORCH:
             h = self.conv2(h)
             return x + h.transpose(1, 2)
 
-    class ResidualFlowRefiner(nn.Module):
-        """Lightweight flow-matching refiner for pose deltas (zero-initialized).
+    def _make_group_norm(channels: int, max_groups: int = 8) -> nn.GroupNorm:
+        """GroupNorm that always divides ``channels`` evenly."""
+        groups = min(int(max_groups), int(channels))
+        while groups > 1 and channels % groups:
+            groups -= 1
+        return nn.GroupNorm(groups, channels)
 
-        Inputs are a noisy pose delta ``(B, Q, 3)``, a timestep ``(B,)`` in
-        ``[0, 1]`` and a per-query condition ``(B, Q, cond_dim)``.  The final
-        projection is initialized to zero so a freshly built refiner predicts
-        a zero velocity field, leaving the Phase E/J baseline prediction
-        untouched until training moves the weights away from zero.
+    class FiLMResBlock1D(nn.Module):
+        """1D residual block with temporal/context FiLM conditioning.
+
+        ``x`` is ``(B, C_in, Q)`` and ``film_emb`` is either a global embedding
+        ``(B, C_emb)`` or a per-step embedding ``(B, C_emb, Q)``.  The block
+        normalizes, projects through a padded 3x3 convolution, applies
+        ``x = x * (1 + scale) + shift`` and adds a residual skip connection.
+        """
+
+        def __init__(
+            self,
+            in_channels: int,
+            out_channels: int,
+            embed_dim: int,
+            kernel_size: int = 3,
+            dropout: float = 0.0,
+        ) -> None:
+            super().__init__()
+            if in_channels <= 0 or out_channels <= 0:
+                raise ValueError("channels must be positive")
+            if embed_dim <= 0:
+                raise ValueError("embed_dim must be positive")
+            if kernel_size <= 0:
+                raise ValueError("kernel_size must be positive")
+            padding = kernel_size // 2
+            self.norm = _make_group_norm(in_channels)
+            self.act = nn.GELU()
+            self.conv = nn.Conv1d(
+                in_channels, out_channels, kernel_size, padding=padding
+            )
+            self.film = nn.Linear(embed_dim, 2 * out_channels)
+            self.dropout = (
+                nn.Dropout(float(dropout)) if dropout > 0 else nn.Identity()
+            )
+            if in_channels != out_channels:
+                self.skip = nn.Conv1d(in_channels, out_channels, 1)
+            else:
+                self.skip = nn.Identity()
+
+        def _film_params(self, film_emb, target):
+            mod = self.film(film_emb)
+            if mod.dim() == 2:
+                mod = mod.unsqueeze(-1)
+            else:
+                mod = mod.transpose(1, 2)
+                if mod.shape[-1] != target.shape[-1]:
+                    mod = torch.nn.functional.interpolate(
+                        mod, size=target.shape[-1], mode="nearest"
+                    )
+            scale, shift = mod.chunk(2, dim=1)
+            return (
+                scale.to(dtype=target.dtype, device=target.device),
+                shift.to(dtype=target.dtype, device=target.device),
+            )
+
+        def forward(self, x, film_emb):
+            h = self.act(self.norm(x))
+            h = self.conv(h)
+            scale, shift = self._film_params(film_emb, h)
+            h = h * (1.0 + scale) + shift
+            h = self.dropout(h)
+            return self.skip(x) + h
+
+    class ResidualFlowRefiner(nn.Module):
+        """1D temporal conditional U-Net flow-matching refiner.
+
+        The network maps a noisy pose delta ``(B, Q, 3)`` and a per-query
+        condition ``(B, Q, cond_dim)`` to a velocity field of the same shape.
+        The temporal axis is processed by a ``D -> D -> 2D -> D -> D`` U-Net
+        with skip connections and FiLM modulation from the timestep and the
+        pooled condition.  A mandatory zero-initialized output projection makes
+        a freshly built refiner predict an exactly zero velocity field, so the
+        Phase E/J baseline is untouched until training moves the weights.
         """
 
         def __init__(
@@ -138,29 +210,91 @@ if _HAS_TORCH:
                 raise ValueError("kernel_size must be positive")
             self.cond_dim = int(cond_dim)
             self.refiner_dim = int(refiner_dim)
-            self.time_embed = SinusoidalTimeEmbedding(refiner_dim)
+            dim = self.refiner_dim
+            self.num_blocks = int(num_blocks)
+            self.kernel_size = int(kernel_size)
+            self.dropout = float(dropout)
+
+            # Time + pooled-context FiLM embedding.
+            self.time_embed = SinusoidalTimeEmbedding(dim)
             self.time_mlp = nn.Sequential(
-                nn.Linear(refiner_dim, refiner_dim),
+                nn.Linear(dim, dim),
                 nn.GELU(),
-                nn.Linear(refiner_dim, refiner_dim),
+                nn.Linear(dim, dim),
             )
-            self.noisy_proj = nn.Linear(3, refiner_dim)
-            self.cond_proj = nn.Linear(cond_dim, refiner_dim)
-            self.blocks = nn.ModuleList(
+            self.cond_mlp = nn.Sequential(
+                nn.Linear(cond_dim, dim),
+                nn.GELU(),
+                nn.Linear(dim, dim),
+            )
+
+            # Input projection: (B, Q, 3) + (B, Q, cond_dim) -> (B, D, Q).
+            self.noisy_proj = nn.Linear(3, dim)
+            self.cond_proj = nn.Linear(cond_dim, dim)
+
+            # Encoder / decoder.
+            self.enc0 = FiLMResBlock1D(
+                dim, dim, dim, kernel_size=kernel_size, dropout=dropout
+            )
+            self.down0 = nn.Conv1d(dim, dim, kernel_size=3, stride=2, padding=1)
+            self.enc1 = FiLMResBlock1D(
+                dim, dim, dim, kernel_size=kernel_size, dropout=dropout
+            )
+            self.down1 = nn.Conv1d(
+                dim, dim * 2, kernel_size=3, stride=2, padding=1
+            )
+            self.bottleneck = nn.ModuleList(
                 [
-                    ResidualConvBlock(
-                        refiner_dim,
+                    FiLMResBlock1D(
+                        dim * 2,
+                        dim * 2,
+                        dim,
                         kernel_size=kernel_size,
                         dropout=dropout,
                     )
-                    for _ in range(num_blocks)
+                    for _ in range(self.num_blocks)
                 ]
             )
-            self.out_norm = nn.LayerNorm(refiner_dim)
-            self.out_proj = nn.Linear(refiner_dim, 3)
-            # Mandatory zero-init: a new refiner must be the identity residual.
+            self.up1 = nn.ConvTranspose1d(
+                dim * 2, dim, kernel_size=4, stride=2, padding=1
+            )
+            self.dec1 = FiLMResBlock1D(
+                dim * 2, dim, dim, kernel_size=kernel_size, dropout=dropout
+            )
+            self.up0 = nn.ConvTranspose1d(
+                dim, dim, kernel_size=4, stride=2, padding=1
+            )
+            self.dec0 = FiLMResBlock1D(
+                dim * 2, dim, dim, kernel_size=kernel_size, dropout=dropout
+            )
+
+            # Output projection (always zero-initialized).
+            self.out_norm = _make_group_norm(dim)
+            self.out_act = nn.GELU()
+            self.out_proj = nn.Linear(dim, 3)
             nn.init.zeros_(self.out_proj.weight)
             nn.init.zeros_(self.out_proj.bias)
+
+        @staticmethod
+        def _pad_to_multiple(x, multiple: int = 4):
+            length = int(x.shape[-1])
+            if length % multiple:
+                pad = multiple - (length % multiple)
+                x = torch.nn.functional.pad(x, (0, pad), mode="replicate")
+            return x
+
+        def _film_embedding(self, timestep, cond, batch, dtype):
+            t = timestep.to(device=cond.device, dtype=dtype)
+            if t.dim() == 0:
+                t = t.expand(batch)
+            elif t.shape[0] == 1 and batch != 1:
+                t = t.expand(batch)
+            elif t.shape[0] != batch:
+                raise ValueError("timestep must be scalar or (B,)")
+            time_feat = self.time_embed(t).to(dtype=dtype)
+            time_feat = self.time_mlp(time_feat)
+            context = cond.mean(dim=1)
+            return time_feat + self.cond_mlp(context)
 
         def forward(self, noisy_delta, timestep, cond):
             """Predict the flow velocity for ``(B, Q, 3)`` noisy deltas."""
@@ -175,25 +309,31 @@ if _HAS_TORCH:
                     "cond and noisy_delta must share batch and query dims"
                 )
             batch = noisy_delta.shape[0]
-            t = timestep.to(device=noisy_delta.device, dtype=noisy_delta.dtype)
-            if t.dim() == 0:
-                t = t.expand(batch)
-            elif t.shape[0] == 1 and batch != 1:
-                t = t.expand(batch)
-            elif t.shape[0] != batch:
-                raise ValueError("timestep must be scalar or (B,)")
-            time_feat = self.time_embed(t).to(
-                dtype=self.noisy_proj.weight.dtype
-            )
-            time_feat = self.time_mlp(time_feat)
-            hidden = (
-                self.noisy_proj(noisy_delta)
-                + self.cond_proj(cond)
-                + time_feat.unsqueeze(1)
-            )
-            for block in self.blocks:
-                hidden = block(hidden)
-            return self.out_proj(self.out_norm(hidden))
+            dtype = self.noisy_proj.weight.dtype
+            output_len = int(noisy_delta.shape[1])
+
+            film_emb = self._film_embedding(timestep, cond, batch, dtype)
+            hidden = self.noisy_proj(noisy_delta) + self.cond_proj(cond)
+            hidden = hidden.transpose(1, 2)
+            hidden = self._pad_to_multiple(hidden, 4)
+
+            skip0 = self.enc0(hidden, film_emb)
+            hidden = self.down0(skip0)
+            skip1 = self.enc1(hidden, film_emb)
+            hidden = self.down1(skip1)
+
+            for block in self.bottleneck:
+                hidden = block(hidden, film_emb)
+
+            hidden = self.up1(hidden)
+            hidden = self.dec1(torch.cat([hidden, skip1], dim=1), film_emb)
+            hidden = self.up0(hidden)
+            hidden = self.dec0(torch.cat([hidden, skip0], dim=1), film_emb)
+
+            hidden = self.out_act(self.out_norm(hidden))
+            hidden = hidden.transpose(1, 2)
+            velocity = self.out_proj(hidden)
+            return velocity[:, :output_len, :]
 
         @torch.no_grad()
         def sample_delta(
