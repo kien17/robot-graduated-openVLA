@@ -52,16 +52,16 @@
 \contentsline {subsubsection}{Siêu tham số theo nguồn và không gian tìm kiếm}{45}{subsubsection*.29}%
 \contentsline {subsection}{\numberline {5.2.4}Chênh lệch hình học \texttt {FRF}--\texttt {HTF} giữa các môi trường}{47}{subsection.5.2.4}%
 \contentsline {subsection}{\numberline {5.2.5}Kiểm định ngoài tập OOF và Cổng chấp nhận Phase I/I2}{48}{subsection.5.2.5}%
-\contentsline {subsection}{\numberline {5.2.6}Đánh giá độ trễ suy luận, tiêu thụ VRAM thực tế và chi phí Flow Matching (Phase K)}{50}{subsection.5.2.6}%
-\contentsline {subsection}{\numberline {5.2.7}Phân tích lỗi điển hình, Trực quan hóa Quỹ đạo và Tổng kết Ưu -- Nhược điểm của LCVN Phiên bản 1}{51}{subsection.5.2.7}%
-\contentsline {section}{\numberline {5.3}Benchmark và Đánh giá LCVN --- Phiên bản 2 (\texttt {RCMG-M})}{54}{section.5.3}%
-\contentsline {subsection}{\numberline {5.3.1}Giao thức kiểm định LOSO và Các biến thể đối chứng}{54}{subsection.5.3.1}%
-\contentsline {subsection}{\numberline {5.3.2}Kết quả định lượng, Kiểm định nhân quả và Chi phí thực thi}{54}{subsection.5.3.2}%
-\contentsline {section}{\numberline {5.4}So sánh tổng hợp: Bài báo gốc LCVN, Phiên bản 1 và Phiên bản 2}{56}{section.5.4}%
-\contentsline {section}{\numberline {5.5}Thực nghiệm trên Nền tảng RX238 (Đánh giá C2, C3 và Nhân NaVILA/PPO)}{58}{section.5.5}%
-\contentsline {subsection}{\numberline {5.5.1}Kết quả Nhân NaVILA, Huấn luyện PPO và Lõi AI 14/14 mô-đun}{58}{subsection.5.5.1}%
-\contentsline {subsection}{\numberline {5.5.2}Thực nghiệm Hiệu chuẩn Tỷ lệ Bước (C2) và Robot thật RX238 đi ngoài đời thực (C3)}{60}{subsection.5.5.2}%
-\contentsline {chapter}{\numberline {6}Kết luận và Kế hoạch cho Giai đoạn sau}{62}{chapter.6}%
-\contentsline {section}{\numberline {6.1}Tổng kết kết quả Đồ án Chuyên ngành}{62}{section.6.1}%
-\contentsline {section}{\numberline {6.2}Kế hoạch phát triển cho Giai đoạn 2 (Đồ án Tốt nghiệp)}{64}{section.6.2}%
-\contentsline {chapter}{Tài liệu tham khảo}{66}{section*.41}%
+\contentsline {subsection}{\numberline {5.2.6}Đánh giá chuyên sâu Phase K: Hội tụ huấn luyện, Kết quả Exact Fréchet 6 chỉ số và Độ trễ/VRAM}{50}{subsection.5.2.6}%
+\contentsline {subsection}{\numberline {5.2.7}Phân tích lỗi điển hình, Trực quan hóa Quỹ đạo và Tổng kết Ưu -- Nhược điểm của LCVN Phiên bản 1}{53}{subsection.5.2.7}%
+\contentsline {section}{\numberline {5.3}Benchmark và Đánh giá LCVN --- Phiên bản 2 (\texttt {RCMG-M})}{56}{section.5.3}%
+\contentsline {subsection}{\numberline {5.3.1}Giao thức kiểm định LOSO và Các biến thể đối chứng}{56}{subsection.5.3.1}%
+\contentsline {subsection}{\numberline {5.3.2}Kết quả định lượng, Kiểm định nhân quả và Chi phí thực thi}{57}{subsection.5.3.2}%
+\contentsline {section}{\numberline {5.4}So sánh tổng hợp: Bài báo gốc LCVN, Phiên bản 1 và Phiên bản 2}{59}{section.5.4}%
+\contentsline {section}{\numberline {5.5}Thực nghiệm trên Nền tảng RX238 (Đánh giá C2, C3 và Nhân NaVILA/PPO)}{61}{section.5.5}%
+\contentsline {subsection}{\numberline {5.5.1}Kết quả Nhân NaVILA, Huấn luyện PPO và Lõi AI 14/14 mô-đun}{61}{subsection.5.5.1}%
+\contentsline {subsection}{\numberline {5.5.2}Thực nghiệm Hiệu chuẩn Tỷ lệ Bước (C2) và Robot thật RX238 đi ngoài đời thực (C3)}{62}{subsection.5.5.2}%
+\contentsline {chapter}{\numberline {6}Kết luận và Kế hoạch cho Giai đoạn sau}{65}{chapter.6}%
+\contentsline {section}{\numberline {6.1}Tổng kết kết quả Đồ án Chuyên ngành}{65}{section.6.1}%
+\contentsline {section}{\numberline {6.2}Kế hoạch phát triển cho Giai đoạn 2 (Đồ án Tốt nghiệp)}{67}{section.6.2}%
+\contentsline {chapter}{Tài liệu tham khảo}{69}{section*.44}%

@@ -20,10 +20,12 @@
 \contentsline {table}{\numberline {5.5}{\ignorespaces Đối chiếu trực tiếp \texttt {cross\_scale} với \texttt {7b\_tta\_support} trên 5 nguồn robot (Phase H, chỉ số \texttt {Score}).}}{45}{table.caption.28}%
 \contentsline {table}{\numberline {5.6}{\ignorespaces Cấu hình tối ưu cuối cùng Phase I (trích từ \texttt {phase\_i\_metrics\_eval.json}) và không gian tìm kiếm theo từng nguồn robot của LCVN Phiên bản 1.}}{46}{table.caption.30}%
 \contentsline {table}{\numberline {5.7}{\ignorespaces Kết quả kiểm định Out-of-Fold (OOF) và Cổng chấp nhận giữa Phase H, Phase I và Phase I2.}}{49}{table.caption.32}%
-\contentsline {table}{\numberline {5.8}{\ignorespaces Benchmark độ trễ suy luận, thông lượng và mức tiêu thụ VRAM đỉnh thực tế của các nhánh LCVN Phiên bản 1 và cấu hình Flow Matching Phase K trên \texttt {cuda:0}.}}{50}{table.caption.33}%
-\contentsline {table}{\numberline {5.9}{\ignorespaces Kết quả Benchmark 5-robot LOSO của LCVN Phiên bản 2 (\texttt {RCMG-M}) và các biến thể đối chứng (3~seed, 67,077 tập dữ liệu kiểm định).}}{55}{table.caption.35}%
-\contentsline {table}{\numberline {5.10}{\ignorespaces So sánh đa chiều giữa Bài báo gốc LCVN, Phiên bản 1 và Phiên bản 2.}}{57}{table.caption.36}%
-\contentsline {table}{\numberline {5.11}{\ignorespaces Tổng hợp kết quả định lượng các thành phần nền tảng nhân NaVILA -- RX238.}}{59}{table.caption.37}%
-\contentsline {table}{\numberline {5.12}{\ignorespaces So sánh định lượng hiệu chuẩn tỷ lệ bước (C2) và đáp ứng thực tế của RX238 (C3) giữa MuJoCo và phần cứng.}}{60}{table.caption.39}%
+\contentsline {table}{\numberline {5.8}{\ignorespaces Tiến độ hội tụ của nhánh 3B \texttt {phase\_k\_full} qua 1.0 epoch huấn luyện (trích trực tiếp từ \texttt {val\_history.jsonl}, chỉ số \texttt {Score}).}}{51}{table.caption.33}%
+\contentsline {table}{\numberline {5.9}{\ignorespaces Kết quả Exact Fréchet đầy đủ 6 chỉ số của nhánh 3B Phase K (\texttt {best\_seen.pt}) qua các bậc suy luận và tổ hợp trên 5 nguồn robot (so sánh trên cùng bộ hậu xử lý Phase I \texttt {ppi}).}}{51}{table.caption.34}%
+\contentsline {table}{\numberline {5.10}{\ignorespaces Benchmark độ trễ suy luận, thông lượng và mức tiêu thụ VRAM đỉnh thực tế của các nhánh LCVN Phiên bản 1 và cấu hình Flow Matching Phase K trên \texttt {cuda:0}.}}{53}{table.caption.36}%
+\contentsline {table}{\numberline {5.11}{\ignorespaces Kết quả Benchmark 5-robot LOSO của LCVN Phiên bản 2 (\texttt {RCMG-M}) và các biến thể đối chứng (3~seed, 67,077 tập dữ liệu kiểm định).}}{57}{table.caption.38}%
+\contentsline {table}{\numberline {5.12}{\ignorespaces So sánh đa chiều giữa Bài báo gốc LCVN, Phiên bản 1 và Phiên bản 2.}}{60}{table.caption.39}%
+\contentsline {table}{\numberline {5.13}{\ignorespaces Tổng hợp kết quả định lượng các thành phần nền tảng nhân NaVILA -- RX238.}}{61}{table.caption.40}%
+\contentsline {table}{\numberline {5.14}{\ignorespaces So sánh định lượng hiệu chuẩn tỷ lệ bước (C2) và đáp ứng thực tế của RX238 (C3) giữa MuJoCo và phần cứng.}}{63}{table.caption.42}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {6.1}{\ignorespaces Đối chiếu kết quả đạt được của Đồ án Chuyên ngành theo 3 thách thức cốt lõi.}}{63}{table.caption.40}%
+\contentsline {table}{\numberline {6.1}{\ignorespaces Đối chiếu kết quả đạt được của Đồ án Chuyên ngành theo 3 thách thức cốt lõi.}}{66}{table.caption.43}%

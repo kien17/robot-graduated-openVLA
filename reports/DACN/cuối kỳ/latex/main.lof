@@ -9,6 +9,7 @@
 \addvspace {10\p@ }
 \contentsline {figure}{\numberline {5.1}{\ignorespaces So sánh điểm tổng hợp (\texttt {Score}) của LCVN Phiên bản 1 qua các pha trên 5 nguồn dữ liệu robot.}}{43}{figure.caption.26}%
 \contentsline {figure}{\numberline {5.2}{\ignorespaces Cặp chỉ số hình học \texttt {FRF} và \texttt {HTF} của cấu hình Phase I trên 5 nguồn robot, sắp xếp theo \texttt {HTF} giảm dần.}}{48}{figure.caption.31}%
-\contentsline {figure}{\numberline {5.3}{\ignorespaces Trực quan hóa định tính quỹ đạo 2D (góc nhìn từ trên xuống, xuất phát tại $(0,0)$, dấu sao đánh dấu đích chuẩn GT) trên bốn tình huống kiểm định thực tế của LCVN Phiên bản 1.}}{51}{figure.caption.34}%
-\contentsline {figure}{\numberline {5.4}{\ignorespaces Kết quả huấn luyện LoRA SFT nhân NaVILA và đánh giá bám quỹ đạo trên Digital Twin RX238.}}{59}{figure.caption.38}%
+\contentsline {figure}{\numberline {5.3}{\ignorespaces Đối chiếu trực tiếp nhánh 3B Phase K với nhánh nền 3B \texttt {v2\_392} (cùng hậu xử lý Phase I \texttt {ppi}) và tổ hợp 6 mô hình Phase I trên 5 nguồn robot.}}{52}{figure.caption.35}%
+\contentsline {figure}{\numberline {5.4}{\ignorespaces Trực quan hóa định tính quỹ đạo 2D (góc nhìn từ trên xuống, xuất phát tại $(0,0)$, dấu sao đánh dấu đích chuẩn GT) trên bốn tình huống kiểm định thực tế của LCVN Phiên bản 1.}}{54}{figure.caption.37}%
+\contentsline {figure}{\numberline {5.5}{\ignorespaces Kết quả huấn luyện LoRA SFT nhân NaVILA và đánh giá bám quỹ đạo trên Digital Twin RX238.}}{62}{figure.caption.41}%
 \addvspace {10\p@ }
