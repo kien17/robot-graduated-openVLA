@@ -13,13 +13,14 @@ All experiments are conducted on the \texttt{fly1113/LCVN} benchmark~\cite{lcvn2
 
 A defining challenge of \texttt{fly1113/LCVN} is its strong kinematic heterogeneity across five physical and simulated robot platforms, echoing the embodiment-gap problem studied in cross-robot navigation~\cite{shah2023gnm}. Table~\ref{tab:lcvn_sources} summarizes the empirical per-source median step length $s_{\text{src}}$ (\texttt{DEFAULT\_SOURCE\_STEP\_SCALE}) together with the planar displacement ($\Delta xy$) and per-step heading ($\Delta\psi$) bounds (\texttt{DATASET\_RANGES}) defined in \texttt{worldnav/data/geometry.py}. Across the five sources, the median step length spans a $3.6\times$ dynamic range, from $0.147\text{\,m/step}$ on slow indoor trajectories (\texttt{stanford}) to $0.523\text{\,m/step}$ on high-speed off-road driving (\texttt{tartan\_drive}). Angular dynamics exhibit an inverse pattern: \texttt{tartan\_drive} operates within narrow steering increments ($\Delta\psi \in [-0.17, 0.17]\text{\,rad}$), whereas cluttered indoor platforms such as \texttt{sacson} execute sharp in-place reorientations up to $\pm 2.82\text{\,rad}$ per step.
 
-\begin{table}[t]
+\begin{table}[htbp]
 \centering
 \caption{Cross-Embodiment Kinematic Statistics of the Five \texttt{fly1113/LCVN} Robot Sources and Aggregate Fallback (\texttt{geometry.py}).}
 \label{tab:lcvn_sources}
 \renewcommand{\arraystretch}{1.12}
 \scriptsize
 \setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}l l c c c@{}}
 \toprule
 Source & Domain & $s_{\text{src}}$ (m/step) & $\Delta xy$ Range (m) & $\Delta\psi$ Range (rad) \\
@@ -32,35 +33,63 @@ Source & Domain & $s_{\text{src}}$ (m/step) & $\Delta xy$ Range (m) & $\Delta\ps
 \midrule
 \texttt{lcvn} (fallback) & Aggregate & 0.236 & $[-2.46,\; 2.46]$ & $[-2.82,\; 2.82]$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
-Crucially, \texttt{val\_unseen} evaluates zero-shot domain transfer to \texttt{tartan\_drive}, whose stride is more than twice the aggregate fallback scale ($0.236\text{\,m/step}$). To support embodiment-aware normalization without manual annotation at inference, \texttt{detect\_source\_from\_id()} deterministically resolves the platform identifier from canonical episode path prefixes (e.g., \texttt{jackal\_} $\to$ \texttt{recon}, \texttt{random\_mdps\_} $\to$ \texttt{scand}, calendar-month tokens $\to$ \texttt{sacson}, \texttt{no}/\texttt{sim} $\to$ \texttt{stanford}, and \texttt{val\_unseen} $\to$ \texttt{tartan\_drive}).
+Crucially, \texttt{val\_unseen} evaluates adaptation to an unseen robot embodiment (\texttt{tartan\_drive}), whose median stride ($0.523\text{\,m/step}$) is more than twice the aggregate fallback scale ($0.236\text{\,m/step}$). \textbf{Transparency on \texttt{tartan\_drive} constants:} because \texttt{tartan\_drive} does not appear in \texttt{train}, its nominal stride prior ($0.523\text{\,m/step}$) and planar/angular bounds in Table~\ref{tab:lcvn_sources} reflect embodiment-level statistics derived from the \texttt{val\_unseen} distribution (or known vehicle kinematics) rather than from \texttt{train}; furthermore, because Phase~G--I post-processing parameters are tuned via grouped OOF on \texttt{val\_unseen}, we characterize our \texttt{tartan\_drive} results honestly as \emph{OOF-calibrated target-domain adaptation on an unseen embodiment} rather than strict zero-shot transfer. To support embodiment-aware normalization without manual annotation at inference, \texttt{detect\_source\_from\_id()} deterministically resolves the platform identifier from canonical episode path prefixes (e.g., \texttt{jackal\_} $\to$ \texttt{recon}, \texttt{random\_mdps\_} $\to$ \texttt{scand}, calendar-month tokens $\to$ \texttt{sacson}, \texttt{no}/\texttt{sim} $\to$ \texttt{stanford}, and \texttt{val\_unseen} $\to$ \texttt{tartan\_drive}).
 
 \subsection{Stream-Extract Data Pipeline and Training Protocol}
 \label{subsec:training_protocol}
 
-Materializing the full $85.3\text{\,GB}$ archive on disk exceeds both local workstation storage and ephemeral Google Colab Pro runtime quotas. We therefore implement an online \textit{stream-extract} pipeline in \texttt{worldnav/data/prepare\_lcvn.py} that iterates sequentially over remote or mounted \texttt{tar} shards without full extraction. For each trajectory, the pipeline retains only the initial RGB frame $I_0$ (resized to $256\times 256$ for standard 3B/7B runs or $392\times 392$ for the high-resolution \texttt{v2\_392} landmark-sensitive branch), parses global $(x, y, \Psi)$ arrays from \texttt{traj\_data.pkl}, transforms poses into the $t=0$ robot-centric frame normalized by $s_{\text{src}}$, computes continuous unwrapped headings, and writes lightweight JSONL manifests indexed by source.
+Materializing the full $85.3\text{\,GB}$ archive on disk exceeds both local workstation storage and ephemeral Google Colab Pro runtime quotas. We therefore implement an online \textit{stream-extract} pipeline in \texttt{worldnav/data/prepare\_lcvn.py} that iterates sequentially over remote or mounted \texttt{tar} shards without full extraction. For each trajectory, the pipeline retains only the initial RGB frame $I_0$ (resized to $256\times 256$ for the \texttt{merged24k} and \texttt{e2e} 3B runs, or $392\times 392$ for the high-resolution \texttt{v2\_392} 3B and \texttt{head\_b\_qwen7b\_frf} 7B branches), parses global $(x, y, \Psi)$ arrays from \texttt{traj\_data.pkl}, transforms poses into the $t=0$ robot-centric frame normalized by $s_{\text{src}}$, computes continuous unwrapped headings, and writes lightweight JSONL manifests indexed by source.
 
-All models are built upon \texttt{Qwen2.5-VL} (3B and 7B)~\cite{bai2025qwen25vl} with in-place LLM LoRA adapters ($r=16, \alpha=32$)~\cite{hu2022lora} and an OpenVLA-OFT-style parallel regression head~\cite{kim2025openvlaoft} ($Q=32$ query tokens, two \texttt{MLPResNet} blocks, dropout $0.1$). Training is executed on Google Colab Pro NVIDIA A100-40GB and L4-24GB GPUs in \texttt{bfloat16} mixed precision using AdamW with peak learning rate $\text{lr}=10^{-4}$, linear warmup ($\texttt{warmup\_ratio}=0.03$), zero weight decay, and an effective batch size of $16$ ($\texttt{batch\_size}=4$, $\texttt{grad\_accum}=4$). Long-running training jobs ($>10\text{\,h}$) are managed over persistent \texttt{bore.pub} SSH tunnels so that optimization continues uninterrupted even if a tunnel reconnects.
+All models are built upon \texttt{Qwen2.5-VL} (3B and 7B)~\cite{bai2025qwen25vl} with in-place LLM LoRA adapters ($r=16, \alpha=32$ for the 3B branches and $r=32, \alpha=64$ for the 7B FRF branch)~\cite{hu2022lora} and an OpenVLA-OFT-style parallel regression head~\cite{kim2025openvlaoft} ($Q=32$ query tokens, two \texttt{MLPResNet} blocks, dropout $0.1$). Training is executed on Google Colab Pro NVIDIA A100-40GB and L4-24GB GPUs in \texttt{bfloat16} mixed precision using AdamW with peak learning rate $\text{lr}=10^{-4}$, linear warmup ($\texttt{warmup\_ratio}=0.03$), zero weight decay, and an effective batch size of $16$ ($\texttt{batch\_size}=4$, $\texttt{grad\_accum}=4$). Long-running training jobs ($>10\text{\,h}$) are managed over persistent \texttt{bore.pub} SSH tunnels so that optimization continues uninterrupted even if a tunnel reconnects.
 
 To guarantee statistical continuity across preempted cloud runtimes without storing multi-gigabyte optimizer states, \texttt{train\_head\_b.py} implements deterministic mid-epoch resumption paired with periodic Google Drive checkpointing every $250$ optimizer steps (\texttt{save\_steps}$=250$, saving Head~B and \texttt{lora\_} weights). For the flagship 7B FRF model (\texttt{head\_b\_qwen7b\_frf}), an initial A100-40GB session completed $2{,}000$ optimizer steps ($32{,}000$ samples) and persisted \texttt{head\_b\_step2000.pt}. Execution then migrated to an L4-24GB GPU via \texttt{--init-checkpoint head\_b\_step2000.pt} and \texttt{--skip-samples 32000} with fixed \texttt{seed 42}, reproducing the exact epoch permutation and completing the remaining $54{,}439$ instruction--trajectory pairs in $\lceil 54{,}439 / 16 \rceil = 3{,}403$ optimizer steps ($5{,}403$ steps total across all $86{,}439$ training samples) with zero sample duplication. In the event of an additional reset, resumption generalizes directly via $\texttt{skip\_samples} = 32{,}000 + 16 \times \text{saved\_step}$.
 
-Finally, Colab's Python~3.13 container ships a preinstalled \texttt{torchao} version below PEFT's minimum version gate, causing \texttt{peft/import\_utils.py} to raise a fatal \texttt{ImportError} during LoRA initialization even though \texttt{torchao} quantization is unused. We resolve this deterministically through \texttt{worldnav/scripts/patch\_peft\_torchao.py}, which idempotently replaces the exception with \texttt{return False} at runtime startup, ensuring reproducible unattended execution across fresh containers.
+Finally, Colab's Python~3.13 container requires a one-line \texttt{torchao} compatibility patch (\texttt{patch\_peft\_torchao.py}) at startup. Table~\ref{tab:model_branches} summarizes the five trained neural branches in our ensemble, including backbone size, input resolution, LoRA configuration, peak VRAM, and checkpoint footprint.
+
+\begin{table}[htbp]
+\centering
+\caption{Summary of Trained Model Branches Used Across Phases~D--J (Trained for 1 Epoch / 86,439 Samples Except \texttt{merged24k} at 24k Samples; Effective Batch~16, AdamW $\text{lr}=10^{-4}$).}
+\label{tab:model_branches}
+\renewcommand{\arraystretch}{1.08}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l c c c c l@{}}
+\toprule
+Branch Tag & Backbone & Input Res. & LoRA ($r/\alpha$) & Peak VRAM & Ckpt Size & Training Objective / Role \\
+\midrule
+\texttt{merged24k} & Qwen2.5-VL-3B & $256^2$ & Frozen / Head & $\sim 12$\,GB & $\sim 90$\,MB & 24k-sample Head~B baseline \\
+\texttt{e2e} & Qwen2.5-VL-3B & $256^2$ & $16 / 32$ & $\sim 15$\,GB & $\sim 160$\,MB & End-to-end LoRA + metric loss \\
+\texttt{v2\_392} & Qwen2.5-VL-3B & $392^2$ & $16 / 32$ & $\sim 17$\,GB & $\sim 160$\,MB & High-res landmark-sensitive 3B \\
+\texttt{qwen7b} (Ph.~H) & Qwen2.5-VL-7B & $392^2$ & $32 / 64$ & $18.7$\,GB (L4) & $302$\,MB & 7B FRF + Soft-Fr\'echet ($\sim 11.6$\,h) \\
+\texttt{3b\_rgbd} (Ph.~J) & Qwen2.5-VL-3B & $392^2$+D$224^2$ & $16 / 32$ & $20.3$\,GB (L4) & $380$\,MB & Dual-image RGB-D + 2L Temporal \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Data Leakage Prevention}
+\label{subsec:leakage}
+
+Because every physical trajectory appears as three instruction styles that share the same initial image $I_0$, random episode-level splitting would leak the same visual scene across training and validation. We therefore perform \emph{grouped} splitting at the trajectory (image-group) level: all three styles of a given trajectory are assigned to exactly the same split, so neither the initial frame nor any of its paraphrases crosses the train/validation/test boundary. For seen embodiments, normalization and scale statistics (\texttt{source\_stats\_train.json}) are computed strictly on the training split; for unseen \texttt{tartan\_drive}, its embodiment stride prior ($0.523\text{\,m/step}$) is disclosed transparently above. Due to Colab Pro inference budgets across 6--8 multi-backbone TTA caches, local ablation studies use stratified grouped validation subsets (\texttt{val\_seen\_groups100}: 25 physical trajectories $\times$ 3 styles $= 75$ episodes per seen source; \texttt{val\_unseen\_groups100}: 100 physical trajectories $\times$ 3 styles $= 300$ episodes for \texttt{tartan\_drive}), while final generalization is verified on the full, untouched \textbf{15,303-episode} official CodaBench test split.
 
 \subsection{Iterative Development Phases (A--J) and Regression Verification}
 \label{subsec:phases_regression}
 
 The codebase is organized as a modular eight-subpackage Python library (\texttt{worldnav/}: \texttt{data}, \texttt{baselines}, \texttt{models}, \texttt{train}, \texttt{infer}, \texttt{eval}, \texttt{scripts}, and \texttt{tests}) separating CPU-only local verification from GPU cloud training and inference. Rather than modifying architecture, loss, and post-processing simultaneously, development proceeded sequentially through ten milestone-gated phases (Phases~A--J), summarized in Table~\ref{tab:phases_aj}.
 
-\begin{table*}[t]
+\begin{table}[htbp]
 \centering
 \caption{Summary of Iterative Development Phases (A--J) in \texttt{worldnav/}, Core Artifacts, and Engineering Outcomes.}
 \label{tab:phases_aj}
-\renewcommand{\arraystretch}{1.14}
-\footnotesize
-\setlength{\tabcolsep}{4.5pt}
-\begin{tabularx}{\textwidth}{@{} >{\bfseries}l p{3.55cm} X @{}}
+\renewcommand{\arraystretch}{1.04}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{} >{\bfseries}l >{\raggedright\arraybackslash}p{2.55cm} >{\raggedright\arraybackslash}X @{}}
 \toprule
 Phase & Technical Focus & Core Implementation Artifacts and Milestone Outcome \\
 \midrule
@@ -72,10 +101,10 @@ Phase F & Multi-checkpoint blending & Implemented \texttt{ensemble.py}, \texttt{
 Phase G & Mirror TTA \& per-source tuning & Built \texttt{generate\_mirror\_tta\_cache.py}, \texttt{phase\_g\_core.py}, and \texttt{tune\_phase\_g\_per\_source.py}; calibrated per-source \texttt{stop\_threshold}, \texttt{step\_mult}, and \texttt{shrink\_factor} (\texttt{postprocess\_phase\_g.json}). \\
 Phase H & 7B FRF head \& \texttt{cross\_scale} & Trained \texttt{Qwen2.5-VL-7B} + \texttt{head\_b\_qwen7b\_frf} ($3{,}403$ resumed steps, eff.\ batch 16); formed the 6-model pool (\texttt{qwen7b}, \texttt{qwen7b\_mirror} + four 3B branches) and benchmarked \texttt{cross\_scale} vs.\ \texttt{7b\_tta\_support}. \\
 Phases I/I2 & OOF triplets \& acceptance gate & Implemented \texttt{phase\_i\_make\_val\_triplets.py} for out-of-fold validation; tuned \texttt{yaw\_shrink}, \texttt{pooled\_mbr}~\cite{kumar2004mbr}, and \texttt{retrieval\_weight}; gate accepted Phase~I and rejected overfit Phase~I2 ($\texttt{oof\_delta} < 0$). \\
-Phase J & Deps, VRAM smoke \& ZIP audit & Standardized \texttt{phase\_j\_check\_deps.py}, \texttt{phase\_j\_smoke\_vram\_wrapper.sh}, \texttt{verify\_phase\_h\_config.py}, and \texttt{validate\_phase\_h\_zips.py} for 100\% schema, row-count, and finite-value compliance. \\
+Phase J & 3B RGB-D Temporal \& release audit & Trained dual-image \texttt{3b\_rgbd} (\texttt{Depth-Anything-V2-Small}~\cite{yang2024depthanythingv2} depth maps + 2-layer \texttt{TemporalEncoder}, 5,403 steps) for the 8-model cross-modal ensemble, plus dependency, VRAM smoke, and ZIP audits (\texttt{phase\_j\_check\_deps.py}, \texttt{validate\_phase\_h\_zips.py}). \\
 \bottomrule
 \end{tabularx}
-\end{table*}
+\end{table}
 
 Phases~A--C established exact local scoring parity and demonstrated why autoregressive text decoding (\texttt{Head A}) is poorly suited to open-loop continuous trajectory prediction under strict FRF/HTF coupling. Phases~D--G introduced parallel OFT regression (\texttt{Head B}), differentiable metric-aware losses, horizontal mirror test-time augmentation (Mirror TTA), and coordinate search over per-source post-processing parameters. Phase~H scaled the backbone to 7B parameters with the full six-model prediction cache and cross-embodiment scale calibration (\texttt{cross\_scale}), while Phases~I/I2 enforced strict out-of-fold (OOF) gating to prevent post-processing overfitting on validation subsets.
 
