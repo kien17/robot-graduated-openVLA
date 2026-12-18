@@ -175,7 +175,6 @@ train_args() {
 --frf-loss
 --frf-weight 1.0
 --mirror-prob 0.5
---grad-checkpoint
 --eval-every-steps 2700
 --early-stop-patience 2
 --save-steps 500
@@ -184,7 +183,7 @@ EOF
 }
 
 smoke_test() {
-    local extra=(--limit 32 --val-limit 8 --epochs 1.0 --batch-size 2 --grad-accum 8)
+    local extra=(--limit 32 --val-limit 8 --epochs 1.0 --batch-size 4 --grad-accum 4)
     local warm=()
     if [[ -s "$WARM_START" ]]; then
         warm=(--init-checkpoint "$WARM_START")
@@ -219,8 +218,8 @@ train_phase_k() {
     python3 -u worldnav/train/train_head_b.py \
         $(train_args) \
         --epochs "$PHASE_K_EPOCHS" \
-        --batch-size 2 \
-        --grad-accum 8 \
+        --batch-size 4 \
+        --grad-accum 4 \
         --lr 5e-5 \
         ${resume_args[@]+"${resume_args[@]}"} \
         --output-dir "$CHECKPOINT"

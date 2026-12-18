@@ -69,13 +69,27 @@ def inject_vision_lora(
                 raise ValueError("vision LoRA rank must be positive")
             self.r = int(r)
             self.scaling = float(alpha) / float(r)
-            self.lora_A = nn.Linear(base.in_features, self.r, bias=False)
-            self.lora_B = nn.Linear(self.r, base.out_features, bias=False)
+            # Match the frozen base projection's dtype (bf16 on L4).  Newer
+            # transformers/torch stacks keep the vision tower in bf16 while
+            # freshly created nn.Linear layers default to fp32, which would
+            # otherwise raise a mat1/mat2 dtype mismatch at runtime.
+            self._dtype = base.weight.dtype
+            # Inference loads the base model with device_map="auto", so the
+            # frozen projection is already on the accelerator while freshly
+            # created LoRA layers default to CPU. Keep them on the same device
+            # as the base weight (training did this implicitly via model.to()).
+            self.lora_A = nn.Linear(base.in_features, self.r, bias=False).to(
+                device=base.weight.device, dtype=self._dtype
+            )
+            self.lora_B = nn.Linear(self.r, base.out_features, bias=False).to(
+                device=base.weight.device, dtype=self._dtype
+            )
             self.lora_dropout = nn.Dropout(float(dropout))
             nn.init.kaiming_uniform_(self.lora_A.weight, a=_math.sqrt(5))
             nn.init.zeros_(self.lora_B.weight)
 
         def forward(self, x):
+            x = x.to(dtype=self._dtype)
             delta = self.lora_B(self.lora_A(self.lora_dropout(x)))
             return self.base(x) + delta * self.scaling
 

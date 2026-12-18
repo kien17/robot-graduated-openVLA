@@ -23,6 +23,10 @@ def main() -> None:
         print("PATCHED_PEFT_TORCHAO")
     elif NEW in text:
         print("ALREADY_PATCHED_PEFT_TORCHAO")
+    elif "warnings.warn(" in text and "torchao_version < TORCHAO_MINIMUM_VERSION" in text:
+        # Newer PEFT releases already downgrade the torchao check to a warning,
+        # so there is nothing to patch.
+        print("PEFT_TORCHAO_ALREADY_SAFE")
     else:
         raise SystemExit("unexpected peft/import_utils.py contents")
 

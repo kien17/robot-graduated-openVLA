@@ -157,8 +157,11 @@ def _select_future_frame_numbers(
     if not available_frame_numbers:
         return []
     frames = sorted(int(x) for x in available_frame_numbers)
-    if len(frames) == 1:
-        return [frames[0]] * num_future_frames
+    if len(frames) <= num_future_frames:
+        selected = list(frames)
+        while len(selected) < num_future_frames:
+            selected.append(selected[-1])
+        return selected
 
     fractions = [0.25, 0.5, 0.75, 1.0]
     if num_future_frames != 4:
@@ -387,10 +390,14 @@ def prepare_tar(
                 ):
                     process(relative_dir)
             elif is_future_candidate and frame_number is not None:
-                # Buffer future frames; finalized when the episode is processed.
+                # Buffer only the most recent ``num_future_frames`` candidates per
+                # episode.  Keeping every frame in memory makes the full train
+                # split exhaust RAM (~50 GiB), so we bound the buffer here while
+                # still retaining distinct, late future observations.
                 future_frames = record.setdefault("future_frames", {})
-                # Keep first-seen payload for a frame number.
-                future_frames.setdefault(int(frame_number), payload)
+                future_frames[int(frame_number)] = payload
+                if len(future_frames) > num_future_frames:
+                    del future_frames[min(future_frames)]
             if limit and episodes >= limit and not (extract_images and extract_future_frames):
                 break
 

@@ -211,29 +211,26 @@ def infer_visual_dim(model, fallback: int) -> int:
     visual = getattr(model, "visual", None)
     if visual is None:
         visual = getattr(getattr(model, "model", None), "visual", None)
+    # ``encode_visual_pooled`` calls ``visual()`` directly, i.e. the vision
+    # tower *before* the merger.  Its output width is ``vision_config.hidden_size``
+    # (1280 for Qwen2.5-VL-3B); ``out_hidden_size`` (2048) is only produced by
+    # the merger and is NOT the world-model target width.
     candidates: list[int] = []
+    for config in (
+        getattr(visual, "config", None) if visual is not None else None,
+        getattr(getattr(model, "config", None), "vision_config", None),
+    ):
+        for field in ("hidden_size", "out_hidden_size"):
+            value = getattr(config, field, None)
+            if value:
+                candidates.append(int(value))
     if visual is not None:
         merger = getattr(visual, "merger", None)
         if merger is not None:
-            for module in reversed(list(merger.modules())):
+            for module in merger.modules():
                 if isinstance(module, torch.nn.Linear):
-                    candidates.append(int(module.out_features))
+                    candidates.append(int(module.in_features))
                     break
-        visual_config = getattr(visual, "config", None)
-        if visual_config is not None:
-            value = getattr(visual_config, "out_hidden_size", None)
-            if value:
-                candidates.append(int(value))
-    model_config = getattr(model, "config", None)
-    vision_config = (
-        getattr(model_config, "vision_config", None)
-        if model_config is not None
-        else None
-    )
-    if vision_config is not None:
-        value = getattr(vision_config, "out_hidden_size", None)
-        if value:
-            candidates.append(int(value))
     for value in candidates:
         if value > 0:
             return value
@@ -519,26 +516,41 @@ class HeadBTrainer(Trainer):
             )
             loss = loss + self.flow_loss_weight * extra_flow["total"]
 
+        logs = {
+            "loss": loss.detach(),
+            "pose_loss": pose_loss.detach(),
+            "stop_loss": stop_loss.detach(),
+        }
+        if extra is not None:
+            logs["metric_loss"] = extra["total"].detach()
+        if extra_action is not None:
+            logs["action_loss"] = extra_action["action"]
+            logs["endpoint_loss"] = extra_action["endpoint"]
+        if extra_frf is not None:
+            logs["frf_loss"] = extra_frf["frf_proxy"]
+        if extra_world is not None:
+            logs["world_loss"] = extra_world["world"]
+            logs["route_len_loss"] = extra_world["route_len"]
+        if extra_flow is not None:
+            logs["flow_loss"] = extra_flow["flow"]
+        # Transformers 5 no longer consumes the dict returned by compute_loss
+        # when return_outputs=False.  Keep the latest component values on the
+        # trainer so log() can still surface them in phase_k.log.
+        self._last_component_logs = {
+            key: float(value.detach().float().item())
+            for key, value in logs.items()
+            if torch.is_tensor(value)
+        }
         if return_outputs:
-            logs = {
-                "loss": loss.detach(),
-                "pose_loss": pose_loss.detach(),
-                "stop_loss": stop_loss.detach(),
-            }
-            if extra is not None:
-                logs["metric_loss"] = extra["total"].detach()
-            if extra_action is not None:
-                logs["action_loss"] = extra_action["action"]
-                logs["endpoint_loss"] = extra_action["endpoint"]
-            if extra_frf is not None:
-                logs["frf_loss"] = extra_frf["frf_proxy"]
-            if extra_world is not None:
-                logs["world_loss"] = extra_world["world"]
-                logs["route_len_loss"] = extra_world["route_len"]
-            if extra_flow is not None:
-                logs["flow_loss"] = extra_flow["flow"]
             return loss, logs
         return loss
+
+    def log(self, logs, start_time=None, **kwargs):
+        extra = getattr(self, "_last_component_logs", None)
+        if extra:
+            for key, value in extra.items():
+                logs.setdefault(key, value)
+        return super().log(logs, start_time=start_time, **kwargs)
 
 
 def build_checkpoint_payload(
