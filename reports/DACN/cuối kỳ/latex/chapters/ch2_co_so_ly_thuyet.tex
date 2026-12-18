@@ -22,9 +22,9 @@ Trong khi NaVILA và các chuẩn VLN-CE truyền thống~\cite{krantz2020vlnce}
     \hat{\mathcal{A}} = \left\{ (\Delta x_t, \Delta y_t, \Delta \psi_t) \right\}_{t=1}^{T}, \quad T \leq T_{\max} \approx 26
     \label{eq:lcvn_output}
 \end{equation}
-trong đó $(\Delta x_t, \Delta y_t)$ là độ dịch chuyển phẳng theo trục tiến/ngang và $\Delta \psi_t$ là độ thay đổi góc hướng (\textit{yaw}) tại bước $t$.
+trong đó $(\Delta x_t, \Delta y_t)$ là độ dịch chuyển phẳng theo trục tiến/ngang và $\Delta \psi_t$ là độ thay đổi góc hướng (\textit{yaw}) tại bước $t$ (tối đa $26$ bước hành động, tương ứng tối đa $27$ tư thế kể cả vị trí xuất phát tại $t = 0$).
 
-Tập dữ liệu chính thức \texttt{fly1113/LCVN} có tổng dung lượng $85.3\text{ GB}$, gồm \textbf{39.016 quỹ đạo} và \textbf{117.048 câu lệnh} được tổng hợp từ nhiều nền tảng robot thực tế khác nhau (\texttt{recon}, \texttt{sacson}, \texttt{scand}, \texttt{stanford} thuộc \texttt{val\_seen} và \texttt{tartan\_drive} thuộc \texttt{val\_unseen}), kế thừa tinh thần đa hình thái từ GNM~\cite{shah2023gnm}. Mỗi quỹ đạo đi kèm ba phong cách mô tả câu lệnh: \textit{concise} (ngắn gọn), \textit{intricate} (chi tiết từng chặng) và \textit{landmark-grounded} (neo theo vật mốc thị giác). Phân bố các tập dữ liệu được tóm tắt tại Bảng~\ref{tab:lcvn_dataset}.
+Tập dữ liệu chính thức \texttt{fly1113/LCVN} có tổng dung lượng $85.3\text{ GB}$, gồm \textbf{39,016 quỹ đạo} và \textbf{117,048 câu lệnh} được tổng hợp từ nhiều nền tảng robot thực tế khác nhau (\texttt{recon}, \texttt{sacson}, \texttt{scand}, \texttt{stanford} thuộc \texttt{val\_seen} và \texttt{tartan\_drive} thuộc \texttt{val\_unseen}), kế thừa tinh thần đa hình thái từ GNM~\cite{shah2023gnm}. Mỗi quỹ đạo đi kèm ba phong cách mô tả câu lệnh: \textit{concise} (ngắn gọn), \textit{intricate} (chi tiết từng chặng) và \textit{landmark-grounded} (neo theo vật mốc thị giác). Phân bố các tập dữ liệu được tóm tắt tại Bảng~\ref{tab:lcvn_dataset}.
 
 \begin{table}[htbp]
 \centering
@@ -36,19 +36,19 @@ Tập dữ liệu chính thức \texttt{fly1113/LCVN} có tổng dung lượng $
 \rowcolor{bkgray}
 Phân tập & Số quỹ đạo & Số câu lệnh & Dung lượng & Vai trò sử dụng \\
 \midrule
-\texttt{train} & 28.813 & 86.439 & 57.60 GB & Huấn luyện mô hình (stream-extract) \\
-\texttt{val\_seen} & 3.602 & 10.806 & 7.41 GB & Đánh giá đa nguồn đã thấy (\texttt{recon, sacson, scand, stanford}) \\
-\texttt{val\_unseen} & 1.500 & 4.500 & 20.30 GB & Đánh giá tổng quát hóa sang nguồn chưa thấy (\texttt{tartan\_drive}) \\
-\texttt{test} & 5.101 & 15.303 & --- & Tập kiểm thử chính thức Phase 2 \\
+\texttt{train} & 28,813 & 86,439 & 57.60 GB & Huấn luyện mô hình (stream-extract) \\
+\texttt{val\_seen} & 3,602 & 10,806 & 7.41 GB & Đánh giá đa nguồn đã thấy (\texttt{recon, sacson, scand, stanford}) \\
+\texttt{val\_unseen} & 1,500 & 4,500 & 20.30 GB & Đánh giá tổng quát hóa sang nguồn chưa thấy (\texttt{tartan\_drive}) \\
+\texttt{test} & 5,101 & 15,303 & --- & Tập kiểm thử chính thức Phase 2 \\
 \midrule
-\textbf{Tổng cộng} & \textbf{39.016} & \textbf{117.048} & \textbf{85.31 GB} & \\
+\textbf{Tổng cộng} & \textbf{39,016} & \textbf{117,048} & \textbf{85.31 GB} & \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \subsection{Bài báo gốc LCVN (\texttt{LCVN-Uni}) và Các hạn chế làm mốc đối chiếu}
 
-Mô hình tham chiếu trong bài báo gốc \texttt{LCVN-Uni} sử dụng kiến trúc VLM tổng quát để sinh tuần tự chuỗi hành động điều hướng tối đa $T_{\max} = 26$ bước từ ảnh ban đầu và chỉ dẫn ngôn ngữ. Tuy nhiên, khi phân tích sâu hành vi mô hình gốc dưới bộ thước đo hình học khắt khe của WorldNav, nhóm nhận diện bốn hạn chế trọng yếu làm tiền đề cho hai phiên bản nâng cấp:
+Mô hình tham chiếu trong bài báo gốc \texttt{LCVN-Uni} sử dụng kiến trúc VLM tổng quát để sinh tuần tự chuỗi hành động điều hướng tối đa $T_{\max} = 26$ bước hành động (tương ứng tối đa $27$ tư thế kể cả vị trí xuất phát) từ ảnh ban đầu và chỉ dẫn ngôn ngữ. Tuy nhiên, khi phân tích sâu hành vi mô hình gốc dưới bộ thước đo hình học khắt khe của WorldNav, nhóm nhận diện bốn hạn chế trọng yếu làm tiền đề cho hai phiên bản nâng cấp:
 \begin{enumerate}
     \item \textbf{Lệch chỉ số bước thời gian:} Các phương pháp sinh waypoint thưa rồi giải mã lại theo bước cố định (ví dụ $0.10\text{ m}$) làm lệch chỉ số bước $j$ giữa quỹ đạo dự đoán và quỹ đạo chuẩn, kéo giảm trực tiếp điểm ATE và RPE.
     \item \textbf{Rung góc hướng và nhảy pha $\pm 2\pi$:} Việc chuẩn hóa góc hướng về $[-\pi, \pi]$ không đồng nhất dễ sinh ra các đoạn rẽ giả ngược dấu, gây sụt giảm mạnh chỉ số HTF.

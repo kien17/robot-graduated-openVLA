@@ -100,4 +100,25 @@ Y.~Lipman, R.~T.~Q. Chen, H.~Ben-Hamu, M.~Nickel, and M.~Le, ``Flow matching
 S.~Kumar and W.~Byrne, ``Minimum bayes-risk decoding for statistical machine
   translation,'' in \emph{Proceedings of HLT-NAACL}, 2004, pp. 169--176.
 
+\bibitem{oquab2024dinov2}
+M.~Oquab, T.~Darcet, T.~Moutakanni, H.~Vo, M.~Szafraniec, V.~Khalidov,
+  P.~Fernandez, D.~Haziza, F.~Massa, A.~El-Nouby \emph{et~al.}, ``Dinov2:
+  Learning robust visual features without supervision,'' \emph{Transactions on
+  Machine Learning Research (TMLR)}, 2024.
+
+\bibitem{sanh2019distilbert}
+V.~Sanh, L.~Debut, J.~Chaumond, and T.~Wolf, ``Distilbert, a distilled version
+  of bert: smaller, faster, cheaper and lighter,'' in \emph{NeurIPS Workshop on
+  Energy Efficient Machine Learning and Cognitive Computing}, 2019.
+
+\bibitem{zaheer2017deepsets}
+M.~Zaheer, S.~Kottur, S.~Ravanbakhsh, B.~Poczos, R.~R. Salakhutdinov, and A.~J.
+  Smola, ``Deep sets,'' in \emph{Advances in Neural Information Processing
+  Systems (NeurIPS)}, 2017.
+
+\bibitem{perez2018film}
+E.~Perez, F.~Strub, H.~de~Vries, V.~Dumoulin, and A.~Courville, ``Film: Visual
+  reasoning with a general conditioning layer,'' in \emph{Proceedings of the
+  AAAI Conference on Artificial Intelligence}, 2018.
+
 \end{thebibliography}
