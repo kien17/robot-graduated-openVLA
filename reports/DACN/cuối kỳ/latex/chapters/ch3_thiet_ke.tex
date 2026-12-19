@@ -132,7 +132,7 @@ $1.20$ & Vượt $+20\%$ & $0.800$ & $0.667$ & Phạt nặng ($-0.333$, tạo c�
 \end{tabularx}
 \end{table}
 
-\subsection{Kiến trúc mạng cụ thể: Xương sống Qwen2.5-VL, Head B và Biến thể RGB-D}
+\subsection{Kiến trúc mạng cụ thể: Xương sống Qwen2.5-VL, Head B và Mở rộng RGB-D / Phase K}
 \label{subsec:lcvn_v1_arch}
 
 Để khắc phục cùng lúc nhược điểm tốc độ tự hồi quy, lỗi định dạng văn bản và sự thiếu liên kết với hàm mục tiêu hình học, Phiên bản 1 chuyển từ sinh token hành động sang kiến trúc hồi quy quỹ đạo song song kiểu OpenVLA-OFT (Head B)~\cite{kim2025openvlaoft}, được hiện thực trong \texttt{worldnav/models/regression\_head.py} và \texttt{worldnav/models/lora\_utils.py}. Toàn bộ luồng xử lý từ đầu vào đa phương thức đến cổng kiểm định đầu ra được minh họa trực tiếp tại Hình~\ref{fig:lcvn_v1_pipeline}.
@@ -283,7 +283,7 @@ Trên nền biểu diễn đó, \texttt{RCMG-M} phân rã mục tiêu logarit đ
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{rcmg_m_arch.pdf}
-\caption{Kiến trúc tổng quan của LCVN Phiên bản 2 (\texttt{RCMG-M}) gồm ba vùng chức năng: (1) mã hóa đa phương thức (\texttt{DINOv2-base} đóng băng và \texttt{DistilBERT} tinh chỉnh), (2) dự đoán phân cấp theo ngữ pháp 6 lớp động tác, và (3) thích nghi tỷ lệ bằng neo không tham số $\mu_r$ từ tập hỗ trợ tư thế $\mathcal{D}_r$ kết hợp giải mã hình học quỹ đạo.}
+\caption[Kiến trúc tổng quan của LCVN Phiên bản 2 (\texttt{RCMG-M}).]{Kiến trúc tổng quan của LCVN Phiên bản 2 (\texttt{RCMG-M}) gồm ba vùng chức năng: (1) mã hóa đa phương thức (\texttt{DINOv2-base} đóng băng và \texttt{DistilBERT} tinh chỉnh), (2) dự đoán phân cấp theo ngữ pháp 6 lớp động tác, và (3) thích nghi tỷ lệ bằng neo không tham số $\mu_r$ từ tập hỗ trợ tư thế $\mathcal{D}_r$ kết hợp giải mã hình học quỹ đạo.}
 \label{fig:rcmg_m_arch}
 \end{figure}
 
