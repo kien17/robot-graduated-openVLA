@@ -52,6 +52,10 @@ E.~J. Hu, Y.~Shen, P.~Wallis, Z.~Allen-Zhu, Y.~Li, S.~Wang, L.~Wang, and
   W.~Chen, ``Lora: Low-rank adaptation of large language models,''
   \emph{International Conference on Learning Representations (ICLR)}, 2022.
 
+\bibitem{kim2025openvlaoft}
+M.~J. Kim, C.~Finn, and P.~Liang, ``Fine-tuning vision-language-action models:
+  Optimizing speed and success,'' \emph{arXiv preprint arXiv:2502.19645}, 2025.
+
 \bibitem{krantz2020vlnce}
 J.~Krantz, E.~Wijmans, A.~Majumdar, D.~Batra, and S.~Lee, ``Beyond the
   nav-graph: Vision-and-language navigation in continuous environments,''
@@ -61,6 +65,11 @@ J.~Krantz, E.~Wijmans, A.~Majumdar, D.~Batra, and S.~Lee, ``Beyond the
 D.~Shah, A.~Sridhar, A.~Bhorkar, N.~Hirose, and S.~Levine, ``Gnm: A general
   navigation model to drive any robot,'' \emph{IEEE International Conference on
   Robotics and Automation (ICRA)}, pp. 7226--7233, 2023.
+
+\bibitem{qvla2026}
+{AutoLab-SAI-SJTU}, ``Qvla: Not all channels are equal in
+  vision-language-action model's quantization,'' \emph{arXiv preprint
+  arXiv:2602.03782}, 2026.
 
 \bibitem{todorov2012mujoco}
 E.~Todorov, T.~Erez, and Y.~Tassa, ``Mujoco: A physics engine for model-based
@@ -72,14 +81,14 @@ J.~Schulman, F.~Wolski, P.~Dhariwal, A.~Radford, and O.~Klimov, ``Proximal
   policy optimization algorithms,'' \emph{arXiv preprint arXiv:1707.06347},
   2017.
 
-\bibitem{qvla2026}
-{AutoLab-SAI-SJTU}, ``Qvla: Not all channels are equal in
-  vision-language-action model's quantization,'' \emph{arXiv preprint
-  arXiv:2602.03782}, 2026.
+\bibitem{lipman2023flow}
+Y.~Lipman, R.~T.~Q. Chen, H.~Ben-Hamu, M.~Nickel, and M.~Le, ``Flow matching
+  for generative modeling,'' in \emph{International Conference on Learning
+  Representations (ICLR)}, 2023.
 
-\bibitem{kim2025openvlaoft}
-M.~J. Kim, C.~Finn, and P.~Liang, ``Fine-tuning vision-language-action models:
-  Optimizing speed and success,'' \emph{arXiv preprint arXiv:2502.19645}, 2025.
+\bibitem{kumar2004mbr}
+S.~Kumar and W.~Byrne, ``Minimum bayes-risk decoding for statistical machine
+  translation,'' in \emph{Proceedings of HLT-NAACL}, 2004, pp. 169--176.
 
 \bibitem{bai2025qwen25vl}
 S.~Bai, K.~Chen, X.~Liu, J.~Wang, W.~Ge, S.~Song, K.~Dang, P.~Wang, S.~Wang,
@@ -90,15 +99,6 @@ S.~Bai, K.~Chen, X.~Liu, J.~Wang, W.~Ge, S.~Song, K.~Dang, P.~Wang, S.~Wang,
 L.~Yang, B.~Kang, Z.~Huang, Z.~Zhao, X.~Xu, J.~Feng, and H.~Zhao, ``Depth
   anything v2,'' in \emph{Advances in Neural Information Processing Systems
   (NeurIPS)}, 2024.
-
-\bibitem{lipman2023flow}
-Y.~Lipman, R.~T.~Q. Chen, H.~Ben-Hamu, M.~Nickel, and M.~Le, ``Flow matching
-  for generative modeling,'' in \emph{International Conference on Learning
-  Representations (ICLR)}, 2023.
-
-\bibitem{kumar2004mbr}
-S.~Kumar and W.~Byrne, ``Minimum bayes-risk decoding for statistical machine
-  translation,'' in \emph{Proceedings of HLT-NAACL}, 2004, pp. 169--176.
 
 \bibitem{oquab2024dinov2}
 M.~Oquab, T.~Darcet, T.~Moutakanni, H.~Vo, M.~Szafraniec, V.~Khalidov,

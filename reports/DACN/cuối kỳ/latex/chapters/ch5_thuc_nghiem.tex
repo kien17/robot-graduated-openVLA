@@ -6,7 +6,7 @@
 
 \section{Môi trường và Cấu hình Thực nghiệm}
 
-Các thí nghiệm trong báo cáo được tiến hành trên ba hạ tầng độc lập tương ứng với từng tầng của hệ thống. Toàn bộ quá trình huấn luyện, suy luận và kiểm định OOF cho \textbf{LCVN Phiên bản 1} cũng như tinh chỉnh LoRA SFT cho nhân \textbf{NaVILA} được thực hiện trên \textbf{Google Colab Pro} (GPU NVIDIA A100-SXM4-40GB và NVIDIA L4-24GB). Các kiểm thử tích hợp lõi AI (14/14 mô-đun), chạy mô hình ngôn ngữ cục bộ \texttt{Qwen2.5-1.5B-Instruct} và mô phỏng vật lý MuJoCo 50 Hz được thực thi trên máy trạm cá nhân trang bị GPU NVIDIA GTX 1060 6GB (CUDA 12.1, PyTorch 2.5.1). Các phép đo chuyển giao tỷ lệ bước (C2) và kiểm chứng dáng đi thực tế (C3) được thực hiện trực tiếp trên phần cứng robot hình người 17-DOF \textbf{RX238} trên mặt sàn phẳng trong nhà.
+Các thí nghiệm trong báo cáo được tiến hành trên ba hạ tầng độc lập tương ứng với từng tầng của hệ thống. Toàn bộ quá trình huấn luyện, suy luận và kiểm định OOF cho LCVN Phiên bản 1 cũng như tinh chỉnh LoRA SFT cho nhân NaVILA được thực hiện trên Google Colab Pro (GPU NVIDIA A100-SXM4-40GB và NVIDIA L4-24GB). Các kiểm thử tích hợp lõi AI (14/14 mô-đun), chạy mô hình ngôn ngữ cục bộ \texttt{Qwen2.5-1.5B-Instruct} và mô phỏng vật lý MuJoCo 50 Hz được thực thi trên máy trạm cá nhân trang bị GPU NVIDIA GTX 1060 6GB (CUDA 12.1, PyTorch 2.5.1). Các phép đo chuyển giao tỷ lệ bước (C2) và kiểm chứng dáng đi thực tế (C3) được thực hiện trực tiếp trên phần cứng robot hình người 17-DOF RX238 trên mặt sàn phẳng trong nhà.
 
 \section{Benchmark và Đánh giá LCVN --- Phiên bản 1 (Giải quyết C1 và C2)}
 \label{sec:eval_lcvn_v1}
@@ -18,7 +18,7 @@ Sáu chỉ số được báo cáo gồm tỷ lệ thành công \texttt{SR}, sai
 \subsection{Đối chiếu mô hình cơ sở đơn tình huống (\texttt{no\_pool}) và bóc tách đóng góp thành phần}
 \label{subsec:v1_ablations}
 
-Trước khi đánh giá chuỗi hậu xử lý và tổ hợp đa mô hình, cần kiểm chứng độc lập đóng góp thực sự của kiến trúc học sâu (\texttt{Head B} + \textit{In-place LoRA} + nâng độ phân giải $392^2$ + mở rộng xương sống 7B) trong điều kiện \textbf{đơn tình huống chuẩn (\texttt{no\_pool})} --- tức tắt hoàn toàn cơ chế gom cụm bộ ba phong cách (\textit{Style-Triplet Consensus Pooling}) để phản ánh đúng điều kiện vận hành thực tế của robot. Bảng~\ref{tab:v1_ablations} tổng hợp điểm \texttt{Score} chính xác trên cả năm nguồn robot cho hai mô hình cận dưới Phase B, sáu nhánh đơn lẻ (\texttt{no\_pool}), và ba bậc tăng cường suy luận nối tiếp.
+Trước khi đánh giá chuỗi hậu xử lý và tổ hợp đa mô hình, cần kiểm chứng độc lập đóng góp thực sự của kiến trúc học sâu (\texttt{Head B} + In-place LoRA + nâng độ phân giải $392^2$ + mở rộng xương sống 7B) trong điều kiện đơn tình huống chuẩn (\texttt{no\_pool}) --- tức tắt hoàn toàn cơ chế gom cụm bộ ba phong cách (\textit{Style-Triplet Consensus Pooling}) để phản ánh đúng điều kiện vận hành thực tế của robot. Bảng~\ref{tab:v1_ablations} tổng hợp điểm \texttt{Score} chính xác trên cả năm nguồn robot cho hai mô hình cận dưới Phase B, sáu nhánh đơn lẻ (\texttt{no\_pool}), và ba bậc tăng cường suy luận nối tiếp.
 
 \begin{table}[htbp]
 \centering
@@ -32,11 +32,11 @@ Trước khi đánh giá chuỗi hậu xử lý và tổ hợp đa mô hình, c�
 \rowcolor{bkgray}
 Cấu hình / Thành phần đánh giá & \texttt{tartan} (unseen) & \texttt{scand} & \texttt{recon} & \texttt{sacson} & \texttt{stanford} \\
 \midrule
-\multicolumn{6}{@{}l}{\textit{Cận dưới Phase B (đơn tình huống, không huấn luyện VLM hồi quy)}} \\
+\multicolumn{6}{@{}l}{Cận dưới Phase B (đơn tình huống, không huấn luyện VLM hồi quy)} \\
 \quad Heuristic đi thẳng (\texttt{heuristic}) & 28.28 & 36.82 & 32.75 & 24.22 & 20.66 \\
 \quad Truy xuất theo văn bản (\texttt{text\_retrieval}) & 18.46 & 25.92 & 21.46 & 29.24 & 10.40 \\
 \midrule
-\multicolumn{6}{@{}l}{\textit{Mô hình đơn lẻ (\texttt{no\_pool} --- tắt gom cụm bộ ba, dùng hậu xử lý mặc định theo nguồn)}} \\
+\multicolumn{6}{@{}l}{Mô hình đơn lẻ (\texttt{no\_pool} --- tắt gom cụm bộ ba, dùng hậu xử lý mặc định theo nguồn)} \\
 \quad 3B \texttt{merged24k} ($256^2$, $24\text{k}$ mẫu, đóng băng LLM) & 52.79 & 43.62 & 23.48 & 29.00 & 27.67 \\
 \quad 3B \texttt{e2e} ($256^2$, 1 epoch + LoRA $r=16$) & 54.25 & 45.65 & 41.49 & 37.34 & 35.48 \\
 \quad 3B \texttt{v2\_392} ($392^2$, 1 epoch + LoRA $r=16$) & 55.74 & 45.74 & 41.80 & \textbf{38.94} & \textbf{36.72} \\
@@ -44,7 +44,7 @@ Cấu hình / Thành phần đánh giá & \texttt{tartan} (unseen) & \texttt{sca
 \quad 3B \texttt{phase\_k\_full} (\texttt{best\_seen}, Exact Fréchet) & 53.70 & 41.86 & 40.65 & 38.54 & 31.35 \\
 \quad 7B \texttt{qwen7b} ($392^2$, LoRA $r=32$ + $\mathcal{L}_{\text{FRF}}$) & \textbf{57.93} & \textbf{51.53} & \textbf{43.39} & 34.10 & 31.90 \\
 \midrule
-\multicolumn{6}{@{}l}{\textit{Tăng cường suy luận nối tiếp (dùng chung hậu xử lý Phase I --- tách bạch đơn tình huống vs.\ transductive)}} \\
+\multicolumn{6}{@{}l}{Tăng cường suy luận nối tiếp (dùng chung hậu xử lý Phase I --- tách bạch đơn tình huống vs.\ transductive)} \\
 \quad 3B \texttt{v2\_392} + Mirror TTA + Style-Triplet (\textit{transductive}) & 58.91 & 48.23 & 44.76 & 38.45 & 38.55 \\
 \quad 3B \texttt{phase\_k\_full} + Mirror TTA (\texttt{no\_pool}, đơn tình huống) & 57.99 & 48.64 & 43.68 & 39.15 & 38.48 \\
 \quad 3B \texttt{phase\_k\_full} + Mirror TTA + Style-Triplet (\textit{transductive}) & 59.35 & 48.98 & 43.30 & \textbf{40.35} & 38.77 \\
@@ -61,12 +61,12 @@ Cấu hình / Thành phần đánh giá & \texttt{tartan} (unseen) & \texttt{sca
 \end{minipage}
 \end{table}
 
-Bốn kết luận khoa học quan trọng nổi lên trực tiếp từ Bảng~\ref{tab:v1_ablations}. \textbf{Thứ nhất}, phần áp đảo của mức tăng hiệu năng đến từ thiết kế kiến trúc học sâu \texttt{Head B + LoRA + 392px + 7B FRF} ngay trong chế độ đơn tình huống \texttt{no\_pool}: trên miền chưa thấy \texttt{tartan\_drive}, điểm nhảy vọt từ $28.28$ (Heuristic) lên $52.79$ (\texttt{merged24k}), $54.25$ (\texttt{e2e}), $55.74$ (\texttt{v2\_392}) và đạt $57.93$ ở nhánh đơn \texttt{qwen7b} ($+29.65$ điểm so với cận dưới trước khi dùng bất kỳ kỹ thuật TTA hay tổ hợp nào); tương tự trên \texttt{scand}, nhánh đơn 7B nhảy $+14.71$ điểm ($36.82 \rightarrow 51.53$). \textbf{Thứ hai}, Mirror TTA đơn tình huống (\texttt{no\_pool}) mang lại mức tăng sạch $+1.00$ điểm trên \texttt{tartan\_drive} ($57.93 \rightarrow 58.93$) và $+6.51$ điểm trên \texttt{stanford} ($31.90 \rightarrow 38.41$), trong khi cơ chế \textit{transductive} Style-Triplet chỉ đóng góp thêm $+0.27\text{--}1.27$ điểm tùy nguồn --- khẳng định phần lớn năng lực của hệ thống vẫn bảo toàn khi triển khai đơn lệnh trên robot thật. \textbf{Thứ ba}, nhánh 3B \texttt{v2\_392} đơn lẻ thực tế vượt nhánh 7B đơn lẻ trên hai hành lang trong nhà chật hẹp là \texttt{sacson} ($38.94$ so với $34.10$) và \texttt{stanford} ($36.72$ so với $31.90$), lý giải trực tiếp vì sao tổ hợp đa quy mô 7B+3B (\texttt{cross\_scale}) lại vượt trội cấu hình chỉ dùng 7B ở Mục~\ref{subsec:v1_cross_scale}. \textbf{Thứ tư}, khi đặt trên cùng một chuẩn hậu xử lý Phase I, nhánh mở rộng 3B \textbf{Phase K} (\texttt{3B phase\_k\_full}) cho thấy sức mạnh vượt trội so với nhánh nền 3B \texttt{v2\_392} trên \textbf{4/5 nguồn robot} (\texttt{tartan\_drive}: $59.35$ vs.\ $58.91$; \texttt{scand}: $48.98$ vs.\ $48.23$; \texttt{sacson}: $40.35$ vs.\ $38.45$; \texttt{stanford}: $38.77$ vs.\ $38.55$). Đặc biệt, chỉ với cặp 3B \texttt{phase\_k$\pm$M} + Style-Triplet (không cần 7B), Phase K thiết lập \textbf{kỷ lục cao nhất toàn hệ thống trên \texttt{sacson} ($40.35$)}, vượt cả tổ hợp 6 mô hình Phase I ($38.73$, $+1.62$ điểm) lẫn đỉnh nội mẫu Phase G Tuned ($40.07$); đồng thời tổ hợp gọn chỉ 4 mô hình (\texttt{phase\_k$\pm$M} + \texttt{7B$\pm$M}) cũng vượt Phase I 6 mô hình trên cả \texttt{recon} ($46.06$ vs.\ $46.03$) lẫn \texttt{stanford} ($39.60$ vs.\ $39.53$). Phân tích đầy đủ 6 chỉ số của Phase K được trình bày chuyên sâu tại Mục~\ref{subsec:v1_latency}.
+Bốn kết luận khoa học quan trọng nổi lên trực tiếp từ Bảng~\ref{tab:v1_ablations}. \textbf{Thứ nhất}, phần áp đảo của mức tăng hiệu năng đến từ thiết kế kiến trúc học sâu Head B + LoRA + 392px + 7B FRF ngay trong chế độ đơn tình huống \texttt{no\_pool}: trên miền chưa thấy \texttt{tartan\_drive}, điểm nhảy vọt từ $28.28$ (Heuristic) lên $52.79$ (\texttt{merged24k}), $54.25$ (\texttt{e2e}), $55.74$ (\texttt{v2\_392}) và đạt $57.93$ ở nhánh đơn \texttt{qwen7b} ($+29.65$ điểm so với cận dưới trước khi dùng bất kỳ kỹ thuật TTA hay tổ hợp nào); tương tự trên \texttt{scand}, nhánh đơn 7B nhảy $+14.71$ điểm ($36.82 \rightarrow 51.53$). \textbf{Thứ hai}, Mirror TTA đơn tình huống (\texttt{no\_pool}) mang lại mức tăng sạch $+1.00$ điểm trên \texttt{tartan\_drive} ($57.93 \rightarrow 58.93$) và $+6.51$ điểm trên \texttt{stanford} ($31.90 \rightarrow 38.41$), trong khi cơ chế transductive Style-Triplet chỉ đóng góp thêm $+0.27\text{--}1.27$ điểm tùy nguồn --- khẳng định phần lớn năng lực của hệ thống vẫn bảo toàn khi triển khai đơn lệnh trên robot thật. \textbf{Thứ ba}, nhánh 3B \texttt{v2\_392} đơn lẻ thực tế vượt nhánh 7B đơn lẻ trên hai hành lang trong nhà chật hẹp là \texttt{sacson} ($38.94$ so với $34.10$) và \texttt{stanford} ($36.72$ so với $31.90$), lý giải trực tiếp vì sao tổ hợp đa quy mô 7B+3B (\texttt{cross\_scale}) lại vượt trội cấu hình chỉ dùng 7B ở Mục~\ref{subsec:v1_cross_scale}. \textbf{Thứ tư}, khi đặt trên cùng một chuẩn hậu xử lý Phase I, nhánh mở rộng 3B Phase K (\texttt{3B phase\_k\_full}) cho thấy sức mạnh vượt trội so với nhánh nền 3B \texttt{v2\_392} trên 4/5 nguồn robot (\texttt{tartan\_drive}: $59.35$ vs.\ $58.91$; \texttt{scand}: $48.98$ vs.\ $48.23$; \texttt{sacson}: $40.35$ vs.\ $38.45$; \texttt{stanford}: $38.77$ vs.\ $38.55$). Đặc biệt, chỉ với cặp 3B \texttt{phase\_k$\pm$M} + Style-Triplet (không cần 7B), Phase K thiết lập kỷ lục cao nhất toàn hệ thống trên \texttt{sacson} ($40.35$), vượt cả tổ hợp 6 mô hình Phase I ($38.73$, $+1.62$ điểm) lẫn đỉnh nội mẫu Phase G Tuned ($40.07$); đồng thời tổ hợp gọn chỉ 4 mô hình (\texttt{phase\_k$\pm$M} + \texttt{7B$\pm$M}) cũng vượt Phase I 6 mô hình trên cả \texttt{recon} ($46.06$ vs.\ $46.03$) lẫn \texttt{stanford} ($39.60$ vs.\ $39.53$). Phân tích đầy đủ 6 chỉ số của Phase K được trình bày chuyên sâu tại Mục~\ref{subsec:v1_latency}.
 
 \subsection{Kết quả định lượng qua các pha nâng cấp (Phases G $\rightarrow$ J) và Tập kiểm tra chính thức 15,303 tình huống}
 \label{subsec:v1_phases}
 
-Bảng~\ref{tab:v1_benchmark_phases} tổng hợp đầy đủ sáu chỉ số của bốn cấu hình trên cả năm nguồn robot thuộc phân tập kiểm định cục bộ, được trích xuất trực tiếp từ các nhật ký thực nghiệm của Phase G, Phase H và Phase I. Trên nền kết quả đơn mô hình đã chứng minh ở Bảng~\ref{tab:v1_ablations}, việc hiệu chuẩn hậu xử lý theo từng nguồn (Phase G Baseline $\rightarrow$ Phase G Tuned) tiếp tục mang lại bước nhảy rõ rệt trên cả năm nguồn ($+3.56$ trên \texttt{scand}, $+4.46$ trên \texttt{recon}, $+3.97$ trên \texttt{tartan\_drive}, $+1.42$ trên \texttt{sacson} và $+2.21$ trên \texttt{stanford}) nhờ hiệu chuẩn đồng thời độ dài tuyến đường (\texttt{shrink\_factor}, \texttt{step\_mult}) và thời điểm dừng (\texttt{stop\_threshold}). Tuy nhiên, do mỗi nguồn \texttt{val\_seen} cục bộ chỉ gồm $N=75$ mẫu ($25$ quỹ đạo vật lý $\times 3$ kiểu lệnh), cấu hình \texttt{Phase G Tuned} (tinh chỉnh trực tiếp trên tập con này) có nguy cơ lạc quan nội mẫu (\textit{in-sample optimism}). Để xác thực khả năng tổng quát hóa thật sự ở quy mô lớn, Bảng~\ref{tab:v1_codabench_test} trình bày kết quả chấm điểm chính thức trên toàn bộ \textbf{15,303 tình huống ẩn} của tập kiểm tra CodaBench Phase 2.
+Bảng~\ref{tab:v1_benchmark_phases} tổng hợp đầy đủ sáu chỉ số của bốn cấu hình trên cả năm nguồn robot thuộc phân tập kiểm định cục bộ, được trích xuất trực tiếp từ các nhật ký thực nghiệm của Phase G, Phase H và Phase I. Trên nền kết quả đơn mô hình đã chứng minh ở Bảng~\ref{tab:v1_ablations}, việc hiệu chuẩn hậu xử lý theo từng nguồn (Phase G Baseline $\rightarrow$ Phase G Tuned) tiếp tục mang lại bước nhảy rõ rệt trên cả năm nguồn ($+3.56$ trên \texttt{scand}, $+4.46$ trên \texttt{recon}, $+3.97$ trên \texttt{tartan\_drive}, $+1.42$ trên \texttt{sacson} và $+2.21$ trên \texttt{stanford}) nhờ hiệu chuẩn đồng thời độ dài tuyến đường (\texttt{shrink\_factor}, \texttt{step\_mult}) và thời điểm dừng (\texttt{stop\_threshold}). Tuy nhiên, do mỗi nguồn \texttt{val\_seen} cục bộ chỉ gồm $N=75$ mẫu ($25$ quỹ đạo vật lý $\times 3$ kiểu lệnh), cấu hình Phase G Tuned (tinh chỉnh trực tiếp trên tập con này) có nguy cơ lạc quan nội mẫu (\textit{in-sample optimism}). Để xác thực khả năng tổng quát hóa thật sự ở quy mô lớn, Bảng~\ref{tab:v1_codabench_test} trình bày kết quả chấm điểm chính thức trên toàn bộ 15,303 tình huống ẩn của tập kiểm tra CodaBench Phase 2.
 
 \begin{table}[htbp]
 \centering
@@ -75,7 +75,7 @@ Bảng~\ref{tab:v1_benchmark_phases} tổng hợp đầy đủ sáu chỉ số c
 \renewcommand{\arraystretch}{1.16}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\begin{tabularx}{\textwidth}{@{} >{\bfseries}p{2.0cm} X c c c c c >{\bfseries}c @{}}
+\begin{tabularx}{\textwidth}{@{} >{\bfseries}p{2.0cm} >{\raggedright\arraybackslash}X c c c c c >{\bfseries}c @{}}
 \toprule
 \rowcolor{bkgray}
 Pha & Cấu hình nộp bài chính thức & SR $\uparrow$ & ATE $\downarrow$ & RPE $\downarrow$ & FRF $\uparrow$ & HTF $\uparrow$ & Score $\uparrow$ \\
@@ -83,7 +83,7 @@ Pha & Cấu hình nộp bài chính thức & SR $\uparrow$ & ATE $\downarrow$ & 
 Phase G.1 & Tổ hợp 3B RGB + hiệu chuẩn theo nguồn & 0.4374 & $\approx 1.78^\dagger$ & 0.2599 & $\approx 0.583^\dagger$ & 0.8575 & 48.9634 \\
 Phase H & \texttt{cross\_scale} 7B+3B + Soft-Fréchet & 0.4576 & 1.7421 & 0.2237 & 0.5834 & 0.8548 & 49.0462 \\
 Phase I & FRF/HTF (\texttt{shrink}, \texttt{yaw\_shrink}) + \texttt{pooled\_mbr} & 0.4854 & \textbf{1.7372} & \textbf{0.2221} & \textbf{0.5855} & 0.8573 & \textbf{49.5181} \\
-Phase J & Tổ hợp 8 mô hình (\texttt{+3B RGB-D Temporal}) & \textbf{0.4856} & 1.7399 & 0.2221 & 0.5847 & \textbf{0.8573} & 49.4638 \\
+Phase J & Tổ hợp 8 mô hình (+3B RGB-D Temporal) & \textbf{0.4856} & 1.7399 & 0.2221 & 0.5847 & \textbf{0.8573} & 49.4638 \\
 \bottomrule
 \end{tabularx}
 \begin{minipage}{\textwidth}
@@ -93,7 +93,7 @@ $^\dagger$Nhật ký CodaBench đời đầu của Phase G.1 chỉ lưu 2--3 ch�
 \end{minipage}
 \end{table}
 
-Kết quả quy mô lớn tại Bảng~\ref{tab:v1_codabench_test} giải tỏa hoàn toàn nghịch lý nội mẫu trên tập con validation: mặc dù \texttt{Phase G Tuned} nhỉnh hơn trên 3/5 phân tập \texttt{val\_seen} nhỏ ($N=75$), khi đánh giá độc lập trên $15,303$ tình huống ẩn, \textbf{Phase I đạt kỷ lục toàn hệ thống với \texttt{Score} $= 49.5181$} (vượt $+0.5547$ điểm so với Phase G.1 và $+0.4719$ điểm so với Phase H), đồng thời nâng tỷ lệ hoàn thành \texttt{SR} từ $43.74\%$ lên $48.54\%$ ($+4.80$ điểm phần trăm) và kéo giảm đồng thời cả \texttt{ATE} ($1.7372$) lẫn \texttt{RPE} ($0.2221$). Đáng chú ý, việc bổ sung nhánh 3B RGB-D ở Phase J giúp tăng nhẹ \texttt{SR} lên mức cao nhất $48.56\%$ và cải thiện điểm validation trên \texttt{tartan\_drive} ($60.41$) cùng \texttt{scand} ($52.76$), nhưng giảm nhẹ \texttt{Score} tổng trên $15,303$ mẫu xuống $49.4638$ ($-0.0543$) do sai số ước lượng chiều sâu đơn ảnh ở một số cảnh thiếu sáng --- xác nhận Phase I vẫn là cấu hình cân bằng và tổng quát hóa tốt nhất của Phiên bản 1.
+Kết quả quy mô lớn tại Bảng~\ref{tab:v1_codabench_test} giải tỏa hoàn toàn nghịch lý nội mẫu trên tập con validation: mặc dù Phase G Tuned nhỉnh hơn trên 3/5 phân tập \texttt{val\_seen} nhỏ ($N=75$), khi đánh giá độc lập trên $15,303$ tình huống ẩn, Phase I đạt kỷ lục toàn hệ thống với \texttt{Score} $= 49.5181$ (vượt $+0.5547$ điểm so với Phase G.1 và $+0.4719$ điểm so với Phase H), đồng thời nâng tỷ lệ hoàn thành \texttt{SR} từ $43.74\%$ lên $48.54\%$ ($+4.80$ điểm phần trăm) và kéo giảm đồng thời cả \texttt{ATE} ($1.7372$) lẫn \texttt{RPE} ($0.2221$). Đáng chú ý, việc bổ sung nhánh 3B RGB-D ở Phase J giúp tăng nhẹ \texttt{SR} lên mức cao nhất $48.56\%$ và cải thiện điểm validation trên \texttt{tartan\_drive} ($60.41$) cùng \texttt{scand} ($52.76$), nhưng giảm nhẹ \texttt{Score} tổng trên $15,303$ mẫu xuống $49.4638$ ($-0.0543$) do sai số ước lượng chiều sâu đơn ảnh ở một số cảnh thiếu sáng --- xác nhận Phase I vẫn là cấu hình cân bằng và tổng quát hóa tốt nhất của Phiên bản 1.
 
 \begin{table}[htbp]
 \centering
@@ -102,7 +102,7 @@ Kết quả quy mô lớn tại Bảng~\ref{tab:v1_codabench_test} giải tỏa 
 \renewcommand{\arraystretch}{1.15}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\begin{tabularx}{\textwidth}{@{} l X c c c c c >{\bfseries}c @{}}
+\begin{tabularx}{\textwidth}{@{} l >{\raggedright\arraybackslash}X c c c c c >{\bfseries}c @{}}
 \toprule
 \rowcolor{bkgray}
 Nguồn robot (Split) & Cấu hình / Pha & SR $\uparrow$ & ATE $\downarrow$ & RPE $\downarrow$ & FRF $\uparrow$ & HTF $\uparrow$ & Score $\uparrow$ \\
@@ -197,7 +197,7 @@ Thách thức C2 xuất phát từ một thực tế vật lý đơn giản: cá
 \label{tab:v1_step_scales}
 \renewcommand{\arraystretch}{1.2}
 \small
-\begin{tabularx}{\textwidth}{@{} p{2.5cm} c c X X @{}}
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{2.5cm} c c >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X @{}}
 \toprule
 \rowcolor{bkgray}
 Nguồn robot & $s_{\text{src}}$ (m/bước) & Bước/mét ($1/s_{\text{src}}$) & Phạm vi $d_{xy}$ mỗi bước (m) & Phạm vi $d\psi$ mỗi bước (rad, $\approx$ độ) \\
@@ -219,7 +219,7 @@ Bảng~\ref{tab:v1_cross_vs_tta} đối chiếu trực tiếp hai cấu hình Ph
 \label{tab:v1_cross_vs_tta}
 \renewcommand{\arraystretch}{1.2}
 \footnotesize
-\begin{tabularx}{\textwidth}{@{} X c c c c @{}}
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}X c c c c @{}}
 \toprule
 \rowcolor{bkgray}
 Nguồn robot & \texttt{cross\_scale} $\uparrow$ & \texttt{7b\_tta\_support} $\uparrow$ & $\Delta$ \texttt{Score} & $\Delta$ tương đối \\
@@ -265,7 +265,7 @@ Mode \& Cờ đặc thù & \texttt{pooled\_mbr} \newline \texttt{adaptive=true} 
 \begin{minipage}{\textwidth}
 \vspace{2pt}
 \footnotesize
-\textit{Ghi chú:} Thứ tự trọng số 6 mô hình: \texttt{merged24k} / \texttt{e2e} / \texttt{v2\_392} / \texttt{v2\_392\_mirror} / \texttt{qwen7b} / \texttt{qwen7b\_mirror} (tất cả có \texttt{deadband\_deg} $= 0.0$ ở cấu hình chốt Phase I). Số \textbf{in đậm} là giá trị tối ưu cuối cùng được cổng OOF chấp nhận trong \texttt{phase\_i\_metrics\_eval.json}; khoảng $[a, b]$ phía dưới là lưới tìm kiếm tinh chỉnh tương ứng.
+\textit{Ghi chú:} Thứ tự trọng số 6 mô hình: \texttt{merged24k} / \texttt{e2e} / \texttt{v2\_392} / \texttt{v2\_392\_mirror} / \texttt{qwen7b} / \texttt{qwen7b\_mirror} (tất cả có \texttt{deadband\_deg} $= 0.0$ ở cấu hình chốt Phase I). Số in đậm là giá trị tối ưu cuối cùng được cổng OOF chấp nhận trong \texttt{phase\_i\_metrics\_eval.json}; khoảng $[a, b]$ phía dưới là lưới tìm kiếm tinh chỉnh tương ứng.
 \end{minipage}
 \end{table}
 
@@ -322,7 +322,7 @@ Toàn bộ các tinh chỉnh theo nguồn ở Mục~\ref{subsec:v1_hyperparams} 
 \renewcommand{\arraystretch}{1.15}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{} X c c c c c @{}}
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}X c c c c c @{}}
 \toprule
 \rowcolor{bkgray}
 Nguồn dữ liệu & Phase H Score & Phase I OOF & Phase I2 OOF & \texttt{oof\_delta} & Chấp nhận I2? \\
@@ -338,12 +338,12 @@ Nguồn dữ liệu & Phase H Score & Phase I OOF & Phase I2 OOF & \texttt{oof\_
 
 Nhìn từ Phase I, kiểm định cho thấy cấu hình được giữ lại thực sự cải thiện ngoài tập so với mốc Phase H trên cả năm nguồn, với mức tăng ngoài tập từ $+0.10$ điểm trên \texttt{recon} đến $+1.41$ điểm trên \texttt{sacson}. Đây là bằng chứng rằng phần tinh chỉnh sinh ra Phase I, bao gồm hiệu chuẩn \texttt{yaw\_shrink} và trọng số truy hồi cho từng nguồn, chứa đựng tín hiệu tổng quát hóa thật chứ không chỉ là nhiễu, bởi nếu không thì điểm trên các folds chưa từng dùng để chọn cấu hình sẽ không tăng đồng loạt trên cả năm miền độc lập. Ngược lại, toàn bộ năm nguồn đều cho \texttt{oof\_delta} âm ở Phase I2, từ $-0.34$ trên \texttt{recon} đến $-1.84$ trên \texttt{scand}, và do điều kiện chấp nhận là $\texttt{oof\_delta} > 0$, cổng tự động từ chối cả năm cấu hình Phase I2 và giữ nguyên Phase I. Cần nhấn mạnh một sắc thái thường bị bỏ sót khi đọc bảng này: Phase I2 không sụp đổ một cách thảm họa, mà trên ba nguồn \texttt{tartan\_drive}, \texttt{stanford} và \texttt{sacson} điểm OOF của nó vẫn nhỉnh hơn mốc Phase H vài phần mười điểm; nó bị từ chối không phải vì tệ tuyệt đối, mà vì tệ hơn cấu hình đương nhiệm Phase I trên chính thước đo ngoài tập. Quyết định từ chối do đó là một quyết định bảo thủ có chủ đích: cổng ưu tiên phương sai thấp và khả năng tái lập hơn là điểm kỳ vọng cao hơn một chút đi kèm rủi ro ẩn.
 
-Thứ tự độ lớn của \texttt{oof\_delta} ở Phase I2 cũng tự nó chứa thông tin chẩn đoán. Mức suy giảm lớn nhất nằm trên \texttt{scand} ($-1.84$) và \texttt{sacson} ($-1.22$), trong khi \texttt{recon} chỉ giảm $-0.34$. Ba nguồn \texttt{val\_seen} này đều có cùng cỡ mẫu $N=75$, nên khác biệt không thể quy về quy mô mẫu; thay vào đó, thứ tự này cho thấy mức độ mà một vòng tinh chỉnh thêm có thể ``học thuộc'' đặc thù của các folds dùng để tinh chỉnh khác nhau theo miền. Trên \texttt{scand}, nơi Phase H và Phase I đã chứng kiến mức tăng rất lớn từ tinh chỉnh hậu xử lý ($+3.56$ và sau đó $+2.12$ điểm), không gian cấu hình còn lại có khả năng giải thích nhiễu của tập tinh chỉnh lớn hơn phần tín hiệu thật có thể khai thác, nên vòng lặp thêm nhanh chóng chuyển từ vừa khớp sang quá khớp. Ở thái cực ngược lại, ngay cả \texttt{tartan\_drive} với $N=300$ mẫu chưa thấy vẫn cho \texttt{oof\_delta} âm $-0.47$, chứng tỏ hiện tượng quá khớp hậu xử lý không chỉ là vấn đề của mẫu nhỏ mà còn là giới hạn cấu trúc của việc tiếp tục tối ưu trên một họ tham số đã bão hòa tín hiệu thật, đúng như quan sát mức tăng H$\rightarrow$I gần bằng không ở Mục~\ref{subsec:v1_phases}. Một hệ quả thực hành quan trọng là toàn bộ cấu hình đóng gói nộp bài đều xuất phát từ Phase I đã qua cổng, chứ không phải Phase I2 có điểm trên tập toàn phần trông có vẻ cạnh tranh; kỷ luật này làm cho các con số Phase I trong Bảng~\ref{tab:v1_benchmark_phases} trở thành đại diện trung thực cho hành vi kỳ vọng trên dữ liệu mới, thay vì là điểm tối ưu lạc quan nhất thu được trên tập đã dùng để chọn tham số. \textit{Lưu ý:} Bảng~\ref{tab:oof_gate} chỉ dành riêng cho quá trình chốt cổng hậu xử lý giữa Phase H, I và I2; nhánh mở rộng \textbf{Phase K} được đánh giá giữ nguyên tuyệt đối bộ tham số hậu xử lý Phase I đã qua cổng (không tinh chỉnh lại trên tập validation để tránh quá khớp), với bảng số liệu đầy đủ 6 chỉ số được trình bày ngay tại Mục~\ref{subsec:v1_latency} dưới đây.
+Thứ tự độ lớn của \texttt{oof\_delta} ở Phase I2 cũng tự nó chứa thông tin chẩn đoán. Mức suy giảm lớn nhất nằm trên \texttt{scand} ($-1.84$) và \texttt{sacson} ($-1.22$), trong khi \texttt{recon} chỉ giảm $-0.34$. Ba nguồn \texttt{val\_seen} này đều có cùng cỡ mẫu $N=75$, nên khác biệt không thể quy về quy mô mẫu; thay vào đó, thứ tự này cho thấy mức độ mà một vòng tinh chỉnh thêm có thể ``học thuộc'' đặc thù của các folds dùng để tinh chỉnh khác nhau theo miền. Trên \texttt{scand}, nơi Phase H và Phase I đã chứng kiến mức tăng rất lớn từ tinh chỉnh hậu xử lý ($+3.56$ và sau đó $+2.12$ điểm), không gian cấu hình còn lại có khả năng giải thích nhiễu của tập tinh chỉnh lớn hơn phần tín hiệu thật có thể khai thác, nên vòng lặp thêm nhanh chóng chuyển từ vừa khớp sang quá khớp. Ở thái cực ngược lại, ngay cả \texttt{tartan\_drive} với $N=300$ mẫu chưa thấy vẫn cho \texttt{oof\_delta} âm $-0.47$, chứng tỏ hiện tượng quá khớp hậu xử lý không chỉ là vấn đề của mẫu nhỏ mà còn là giới hạn cấu trúc của việc tiếp tục tối ưu trên một họ tham số đã bão hòa tín hiệu thật, đúng như quan sát mức tăng H$\rightarrow$I gần bằng không ở Mục~\ref{subsec:v1_phases}. Một hệ quả thực hành quan trọng là toàn bộ cấu hình đóng gói nộp bài đều xuất phát từ Phase I đã qua cổng, chứ không phải Phase I2 có điểm trên tập toàn phần trông có vẻ cạnh tranh; kỷ luật này làm cho các con số Phase I trong Bảng~\ref{tab:v1_benchmark_phases} trở thành đại diện trung thực cho hành vi kỳ vọng trên dữ liệu mới, thay vì là điểm tối ưu lạc quan nhất thu được trên tập đã dùng để chọn tham số. Lưu ý: Bảng~\ref{tab:oof_gate} chỉ dành riêng cho quá trình chốt cổng hậu xử lý giữa Phase H, I và I2; nhánh mở rộng Phase K được đánh giá giữ nguyên tuyệt đối bộ tham số hậu xử lý Phase I đã qua cổng (không tinh chỉnh lại trên tập validation để tránh quá khớp), với bảng số liệu đầy đủ 6 chỉ số được trình bày ngay tại Mục~\ref{subsec:v1_latency} dưới đây.
 
 \subsection{Đánh giá chuyên sâu Phase K: Hội tụ huấn luyện, Kết quả Exact Fréchet 6 chỉ số và Độ trễ/VRAM}
 \label{subsec:v1_latency}
 
-Để trả lời trọn vẹn câu hỏi liệu việc kết hợp \textbf{Vision LoRA} (4 khối cuối ViT), \textbf{World-Model Auxiliary Head} (4 khung hình tương lai $168^2$) và \textbf{ResidualFlowRefiner} (1D U-Net Flow Matching 8 bước Euler) trên xương sống gọn 3B có thể thu hẹp khoảng cách với nhánh 7B và cải thiện các góc khuất trong nhà hay không, mục này đánh giá Phase K trên ba khía cạnh: (i) tiến độ hội tụ trong huấn luyện, (ii) bộ 6 chỉ số Exact Fréchet đầy đủ trên cả 5 nguồn robot, và (iii) độ trễ suy luận -- tiêu thụ VRAM thực tế.
+Để trả lời trọn vẹn câu hỏi liệu việc kết hợp Vision LoRA (4 khối cuối ViT), World-Model Auxiliary Head (4 khung hình tương lai $168^2$) và ResidualFlowRefiner (1D U-Net Flow Matching 8 bước Euler) trên xương sống gọn 3B có thể thu hẹp khoảng cách với nhánh 7B và cải thiện các góc khuất trong nhà hay không, mục này đánh giá Phase K trên ba khía cạnh: (i) tiến độ hội tụ trong huấn luyện, (ii) bộ 6 chỉ số Exact Fréchet đầy đủ trên cả 5 nguồn robot, và (iii) độ trễ suy luận -- tiêu thụ VRAM thực tế.
 
 \textbf{Tiến độ hội tụ trong huấn luyện (\texttt{val\_history.jsonl}):} Bảng~\ref{tab:v1_phase_k_conv} ghi nhận điểm kiểm định trực tuyến tại ba mốc huấn luyện (1.0 epoch = $5,403$ bước, warm-start từ \texttt{v2\_392}, \texttt{lr} $= 5\times 10^{-5}$). Ở nửa sau epoch (từ bước $2,700$ đến $5,400$), mô hình hội tụ rất mạnh: điểm trung bình \texttt{val\_seen} nhảy $+8.37$ điểm ($31.21 \rightarrow 39.58$), trong khi \texttt{tartan\_drive} (\texttt{val\_unseen}) tăng $+10.45$ điểm ($42.20 \rightarrow 52.65$). Theo kỷ luật chống rò rỉ dữ liệu (\textit{model-selection hygiene}), hệ thống chỉ chọn và xuất bộ đệm từ checkpoint \texttt{best\_seen.pt} tại bước $5,400$ (nơi \texttt{val\_seen} đạt đỉnh $39.58$), không chọn theo \texttt{val\_unseen}.
 
@@ -453,7 +453,7 @@ Nguồn robot & Cấu hình Phase K & SR $\uparrow$ & ATE $\downarrow$ & RPE $\d
 \label{fig:v1_phase_k_compare}
 \end{figure}
 
-Đối chiếu Bảng~\ref{tab:v1_phase_k_full} và Hình~\ref{fig:v1_phase_k_compare} làm nổi bật ba phát hiện quan trọng. \textbf{Thứ nhất}, khi dùng chung hậu xử lý Phase I, nhánh 3B Phase K vượt trội nhánh nền 3B \texttt{v2\_392} trên \textbf{4/5 nguồn}, đặc biệt mạnh ở các môi trường trong nhà khó: trên \texttt{sacson}, \texttt{phase\_k$\pm$M} + Triplet đạt \textbf{40.3534} (\texttt{FRF} $= 0.5143$), cao hơn hẳn tổ hợp 6 mô hình Phase I ($38.7296$, $+1.6238$ điểm) và thậm chí vượt mốc nội mẫu Phase G Tuned ($40.0690$); trên \texttt{stanford}, tỷ lệ hoàn thành \texttt{SR} đạt mức cao nhất toàn dự án là \textbf{84.00\%} ($0.8400$). \textbf{Thứ hai}, ghép cặp gọn chỉ 4 mô hình (\texttt{PK$\pm$M} trọng số $0.40$ + \texttt{7B$\pm$M} trọng số $0.60$) đạt \textbf{46.0623} trên \texttt{recon} và \textbf{39.6016} trên \texttt{stanford} --- vượt cả tổ hợp 6 mô hình Phase I ($46.0300$ và $39.5320$) với ít thành viên hơn. \textbf{Thứ ba}, trên miền ngoài trời chưa thấy \texttt{tartan\_drive}, chỉ riêng 3B \texttt{phase\_k} + Mirror TTA ở chế độ đơn tình huống \texttt{no\_pool} đã đạt \textbf{57.9857} ($\text{HTF}=0.9702$), tiệm cận ngang bằng nhánh đơn 7B (\texttt{qwen7b}: $57.9292$); khi cộng thêm \texttt{merged24k} và \texttt{v2\_392} đạt $60.2149$ với \texttt{FRF} cao nhất $0.7067$. Tuy nhiên, trên \texttt{tartan\_drive} và \texttt{scand} ở cấp độ tổ hợp, nhánh 7B vẫn giữ lợi thế nhỏ ($60.32$ vs.\ $59.97$ và $52.58$ vs.\ $52.11$), cho thấy Vision LoRA + World-Model Head tối ưu nhất cho khả năng suy luận hình học góc khuất trong nhà (\texttt{sacson}, \texttt{stanford}), trong khi dung lượng 7B vẫn vượt trội ở khái quát hóa ngữ nghĩa ngoài trời tầm xa.
+Đối chiếu Bảng~\ref{tab:v1_phase_k_full} và Hình~\ref{fig:v1_phase_k_compare} làm nổi bật ba phát hiện quan trọng. \textbf{Thứ nhất}, khi dùng chung hậu xử lý Phase I, nhánh 3B Phase K vượt trội nhánh nền 3B \texttt{v2\_392} trên 4/5 nguồn, đặc biệt mạnh ở các môi trường trong nhà khó: trên \texttt{sacson}, \texttt{phase\_k$\pm$M} + Triplet đạt $40.3534$ (\texttt{FRF} $= 0.5143$), cao hơn hẳn tổ hợp 6 mô hình Phase I ($38.7296$, $+1.6238$ điểm) và thậm chí vượt mốc nội mẫu Phase G Tuned ($40.0690$); trên \texttt{stanford}, tỷ lệ hoàn thành \texttt{SR} đạt mức cao nhất toàn dự án là $84.00\%$ ($0.8400$). \textbf{Thứ hai}, ghép cặp gọn chỉ 4 mô hình (\texttt{PK$\pm$M} trọng số $0.40$ + \texttt{7B$\pm$M} trọng số $0.60$) đạt $46.0623$ trên \texttt{recon} và $39.6016$ trên \texttt{stanford} --- vượt cả tổ hợp 6 mô hình Phase I ($46.0300$ và $39.5320$) với ít thành viên hơn. \textbf{Thứ ba}, trên miền ngoài trời chưa thấy \texttt{tartan\_drive}, chỉ riêng 3B \texttt{phase\_k} + Mirror TTA ở chế độ đơn tình huống \texttt{no\_pool} đã đạt $57.9857$ ($\text{HTF}=0.9702$), tiệm cận ngang bằng nhánh đơn 7B (\texttt{qwen7b}: $57.9292$); khi cộng thêm \texttt{merged24k} và \texttt{v2\_392} đạt $60.2149$ với \texttt{FRF} cao nhất $0.7067$. Tuy nhiên, trên \texttt{tartan\_drive} và \texttt{scand} ở cấp độ tổ hợp, nhánh 7B vẫn giữ lợi thế nhỏ ($60.32$ vs.\ $59.97$ và $52.58$ vs.\ $52.11$), cho thấy Vision LoRA + World-Model Head tối ưu nhất cho khả năng suy luận hình học góc khuất trong nhà (\texttt{sacson}, \texttt{stanford}), trong khi dung lượng 7B vẫn vượt trội ở khái quát hóa ngữ nghĩa ngoài trời tầm xa.
 
 Bên cạnh chất lượng quỹ đạo, tính khả thi khi chuyển giao lên phần cứng biên phụ thuộc trực tiếp vào độ trễ suy luận theo từng tình huống và mức chiếm dụng bộ nhớ GPU. Bảng~\ref{tab:v1_latency} tổng hợp phép đo thực tế trên \texttt{cuda:0} với \texttt{batch\_size=1}, 5 bước làm nóng (\textit{warmup}), lấy mẫu trên 50 tình huống thuộc \texttt{val\_seen\_groups100.jsonl} ở độ phân giải đầu vào $392^2$ và \texttt{flow\_samples=8}, so sánh trực tiếp nhánh nền 3B (\texttt{3b\_v2\_392}), ba cấu hình tích phân Euler của Phase K (\texttt{ode4}, \texttt{ode8}, \texttt{ode10}) và nhánh đơn 7B (\texttt{7b\_frf}).
 
@@ -483,12 +483,12 @@ Cấu hình mô hình & Bộ giải Flow & Mean (ms) & Median (ms) & P95 (ms) & 
 \end{minipage}
 \end{table}
 
-Kết quả đo thực tế ở Bảng~\ref{tab:v1_latency} khẳng định lợi thế hiệu quả tính toán rõ rệt của kiến trúc Phase K trên xương sống 3B. Ở cấu hình tiêu chuẩn 8 bước tích phân Euler, \texttt{3b\_phase\_k\_full\_ode8} \textbf{nhanh hơn 1.32 lần} ($177.5$ so với $234.6\text{ ms}$, đạt thông lượng $5.63$ so với $4.26\text{ ep/s}$) và \textbf{nhẹ VRAM hơn 2.12 lần} ($7.69$ so với $16.30\text{ GB}$) so với nhánh đơn \texttt{7b\_frf}. Đáng chú ý, khi đối chiếu trực tiếp với nhánh nền \texttt{3b\_v2\_392}, toàn bộ bộ tinh chỉnh Flow Matching 8 bước Euler chỉ phát sinh thêm $+29.0\text{ ms}$ ($+19.6\%$ độ trễ trung bình) và $+0.30\text{ GB}$ VRAM ($+296.0\text{ MB}$), trong khi Peak VRAM giữ nguyên ổn định ở $7.69\text{ GB}$ khi thay đổi số bước Euler từ $4$ ($163.4\text{ ms}$, $6.12\text{ ep/s}$) lên $8$ ($177.5\text{ ms}$, $5.63\text{ ep/s}$) và $10$ ($182.8\text{ ms}$, $5.47\text{ ep/s}$). Biên độ chi phí gọn nhẹ này không chỉ cho phép điều chỉnh linh hoạt số bước tích phân tại thời điểm chạy mà còn mở ra khả năng triển khai biên trực tiếp trên GPU 8--12~GB ở Giai đoạn~2, tháo gỡ điểm nghẽn tài nguyên của nhánh 7B đơn lẻ và tổ hợp đa mô hình.
+Kết quả đo thực tế ở Bảng~\ref{tab:v1_latency} khẳng định lợi thế hiệu quả tính toán rõ rệt của kiến trúc Phase K trên xương sống 3B. Ở cấu hình tiêu chuẩn 8 bước tích phân Euler, \texttt{3b\_phase\_k\_full\_ode8} nhanh hơn 1.32 lần ($177.5$ so với $234.6\text{ ms}$, đạt thông lượng $5.63$ so với $4.26\text{ ep/s}$) và nhẹ VRAM hơn 2.12 lần ($7.69$ so với $16.30\text{ GB}$) so với nhánh đơn \texttt{7b\_frf}. Đáng chú ý, khi đối chiếu trực tiếp với nhánh nền \texttt{3b\_v2\_392}, toàn bộ bộ tinh chỉnh Flow Matching 8 bước Euler chỉ phát sinh thêm $+29.0\text{ ms}$ ($+19.6\%$ độ trễ trung bình) và $+0.30\text{ GB}$ VRAM ($+296.0\text{ MB}$), trong khi Peak VRAM giữ nguyên ổn định ở $7.69\text{ GB}$ khi thay đổi số bước Euler từ $4$ ($163.4\text{ ms}$, $6.12\text{ ep/s}$) lên $8$ ($177.5\text{ ms}$, $5.63\text{ ep/s}$) và $10$ ($182.8\text{ ms}$, $5.47\text{ ep/s}$). Biên độ chi phí gọn nhẹ này không chỉ cho phép điều chỉnh linh hoạt số bước tích phân tại thời điểm chạy mà còn mở ra khả năng triển khai biên trực tiếp trên GPU 8--12~GB ở Giai đoạn~2, tháo gỡ điểm nghẽn tài nguyên của nhánh 7B đơn lẻ và tổ hợp đa mô hình.
 
 \subsection{Phân tích lỗi điển hình, Trực quan hóa Quỹ đạo và Tổng kết Ưu -- Nhược điểm của LCVN Phiên bản 1}
 \label{subsec:v1_strengths_weaknesses}
 
-Để minh họa trực quan cơ chế thành công và thất bại thay vì chỉ đọc các con số tổng hợp, Hình~\ref{fig:v1_qualitative} đối chiếu quỹ đạo 2D thực tế trên bốn tình huống kiểm định đại diện (hai ca thành công ngoài trời trên \texttt{tartan\_drive}, \texttt{scand} và hai ca thất bại trong nhà trên \texttt{sacson}, \texttt{stanford}), trích xuất trực tiếp từ bộ đệm dự đoán chuẩn. Trên \texttt{tartan\_drive} và \texttt{scand}, nhánh \texttt{7B FRF} cùng \texttt{Mirror TTA} bám sát hình dạng tuyến đường chuẩn và dừng gần đích hơn hẳn so với mốc nền 3B \texttt{merged24k} (vốn bỏ lỡ khúc cua phải ở \texttt{tartan\_drive} và đi vượt quá đích $+2.3\text{ m}$ ở \texttt{scand}). Ngược lại, trên \texttt{sacson}, robot chuẩn rẽ gắt sang trái ngay sau góc khuất không quan sát được từ $I_0$, khiến mọi mô hình open-loop đều đi thiếu góc rẽ (sai số cuối $3.93\text{ m}$); còn trên \texttt{stanford}, mật độ $6.80\text{ bước/m}$ khiến độ lệch ngang nhỏ tích lũy dọc hành lang dù khoảng cách điểm dừng vẫn nằm trong ngưỡng chấp nhận \texttt{SR}.
+Để minh họa trực quan cơ chế thành công và thất bại thay vì chỉ đọc các con số tổng hợp, Hình~\ref{fig:v1_qualitative} đối chiếu quỹ đạo 2D thực tế trên bốn tình huống kiểm định đại diện (hai ca thành công ngoài trời trên \texttt{tartan\_drive}, \texttt{scand} và hai ca thất bại trong nhà trên \texttt{sacson}, \texttt{stanford}), trích xuất trực tiếp từ bộ đệm dự đoán chuẩn. Trên \texttt{tartan\_drive} và \texttt{scand}, nhánh 7B FRF cùng Mirror TTA bám sát hình dạng tuyến đường chuẩn và dừng gần đích hơn hẳn so với mốc nền 3B \texttt{merged24k} (vốn bỏ lỡ khúc cua phải ở \texttt{tartan\_drive} và đi vượt quá đích $+2.3\text{ m}$ ở \texttt{scand}). Ngược lại, trên \texttt{sacson}, robot chuẩn rẽ gắt sang trái ngay sau góc khuất không quan sát được từ $I_0$, khiến mọi mô hình open-loop đều đi thiếu góc rẽ (sai số cuối $3.93\text{ m}$); còn trên \texttt{stanford}, mật độ $6.80\text{ bước/m}$ khiến độ lệch ngang nhỏ tích lũy dọc hành lang dù khoảng cách điểm dừng vẫn nằm trong ngưỡng chấp nhận \texttt{SR}.
 
 \begin{figure}[htbp]
 \centering
@@ -554,7 +554,7 @@ Tổng hợp lại, LCVN Phiên bản 1 đóng góp cho hệ thống ba tài s�
 \subsection{Giao thức kiểm định LOSO và Các biến thể đối chứng}
 \label{subsec:v2_protocol}
 
-Khác với Phiên bản 1 tại Mục~\ref{sec:eval_lcvn_v1} (huấn luyện trên \texttt{train} gồm 4 nguồn \texttt{seen} (\texttt{recon}, \texttt{sacson}, \texttt{scand}, \texttt{stanford}; không chứa \texttt{tartan\_drive}) và đánh giá trên \texttt{val\_unseen} \texttt{tartan\_drive} $N=300$ cùng \texttt{val\_seen} $N=75$/nguồn), LCVN Phiên bản 2 (\texttt{RCMG-M}) được đánh giá theo giao thức \textbf{5-robot Leave-One-Source-Out (LOSO)} trên 3~seed $\{0,1,2\}$. Trong mỗi fold, mô hình chỉ huấn luyện trên 4 miền nguồn và kiểm định trên toàn bộ quỹ đạo của robot đích chưa từng xuất hiện trong lúc học: tổng cộng \textbf{67,077 tập dữ liệu} (66,888 tập có $L \ge 0.10\text{ m}$), gồm \texttt{tartan\_drive} phân tập \texttt{vu\_B} ($2,250$ tập đánh giá; tập hỗ trợ \texttt{vu\_A} gồm $750$ tập, 5\% đầu $=38$ quỹ đạo), \texttt{scand} ($9,897$ / 5\% đầu $=220$), \texttt{stanford} ($18,624$ / $414$), \texttt{recon} ($19,026$ / $423$) và \texttt{sacson} ($17,280$ / $384$). Vì sự khác biệt lớn về quy mô tập kiểm định và giả thiết không dùng mẫu đích có nhãn, điểm số tại Mục này \textbf{không được đặt ngang hàng để so trực tiếp} với Mục~\ref{sec:eval_lcvn_v1}, đồng thời trong mã nguồn cũng chưa có lượt chạy tái lập định lượng của \texttt{LCVN-Uni} trên cùng bộ chia LOSO.
+Khác với Phiên bản 1 tại Mục~\ref{sec:eval_lcvn_v1} (huấn luyện trên \texttt{train} gồm 4 nguồn \texttt{seen} (\texttt{recon}, \texttt{sacson}, \texttt{scand}, \texttt{stanford}; không chứa \texttt{tartan\_drive}) và đánh giá trên \texttt{val\_unseen} \texttt{tartan\_drive} $N=300$ cùng \texttt{val\_seen} $N=75$/nguồn), LCVN Phiên bản 2 (\texttt{RCMG-M}) được đánh giá theo giao thức 5-robot Leave-One-Source-Out (LOSO) trên 3~seed $\{0,1,2\}$. Trong mỗi fold, mô hình chỉ huấn luyện trên 4 miền nguồn và kiểm định trên toàn bộ quỹ đạo của robot đích chưa từng xuất hiện trong lúc học: tổng cộng 67,077 tập dữ liệu (66,888 tập có $L \ge 0.10\text{ m}$), gồm \texttt{tartan\_drive} phân tập \texttt{vu\_B} ($2,250$ tập đánh giá; tập hỗ trợ \texttt{vu\_A} gồm $750$ tập, 5\% đầu $=38$ quỹ đạo), \texttt{scand} ($9,897$ / 5\% đầu $=220$), \texttt{stanford} ($18,624$ / $414$), \texttt{recon} ($19,026$ / $423$) và \texttt{sacson} ($17,280$ / $384$). Vì sự khác biệt lớn về quy mô tập kiểm định và giả thiết không dùng mẫu đích có nhãn, điểm số tại Mục này không được đặt ngang hàng để so trực tiếp với Mục~\ref{sec:eval_lcvn_v1}, đồng thời trong mã nguồn cũng chưa có lượt chạy tái lập định lượng của \texttt{LCVN-Uni} trên cùng bộ chia LOSO.
 
 Để đo lường chính xác vai trò của neo tỷ lệ $\mu_r$ và đầu phần dư $\hat{\delta}_L$, nhóm thực hiện đối chứng năm cấu hình trên cùng hạ tầng \texttt{RCMG}:
 \begin{itemize}
@@ -582,29 +582,29 @@ Hai thước đo trung tâm gồm sai số tỷ lệ logarit đối xứng $E_{\
 \rowcolor{bkgray}
 Phạm vi / Robot đích & Biến thể / Cấu hình & $N$ & $E_{\log} \downarrow$ & Score $\uparrow$ & Ghi chú đối chứng \\
 \midrule
-\multirow{5}{2.9cm}{Tổng hợp \textbf{Macro-5} (LOSO)}
+\multirow{5}{2.9cm}{Tổng hợp Macro-5 (LOSO)}
   & \texttt{N} (không thích nghi) & 67,077 & $1.0495$ & $26.35$ & Mốc zero-data \\
   & \texttt{META} (proxy bước) & 67,077 & $0.6847$ & $34.14$ & Hỗ trợ 750--2,114 quỹ đạo \\
   & \texttt{F} (\texttt{RCMG-I}, có \texttt{FiLM}) & 67,077 & $0.6486$ & $35.29$ & Kém \texttt{RCMG-M} $-1.49$ Score \\
   & \texttt{C} (neo $\mu_r$, $\hat{\delta}_L = 0$) & 67,077 & $\mathbf{0.579}$ & $\approx 36.88$ & Hòa Score (\texttt{M$-$C}: $-0.09$) \\
-  & \textbf{\texttt{RCMG-M} (\texttt{mu\_only})} & 67,077 & $0.6674$ & $\mathbf{36.79}$ & So \texttt{N}: $-0.382$ oct, $+10.44$ Score \\
+  & \texttt{RCMG-M} (\texttt{mu\_only}) & 67,077 & $0.6674$ & $\mathbf{36.79}$ & So \texttt{N}: $-0.382$ oct, $+10.44$ Score \\
 \midrule
-\multirow{5}{2.9cm}{Tổng hợp \textbf{Pooled} (LOSO)}
+\multirow{5}{2.9cm}{Tổng hợp Pooled (LOSO)}
   & \texttt{N} (không thích nghi) & 67,077 & $0.9420$ & $24.82$ & \\
   & \texttt{META} (proxy bước) & 67,077 & $0.7018$ & $30.49$ & \\
   & \texttt{F} (\texttt{RCMG-I}) & 67,077 & $0.6633$ & $31.89$ & \\
   & \texttt{C} (neo $\mu_r$, $\hat{\delta}_L = 0$) & 67,077 & $\mathbf{0.636}$ & $\approx 32.39$ & \texttt{RCMG-M} dẫn $+1.32$ Score \\
-  & \textbf{\texttt{RCMG-M} (\texttt{mu\_only})} & 67,077 & $0.6970$ & $\mathbf{33.71}$ & 5\% đầu không nhãn \\
+  & \texttt{RCMG-M} (\texttt{mu\_only}) & 67,077 & $0.6970$ & $\mathbf{33.71}$ & 5\% đầu không nhãn \\
 \midrule
 \multirow{3}{2.9cm}{\texttt{tartan\_drive} (\texttt{vu\_B})}
   & \texttt{N} (không thích nghi) & 2,250 & $1.375$ & $28.75$ & \multirow{3}{=}{5\% \texttt{vu\_A} $= 38$ quỹ đạo} \\
   & \texttt{META} (proxy bước) & 2,250 & $0.584$ & $45.78$ & \\
-  & \textbf{\texttt{RCMG-M} (\texttt{mu\_only})} & 2,250 & $\mathbf{0.539}$ & $\mathbf{46.59}$ & \\
+  & \texttt{RCMG-M} (\texttt{mu\_only}) & 2,250 & $\mathbf{0.539}$ & $\mathbf{46.59}$ & \\
 \midrule
-\texttt{scand} & \textbf{\texttt{RCMG-M} (\texttt{mu\_only})} & 9,897 & $0.677$ & $41.98$ & 5\% hỗ trợ $= 220$ quỹ đạo \\
-\texttt{stanford} & \textbf{\texttt{RCMG-M} (\texttt{mu\_only})} & 18,624 & $0.700$ & $29.73$ & 5\% hỗ trợ $= 414$ quỹ đạo \\
-\texttt{recon} & \textbf{\texttt{RCMG-M} (\texttt{mu\_only})} & 19,026 & $0.715$ & $30.26$ & 5\% hỗ trợ $= 423$ quỹ đạo \\
-\texttt{sacson} & \textbf{\texttt{RCMG-M} (\texttt{mu\_only})} & 17,280 & $0.707$ & $35.37$ & 5\% hỗ trợ $= 384$ quỹ đạo \\
+\texttt{scand} & \texttt{RCMG-M} (\texttt{mu\_only}) & 9,897 & $0.677$ & $41.98$ & 5\% hỗ trợ $= 220$ quỹ đạo \\
+\texttt{stanford} & \texttt{RCMG-M} (\texttt{mu\_only}) & 18,624 & $0.700$ & $29.73$ & 5\% hỗ trợ $= 414$ quỹ đạo \\
+\texttt{recon} & \texttt{RCMG-M} (\texttt{mu\_only}) & 19,026 & $0.715$ & $30.26$ & 5\% hỗ trợ $= 423$ quỹ đạo \\
+\texttt{sacson} & \texttt{RCMG-M} (\texttt{mu\_only}) & 17,280 & $0.707$ & $35.37$ & 5\% hỗ trợ $= 384$ quỹ đạo \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -642,9 +642,9 @@ Kiến trúc \& Biểu diễn & VLM nền tảng sinh tuần tự action/waypoin
 \midrule
 Xử lý tỷ lệ đa robot (C2) & Dùng chung một tỷ lệ bước cho mọi nguồn dữ liệu. & Có tầng \texttt{cross\_scale} tinh chỉnh riêng (\texttt{step\_mult}, \texttt{shrink\_\allowbreak factor}, \texttt{stop\_\allowbreak threshold}) cho từng miền robot. & Neo vô hướng $\mu_r = \text{median}(\log_2 L)$ từ 5\% nhật ký không nhãn + phân bố phần dư $\hat{\delta}_L$ trên 49~ngăn; $\text{SAFE\_STEP} = 2.40$\,m. \\
 \midrule
-Giao thức đánh giá & Mốc cơ sở theo bài báo gốc (chưa có lượt chạy tái lập trên các phân chia mới của nhóm). & Huấn luyện trên \texttt{train} 4 nguồn \texttt{seen} (không chứa \texttt{tartan\_drive}); đánh giá \texttt{val\_unseen} (\texttt{tartan\_\allowbreak drive}, $N=300$), \texttt{val\_seen} ($N=75$/nguồn), tập test ẩn CodaBench ($15,303$ mẫu) và kiểm định OOF. & \textbf{5-robot LOSO} ($N=67,077$, 3~seed): huấn luyện trên 4 nguồn, 0~nhãn đích, kiểm định nhân quả \texttt{Gate A}/\texttt{LS1}/\texttt{TC1}/\texttt{CA0}. \\
+Giao thức đánh giá & Mốc cơ sở theo bài báo gốc (chưa có lượt chạy tái lập trên các phân chia mới của nhóm). & Huấn luyện trên \texttt{train} 4 nguồn \texttt{seen} (không chứa \texttt{tartan\_drive}); đánh giá \texttt{val\_unseen} (\texttt{tartan\_\allowbreak drive}, $N=300$), \texttt{val\_seen} ($N=75$/nguồn), tập test ẩn CodaBench ($15,303$ mẫu) và kiểm định OOF. & 5-robot LOSO ($N=67,077$, 3~seed): huấn luyện trên 4 nguồn, 0~nhãn đích, kiểm định nhân quả \texttt{Gate A}/\texttt{LS1}/\texttt{TC1}/\texttt{CA0}. \\
 \midrule
-Benchmark nổi bật & Mốc tham chiếu cơ sở (baseline). & \texttt{tartan\_drive} (\texttt{val\_unseen}): \textbf{60.32} ($\text{HTF}=0.973$, $\text{SR}=0.43$); \texttt{scand}: \textbf{52.58}; tập test ẩn CodaBench ($15,303$ mẫu): \textbf{49.52} ($\text{SR}=48.54\%$); Phase K (3B) lập kỷ lục \texttt{sacson}: \textbf{40.35} ($177.5$\,ms, $7.69$\,GB VRAM). & LOSO Macro-5 Score: \textbf{36.79} ($+10.44$ vs \texttt{N}), $E_{\log}=0.667$ oct; \texttt{tartan\_\allowbreak drive} (\texttt{vu\_B}): \textbf{46.59} ($E_{\log}=0.539$); $1.15$\,ms/truy vấn. \\
+Benchmark nổi bật & Mốc tham chiếu cơ sở (baseline). & \texttt{tartan\_drive} (\texttt{val\_unseen}): $60.32$ ($\text{HTF}=0.973$, $\text{SR}=0.43$); \texttt{scand}: $52.58$; tập test ẩn CodaBench ($15,303$ mẫu): $49.52$ ($\text{SR}=48.54\%$); Phase K (3B) lập kỷ lục \texttt{sacson}: $40.35$ ($177.5$\,ms, $7.69$\,GB VRAM). & LOSO Macro-5 Score: $36.79$ ($+10.44$ vs \texttt{N}), $E_{\log}=0.667$ oct; \texttt{tartan\_\allowbreak drive} (\texttt{vu\_B}): $46.59$ ($E_{\log}=0.539$); $1.15$\,ms/truy vấn. \\
 \midrule
 Ưu điểm chính & Cấu trúc thống nhất, đơn giản, dễ tái lập làm mốc chuẩn. & Tối ưu sát FRF/HTF, độ ổn định hướng quay rất cao, tổng quát hóa mạnh sang \texttt{val\_unseen}, chống quá khớp OOF. & Gọn nhẹ ($48.42$\,GFLOPs), thích nghi robot mới chỉ bằng 1~số $\mu_r$ không nhãn (thu hồi $84.3\%$ tinh chỉnh có nhãn), tách sạch hình học và tỷ lệ. \\
 \midrule
@@ -653,7 +653,7 @@ Nhược điểm chính & Dễ đi quá đích (phạt FRF), rung yaw (phạt HT
 \end{tabularx}
 \end{table}
 
-Đặt cạnh nhau dưới đúng giao thức đánh giá của từng nhánh, hai phiên bản bộc lộ \textbf{tính bổ trợ hai chiều} rất rõ rệt cho định hướng hợp nhất ở Giai đoạn~2:
+Đặt cạnh nhau dưới đúng giao thức đánh giá của từng nhánh, hai phiên bản bộc lộ tính bổ trợ hai chiều rất rõ rệt cho định hướng hợp nhất ở Giai đoạn~2:
 \begin{enumerate}
     \item \textbf{Bù trừ giữa chất lượng hình học--hướng (Bản 1) và hiệu suất thích nghi tỷ lệ--chi phí (Bản 2):} Phiên bản 1 khẳng định sức mạnh của xương sống VLM 7B và đầu hồi quy \texttt{head\_b\_qwen7b\_frf} trong việc bám sát FRF/HTF (đạt $60.3181$ trên \texttt{tartan\_drive val\_unseen}), nhưng chi phí suy luận và yêu cầu tinh chỉnh có nhãn theo từng miền làm giảm độ linh hoạt khi mở rộng sang robot mới. Trái lại, Phiên bản 2 chứng minh trên 67,077~tập LOSO rằng chỉ cần tách hình học đơn vị $U$ khỏi tỷ lệ thông qua neo $\mu_r$ trích từ nhật ký không nhãn đã thu hồi $84.3\%$ hiệu quả tinh chỉnh tỷ lệ có nhãn với độ trễ suy luận cấp mili-giây.
     \item \textbf{Định hướng kiến trúc lai và kiểm chứng giả thuyết:} Như đã phân tích tại Mục~\ref{sec:lcvn_v2_design}, hai hướng có thể bổ trợ nhau thông qua ba giả thuyết thiết kế (chưa kiểm chứng thực nghiệm): (i) ghép xương sống biểu diễn không gian--ngôn ngữ mạnh hơn (Qwen2.5-VL hoặc cơ chế đa khung hình của Phiên bản 1) với phân rã tham số hóa hình học--tỷ lệ $(U, \mu_r + \delta_L)$ của Phiên bản 2; (ii) đưa hàm mất mát nhận thức FRF/HTF và bộ lọc nhất quán vào đầu dự đoán $U$ để khắc phục điểm yếu về ổn định hướng của Phiên bản 2; và (iii) dùng cơ chế $\mu_r$ không nhãn làm bước khởi tạo nhanh cho tầng \texttt{cross\_scale} trước khi tinh chỉnh nhẹ theo miền robot thật RX238 ở Chương~6.
@@ -664,9 +664,9 @@ Nhược điểm chính & Dễ đi quá đích (phạt FRF), rung yaw (phạt HT
 
 \subsection{Kết quả Nhân NaVILA, Huấn luyện PPO và Lõi AI 14/14 mô-đun}
 
-Trước khi mở rộng sang LCVN, các thành phần nền tảng của nhân \textbf{NaVILA -- RX238} đã được kiểm chứng định lượng đầy đủ và tổng hợp tại Bảng~\ref{tab:rx238_core_results}. Trên hạ tầng Colab A100, mô hình NaVILA 8B suy luận Zero-shot đạt độ trễ $1.79\text{ s}$, tiêu thụ cực đại $17.43\text{ GiB}$ VRAM và sinh chính xác chỉ dẫn hành động từ 8 khung hình MuJoCo. Khi tinh chỉnh LoRA SFT trên dữ liệu FPV của RX238, hàm mất mát giảm mượt từ $1.1728$ xuống trung bình $0.402$ (như minh họa trên Hình~\ref{fig:navila_loss_rmse}), và độ trễ sau khi gộp trọng số LoRA là $1.82\text{ s}$.
+Trước khi mở rộng sang LCVN, các thành phần nền tảng của nhân NaVILA -- RX238 đã được kiểm chứng định lượng đầy đủ và tổng hợp tại Bảng~\ref{tab:rx238_core_results}. Trên hạ tầng Colab A100, mô hình NaVILA 8B suy luận Zero-shot đạt độ trễ $1.79\text{ s}$, tiêu thụ cực đại $17.43\text{ GiB}$ VRAM và sinh chính xác chỉ dẫn hành động từ 8 khung hình MuJoCo. Khi tinh chỉnh LoRA SFT trên dữ liệu FPV của RX238, hàm mất mát giảm mượt từ $1.1728$ xuống trung bình $0.402$ (như minh họa trên Hình~\ref{fig:navila_loss_rmse}), và độ trễ sau khi gộp trọng số LoRA là $1.82\text{ s}$.
 
-Ở tầng vận động MuJoCo, chính sách đi bộ \textbf{PPO v4} (9.8 triệu timesteps, mạng MLP $[512, 256, 128]$) giúp robot đi thẳng trung bình \textbf{0.304 m} (tăng \textbf{+32\%} so với mức $0.230\text{ m}$ của v1), đạt độ nhất quán \textbf{100\% luôn tiến về phía trước} (giá trị nhỏ nhất $+0.222\text{ m}$ so với $-0.057\text{ m}$ của v1). Đồng thời, toàn bộ \textbf{14/14 mô-đun phần mềm và lõi AI} (MuJoCo, Servo, IMU, Encoders, Battery, Bridge, OpenVLA wrapper, 4 loại bộ nhớ, Safety, EventBus, Sleep) vượt qua kiểm thử tích hợp trong $15.7\text{ s}$, và mô hình ngôn ngữ cục bộ \texttt{Qwen2.5-1.5B-Instruct} vận hành thực tế trên GPU GTX 1060 6GB ở tốc độ $7.6\text{ tok/s}$ với $3.4\text{ GB}$ VRAM.
+Ở tầng vận động MuJoCo, chính sách đi bộ PPO v4 (9.8 triệu timesteps, mạng MLP $[512, 256, 128]$) giúp robot đi thẳng trung bình $0.304\text{ m}$ (tăng $+32\%$ so với mức $0.230\text{ m}$ của v1), đạt độ nhất quán $100\%$ luôn tiến về phía trước (giá trị nhỏ nhất $+0.222\text{ m}$ so với $-0.057\text{ m}$ của v1). Đồng thời, toàn bộ 14/14 mô-đun phần mềm và lõi AI (MuJoCo, Servo, IMU, Encoders, Battery, Bridge, OpenVLA wrapper, 4 loại bộ nhớ, Safety, EventBus, Sleep) vượt qua kiểm thử tích hợp trong $15.7\text{ s}$, và mô hình ngôn ngữ cục bộ \texttt{Qwen2.5-1.5B-Instruct} vận hành thực tế trên GPU GTX 1060 6GB ở tốc độ $7.6\text{ tok/s}$ với $3.4\text{ GB}$ VRAM.
 
 \begin{table}[htbp]
 \centering
@@ -674,34 +674,34 @@ Trước khi mở rộng sang LCVN, các thành phần nền tảng của nhân 
 \label{tab:rx238_core_results}
 \renewcommand{\arraystretch}{1.15}
 \small
-\begin{tabularx}{\textwidth}{@{} >{\bfseries}p{3.4cm} p{3.6cm} p{3.6cm} X @{}}
+\begin{tabularx}{\textwidth}{@{} >{\bfseries\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X @{}}
 \toprule
 \rowcolor{bkgray}
 Thành phần & Chỉ số trước / Baseline & Chỉ số sau cải tiến & Nhận xét kỹ thuật \\
 \midrule
-PPO Walking (MuJoCo) & v1: $0.230\text{ m}$ avg, hay đi ngược (min $-0.057\text{ m}$) & \textbf{v4: $0.304\text{ m}$ avg}, max $0.342\text{ m}$, min $+0.222\text{ m}$ & Tăng $+32\%$ quãng đường, $100\%$ tiến thẳng, reward $1,509$. \\
+PPO Walking (MuJoCo) & v1: $0.230\text{ m}$ avg, hay đi ngược (min $-0.057\text{ m}$) & v4: $0.304\text{ m}$ avg, max $0.342\text{ m}$, min $+0.222\text{ m}$ & Tăng $+32\%$ quãng đường, $100\%$ tiến thẳng, reward $1,509$. \\
 \midrule
-Residual RL v9 (50 Hz ESP32-S3) & CPG Stress: $33.3\%$ ngã, $0.336\text{ m}/10\text{ s}$, nghiêng $17.78^\circ$ & \textbf{v9 Stress: $0\%$ ngã}, $0.408\text{ m}/10\text{ s}$, nghiêng $8.18^\circ$ & Khuỵu sâu $38^\circ$ + Virtual Encoder 51-dim; Nominal $0.481\text{ m}$, nghiêng $4.09^\circ$. \\
+Residual RL v9 (50 Hz ESP32-S3) & CPG Stress: $33.3\%$ ngã, $0.336\text{ m}/10\text{ s}$, nghiêng $17.78^\circ$ & v9 Stress: $0\%$ ngã, $0.408\text{ m}/10\text{ s}$, nghiêng $8.18^\circ$ & Khuỵu sâu $38^\circ$ + Virtual Encoder 51-dim; Nominal $0.481\text{ m}$, nghiêng $4.09^\circ$. \\
 \midrule
-NaVILA 8B (Colab A100) & Zero-shot: $1.79\text{ s}$, $17.43\text{ GiB}$ VRAM & \textbf{LoRA SFT}: loss $1.1728 \rightarrow 0.402$, latency $1.82\text{ s}$ & Hội tụ tốt trên ảnh FPV $0.364\text{ m}$; cần tối ưu tốc độ ở GĐ2. \\
+NaVILA 8B (Colab A100) & Zero-shot: $1.79\text{ s}$, $17.43\text{ GiB}$ VRAM & LoRA SFT: loss $1.1728 \rightarrow 0.402$, latency $1.82\text{ s}$ & Hội tụ tốt trên ảnh FPV $0.364\text{ m}$; cần tối ưu tốc độ ở GĐ2. \\
 \midrule
 Qwen2.5-1.5B (GTX 1060) & --- & Load $10.1\text{ s}$, $3.4\text{ GB}$ VRAM, $7.6\text{ tok/s}$ & Chạy được pipeline ngôn ngữ cục bộ không cần Cloud. \\
 \midrule
-Kiểm thử tích hợp & --- & \textbf{14/14 mô-đun PASSED} ($15.7\text{ s}$) & Đảm bảo ổn định hệ thống trước khi chạy phần cứng thật. \\
+Kiểm thử tích hợp & --- & 14/14 mô-đun PASSED ($15.7\text{ s}$) & Đảm bảo ổn định hệ thống trước khi chạy phần cứng thật. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Trên nền hình học in 3D cập nhật ($1.80\text{ kg}$, gối $90^\circ$, háng $45^\circ$, \texttt{ankle\_pitch} $[-45^\circ, +50^\circ]$), nhóm tiếp tục huấn luyện các thế hệ chính sách \textbf{Residual RL} (\texttt{v4} $\rightarrow$ \texttt{v7} $\rightarrow$ \texttt{v9}) kết hợp bộ dao động CPG và lớp \textit{Virtual Encoder} 51 chiều đồng bộ 1:1 với firmware ESP32-S3. Bảng~\ref{tab:rx238_residual_v9} đối chiếu kết quả định lượng trong MuJoCo ($500$ bước $= 10\text{ s}$ ở $50\text{ Hz}$, trích từ \texttt{best\_metrics.json}) giữa CPG Baseline, Residual RL \texttt{v7} ($25,000$ bước) và phiên bản chốt \textbf{Residual RL \texttt{v9}} ($225,000$ bước, dáng khuỵu sâu $38^\circ$, hỗ trợ đa lệnh đứng yên/đi thẳng/rẽ).
+Trên nền hình học in 3D cập nhật ($1.80\text{ kg}$, gối $90^\circ$, háng $45^\circ$, \texttt{ankle\_pitch} $[-45^\circ, +50^\circ]$), nhóm tiếp tục huấn luyện các thế hệ chính sách Residual RL (\texttt{v4} $\rightarrow$ \texttt{v7} $\rightarrow$ \texttt{v9}) kết hợp bộ dao động CPG và lớp Virtual Encoder 51 chiều đồng bộ 1:1 với firmware ESP32-S3. Bảng~\ref{tab:rx238_residual_v9} đối chiếu kết quả định lượng trong MuJoCo ($500$ bước $= 10\text{ s}$ ở $50\text{ Hz}$, trích từ \texttt{best\_metrics.json}) giữa CPG Baseline, Residual RL \texttt{v7} ($25,000$ bước) và phiên bản chốt Residual RL \texttt{v9} ($225,000$ bước, dáng khuỵu sâu $38^\circ$, hỗ trợ đa lệnh đứng yên/đi thẳng/rẽ).
 
 \begin{table}[htbp]
 \centering
-\caption{So sánh định lượng CPG Baseline, Residual RL \texttt{v7} và \textbf{Residual RL \texttt{v9}} trên Digital Twin MuJoCo ($500$ bước $= 10\text{ s}$ ở $50\text{ Hz}$).}
+\caption{So sánh định lượng CPG Baseline, Residual RL \texttt{v7} và Residual RL \texttt{v9} trên Digital Twin MuJoCo ($500$ bước $= 10\text{ s}$ ở $50\text{ Hz}$).}
 \label{tab:rx238_residual_v9}
 \renewcommand{\arraystretch}{1.15}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\begin{tabularx}{\textwidth}{@{} >{\bfseries}p{2.2cm} X c c c c c @{}}
+\begin{tabularx}{\textwidth}{@{} >{\bfseries}p{2.2cm} >{\raggedright\arraybackslash}X c c c c c @{}}
 \toprule
 \rowcolor{bkgray}
 Kịch bản & Bộ điều khiển & Bước sống & Tỷ lệ ngã $\downarrow$ & $\Delta x / 10\text{ s}$ $\uparrow$ & Nghiêng max $\downarrow$ & Điểm Return $\uparrow$ \\
@@ -709,17 +709,17 @@ Kịch bản & Bộ điều khiển & Bước sống & Tỷ lệ ngã $\downarro
 \multirow{3}{*}{\makecell[l]{Nominal\\(sàn chuẩn)}}
  & CPG Baseline (\texttt{v9}) & 500.0 & $0.0\%$ & $0.477\text{ m}$ & $\mathbf{3.94^\circ}$ & 1,982.8 \\
  & Residual RL \texttt{v7} (25k) & 500.0 & $0.0\%$ & $0.359\text{ m}$ & $12.67^\circ$ & 1,867.3 \\
- & \textbf{Residual RL \texttt{v9} (225k)} & \textbf{500.0} & $\mathbf{0.0\%}$ & $\mathbf{0.481\text{ m}}$ & $4.09^\circ$ & 1,980.1 \\
+ & Residual RL \texttt{v9} (225k) & \textbf{500.0} & $\mathbf{0.0\%}$ & $\mathbf{0.481\text{ m}}$ & $4.09^\circ$ & 1,980.1 \\
 \midrule
 \multirow{3}{*}{\makecell[l]{Stress\\(Full DR +\\đẩy nhiễu)}}
  & CPG Baseline (\texttt{v9}) & 476.0 & $33.3\%$ & $0.336\text{ m}$ & $17.78^\circ$ & 1,818.1 \\
  & Residual RL \texttt{v7} (25k) & 500.0 & $0.0\%$ & $\mathbf{0.494\text{ m}}$ & $9.77^\circ$ & 1,930.2 \\
- & \textbf{Residual RL \texttt{v9} (225k)} & \textbf{500.0} & $\mathbf{0.0\%}$ & $0.408\text{ m}$ & $\mathbf{8.18^\circ}$ & \textbf{1,931.4} \\
+ & Residual RL \texttt{v9} (225k) & \textbf{500.0} & $\mathbf{0.0\%}$ & $0.408\text{ m}$ & $\mathbf{8.18^\circ}$ & \textbf{1,931.4} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Kết quả tại Bảng~\ref{tab:rx238_residual_v9} cho thấy bước tiến quyết định của \textbf{Residual RL \texttt{v9}} (điểm tuyển chọn \texttt{selection\_score} $= 611.01$ so với Baseline $589.65$ và \texttt{v7} $606.67$). Thứ nhất, dáng khuỵu sâu $38^\circ$ ở \texttt{v9} giúp giảm độ nghiêng thân cực đại trong điều kiện Nominal từ $12.67^\circ$ (\texttt{v7}) xuống chỉ còn \textbf{$4.09^\circ$} (giảm \textbf{$3.1\times$}, giữ $\text{roll} \le 4.0^\circ$ và $\text{pitch} \le 3.5^\circ$), trực tiếp ổn định khung hình \texttt{head\_cam} ở độ cao $0.364\text{ m}$ cho Thách thức C3. Thứ hai, dưới kịch bản Stress (Full Domain Randomization kèm đẩy nhiễu ngoại lực), CPG thuần bị ngã tới \textbf{$33.3\%$} và nghiêng mạnh $17.78^\circ$, trong khi \textbf{Residual RL \texttt{v9}} hoàn tất $500/500$ bước với \textbf{$0.0\%$ ngã}, tăng quãng đường di chuyển $+21.4\%$ ($0.336 \rightarrow 0.408\text{ m}$) và cắt giảm độ nghiêng cực đại hơn \textbf{$2.17\times$} xuống còn $8.18^\circ$. Hình~\ref{fig:rx238_mujoco_walk} minh họa trực quan chuỗi khung hình bước đi của RX238 trong môi trường mô phỏng MuJoCo trên thiết kế hình học đã hiệu chỉnh.
+Kết quả tại Bảng~\ref{tab:rx238_residual_v9} cho thấy bước tiến quyết định của Residual RL \texttt{v9} (điểm tuyển chọn \texttt{selection\_score} $= 611.01$ so với Baseline $589.65$ và \texttt{v7} $606.67$). Thứ nhất, dáng khuỵu sâu $38^\circ$ ở \texttt{v9} giúp giảm độ nghiêng thân cực đại trong điều kiện Nominal từ $12.67^\circ$ (\texttt{v7}) xuống chỉ còn $4.09^\circ$ (giảm $3.1\times$, giữ $\text{roll} \le 4.0^\circ$ và $\text{pitch} \le 3.5^\circ$), trực tiếp ổn định khung hình \texttt{head\_cam} ở độ cao $0.364\text{ m}$ cho Thách thức C3. Thứ hai, dưới kịch bản Stress (Full Domain Randomization kèm đẩy nhiễu ngoại lực), CPG thuần bị ngã tới $33.3\%$ và nghiêng mạnh $17.78^\circ$, trong khi Residual RL \texttt{v9} hoàn tất $500/500$ bước với $0.0\%$ ngã, tăng quãng đường di chuyển $+21.4\%$ ($0.336 \rightarrow 0.408\text{ m}$) và cắt giảm độ nghiêng cực đại hơn $2.17\times$ xuống còn $8.18^\circ$. Hình~\ref{fig:rx238_mujoco_walk} minh họa trực quan chuỗi khung hình bước đi của RX238 trong môi trường mô phỏng MuJoCo trên thiết kế hình học đã hiệu chỉnh.
 
 \begin{figure}[htbp]
 \centering
@@ -761,7 +761,7 @@ Kết quả tại Bảng~\ref{tab:rx238_residual_v9} cho thấy bước tiến q
 
 \subsection{Thực nghiệm Hiệu chuẩn Tỷ lệ Bước (C2) và Robot thật RX238 đi ngoài đời thực (C3)}
 
-Để trả lời định lượng cho \textbf{Thách thức C2} (chuyển giao tỷ lệ bước đi từ tập nhỏ dữ liệu mô phỏng thay vì đo đạc thủ công) và \textbf{Thách thức C3} (đánh giá khoảng cách góc nhìn $0.364\text{ m}$ cùng dao động thân/trôi góc IMU trên phần cứng thật), Bảng~\ref{tab:c2_c3_real} thiết lập khung đo đạc thống nhất giữa mô phỏng MuJoCo (\texttt{Rx238Sim}, đã chốt đầy đủ số liệu từ Residual RL \texttt{v9}) và phần cứng \textbf{RX238 bước đi thực tế ngoài đời thực}. Các giá trị $\Delta x$, $\Delta\psi$, biên độ dao động và trôi góc được đo theo cùng một kịch bản lệnh (số chu kỳ bước/rẽ cố định, mặt sàn phẳng trong phòng thí nghiệm), qua đó cho phép so sánh trực tiếp giữa hai miền.
+Để trả lời định lượng cho Thách thức C2 (chuyển giao tỷ lệ bước đi từ tập nhỏ dữ liệu mô phỏng thay vì đo đạc thủ công) và Thách thức C3 (đánh giá khoảng cách góc nhìn $0.364\text{ m}$ cùng dao động thân/trôi góc IMU trên phần cứng thật), Bảng~\ref{tab:c2_c3_real} thiết lập khung đo đạc thống nhất giữa mô phỏng MuJoCo (\texttt{Rx238Sim}, đã chốt đầy đủ số liệu từ Residual RL \texttt{v9}) và phần cứng RX238 bước đi thực tế ngoài đời thực. Các giá trị $\Delta x$, $\Delta\psi$, biên độ dao động và trôi góc được đo theo cùng một kịch bản lệnh (số chu kỳ bước/rẽ cố định, mặt sàn phẳng trong phòng thí nghiệm), qua đó cho phép so sánh trực tiếp giữa hai miền.
 
 \begin{table}[htbp]
 \centering
@@ -769,7 +769,7 @@ Kết quả tại Bảng~\ref{tab:rx238_residual_v9} cho thấy bước tiến q
 \label{tab:c2_c3_real}
 \renewcommand{\arraystretch}{1.2}
 \footnotesize
-\begin{tabularx}{\textwidth}{@{} >{\bfseries}p{3.0cm} >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}X @{}}
+\begin{tabularx}{\textwidth}{@{} >{\bfseries\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X @{}}
 \toprule
 \rowcolor{bkgray}
 Kịch bản đánh giá & Định lượng MuJoCo (\texttt{Rx238Sim} v9) & Kiểm chứng thực tế RX238 (định tính) & Phân tích Sim-to-Real Gap (C2 \& C3) \\
@@ -790,8 +790,8 @@ Trôi góc hướng IMU sau $30\text{ s}$ (Yaw Drift) & Chế độ \texttt{firm
 \end{minipage}
 \end{table}
 
-Về \textbf{C2}, quy trình hiệu chuẩn tỷ lệ bước trong báo cáo này sử dụng chính mô hình \texttt{Rx238Sim} như một nguồn sinh dữ liệu lặp lại: thay vì đo thủ công từng bước trên sàn (tốn thời gian và nhạy với sai số đặt robot ban đầu), nhóm cho robot thực thi $N$ chu kỳ đi thẳng và $M$ chu kỳ rẽ trong mô phỏng, ghi nhận độ dời tịnh tiến $\Delta x_{\text{sim}}$ và góc quay $\Delta\psi_{\text{sim}}$ từ trạng thái thân robot, rồi nội suy thành hệ số bước dùng cho bộ phân giải hành động ngôn ngữ. Cách tiếp cận này cho phép thu một tập mẫu nhỏ nhưng có thể tái lập để ước lượng tỷ lệ bước, đồng thời tách biệt sai số ``hình học lệnh'' khỏi sai số phần cứng. Khi đối chiếu với $\Delta x_{\text{real}}$ và $\Delta\psi_{\text{real}}$ đo trên RX238 thật (Bảng~\ref{tab:c2_c3_real}), độ lệch giữa hai miền chính là biên Sim-to-Real Gap của tham số bước; phần lệch này được dùng làm biên hiệu chỉnh khi ánh xạ hành động rời rạc sang xung điều khiển servo.
+Về C2, quy trình hiệu chuẩn tỷ lệ bước trong báo cáo này sử dụng chính mô hình \texttt{Rx238Sim} như một nguồn sinh dữ liệu lặp lại: thay vì đo thủ công từng bước trên sàn (tốn thời gian và nhạy với sai số đặt robot ban đầu), nhóm cho robot thực thi $N$ chu kỳ đi thẳng và $M$ chu kỳ rẽ trong mô phỏng, ghi nhận độ dời tịnh tiến $\Delta x_{\text{sim}}$ và góc quay $\Delta\psi_{\text{sim}}$ từ trạng thái thân robot, rồi nội suy thành hệ số bước dùng cho bộ phân giải hành động ngôn ngữ. Cách tiếp cận này cho phép thu một tập mẫu nhỏ nhưng có thể tái lập để ước lượng tỷ lệ bước, đồng thời tách biệt sai số ``hình học lệnh'' khỏi sai số phần cứng. Khi đối chiếu với $\Delta x_{\text{real}}$ và $\Delta\psi_{\text{real}}$ đo trên RX238 thật (Bảng~\ref{tab:c2_c3_real}), độ lệch giữa hai miền chính là biên Sim-to-Real Gap của tham số bước; phần lệch này được dùng làm biên hiệu chỉnh khi ánh xạ hành động rời rạc sang xung điều khiển servo.
 
-Về \textbf{C3}, kết quả đo trên phần cứng cho thấy hai nguồn nhiễu vật lý chi phối chất lượng triển khai hơn là sai số hình học thuần túy. Thứ nhất, dao động pitch/roll của thân trong lúc chuyển pha chân làm đỉnh camera \texttt{head\_cam} ở độ cao $0.364\text{ m}$ dao động theo đòn bẩy thân, khiến trường nhìn FPV bị rung và thay đổi góc nhìn tương đối với mặt phẳng sàn; với pipeline NaVILA phụ thuộc ảnh egocentric, nhiễu này làm tăng phân kỳ giữa khung hình thật và phân phối khung hình quan sát trong dữ liệu mô phỏng. Thứ hai, trôi góc yaw của MPU6050 sau khoảng $30\text{ s}$ tạo sai lệch hướng tích lũy giữa góc thân ước lượng và hướng thực tế, trong khi nhánh \texttt{firmware} trong mô phỏng không tái hiện đầy đủ đặc tính trôi này. Hai yếu tố trên giải thích vì sao tỷ lệ bước hiệu chuẩn trong mô phỏng chỉ nên dùng làm điểm khởi tạo, còn triển khai thực tế cần bổ sung cơ chế bù trôi (bộ lọc bổ sung/Madgwick) và đánh giá lại theo chu kỳ ngắn.
+Về C3, kết quả đo trên phần cứng cho thấy hai nguồn nhiễu vật lý chi phối chất lượng triển khai hơn là sai số hình học thuần túy. Thứ nhất, dao động pitch/roll của thân trong lúc chuyển pha chân làm đỉnh camera \texttt{head\_cam} ở độ cao $0.364\text{ m}$ dao động theo đòn bẩy thân, khiến trường nhìn FPV bị rung và thay đổi góc nhìn tương đối với mặt phẳng sàn; với pipeline NaVILA phụ thuộc ảnh egocentric, nhiễu này làm tăng phân kỳ giữa khung hình thật và phân phối khung hình quan sát trong dữ liệu mô phỏng. Thứ hai, trôi góc yaw của MPU6050 sau khoảng $30\text{ s}$ tạo sai lệch hướng tích lũy giữa góc thân ước lượng và hướng thực tế, trong khi nhánh \texttt{firmware} trong mô phỏng không tái hiện đầy đủ đặc tính trôi này. Hai yếu tố trên giải thích vì sao tỷ lệ bước hiệu chuẩn trong mô phỏng chỉ nên dùng làm điểm khởi tạo, còn triển khai thực tế cần bổ sung cơ chế bù trôi (bộ lọc bổ sung/Madgwick) và đánh giá lại theo chu kỳ ngắn.
 
 Một hệ quả quan trọng khác của C3 là toàn bộ cụm chân RX238 vận hành theo điều khiển servo vòng hở (open-loop): lệnh PWM chỉ quy định góc mục tiêu, không có phản hồi vị trí hay mô-men thực tế từ MG995. Do đó, các hiện tượng như độ rơ bánh răng, tải không đối xứng giữa hai chân và ma sát đế chân biến thiên theo bề mặt sẽ không được khép vòng, làm sai số $\Delta x$ và $\Delta\psi$ tích lũy theo số chu kỳ bước. Đây là nguyên nhân cơ học trực tiếp làm khoảng cách Sim-to-Real Gap ở Bảng~\ref{tab:c2_c3_real} không thể triệt tiêu chỉ bằng hiệu chuẩn hình học trong mô phỏng, và cũng là lý do các thí nghiệm C3 trong giai đoạn này được giới hạn ở đi thẳng/rẽ trên sàn phẳng để cô lập nguồn sai số trước khi chuyển sang kịch bản điều hướng FPV khép vòng.
