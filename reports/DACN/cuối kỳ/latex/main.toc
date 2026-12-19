@@ -4,7 +4,7 @@
 \contentsline {chapter}{Tóm tắt}{iii}{chapter*.3}%
 \contentsline {chapter}{Abstract}{v}{chapter*.4}%
 \contentsline {chapter}{Bảng phân công nhiệm vụ nhóm}{vi}{chapter*.5}%
-\contentsline {chapter}{Danh mục từ viết tắt}{xiv}{chapter*.10}%
+\contentsline {chapter}{Danh mục từ viết tắt}{xv}{chapter*.10}%
 \contentsline {chapter}{\numberline {1}Tổng quan đề tài và Các vấn đề thách thức}{1}{chapter.1}%
 \contentsline {section}{\numberline {1.1}Đặt vấn đề và Lộ trình nghiên cứu của nhóm}{1}{section.1.1}%
 \contentsline {section}{\numberline {1.2}Ba vấn đề thách thức cốt lõi}{2}{section.1.2}%
@@ -67,6 +67,7 @@
 \contentsline {subsection}{\numberline {5.5.2}Thực nghiệm Hiệu chuẩn Tỷ lệ Bước (C2) và Robot thật RX238 đi ngoài đời thực (C3)}{67}{subsection.5.5.2}%
 \contentsline {chapter}{\numberline {6}Kết luận và Kế hoạch cho Giai đoạn sau}{70}{chapter.6}%
 \contentsline {section}{\numberline {6.1}Tổng kết kết quả Đồ án Chuyên ngành}{70}{section.6.1}%
-\contentsline {section}{\numberline {6.2}Kế hoạch phát triển cho Giai đoạn 2 (Đồ án Tốt nghiệp)}{72}{section.6.2}%
-\contentsline {section}{\numberline {6.3}Lộ trình Triển khai, Chỉ tiêu Định lượng (KPI) và Quản trị Rủi ro cho Giai đoạn 2}{73}{section.6.3}%
-\contentsline {chapter}{Tài liệu tham khảo}{75}{section*.52}%
+\contentsline {section}{\numberline {6.2}Mục tiêu Giai đoạn 2 (Đồ án Tốt nghiệp): Robot hình người ``Nhìn -- Suy nghĩ -- Trò chuyện -- Tự hành''}{72}{section.6.2}%
+\contentsline {section}{\numberline {6.3}Chỉ tiêu Định lượng (KPI) và Điểm dừng Nghiên cứu}{73}{section.6.3}%
+\contentsline {section}{\numberline {6.4}Kế hoạch Triển khai Chi tiết (16 tuần) và Quản trị Rủi ro}{74}{section.6.4}%
+\contentsline {chapter}{Tài liệu tham khảo}{76}{section*.52}%
