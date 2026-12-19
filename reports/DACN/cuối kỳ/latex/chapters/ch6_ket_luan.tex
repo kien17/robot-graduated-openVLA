@@ -40,3 +40,31 @@ Dựa trên các kết quả định lượng và những khoảng trống kỹ 
 \textbf{Mũi nhọn 3 --- Nâng cấp phần cứng (phản hồi khớp, IMU) và Mở rộng PPO Sim-to-Real:} Ở tầng phần cứng RX238, nhóm sẽ thay thế thuật toán tích phân gyro đơn thuần trên firmware \texttt{Humanoid17} bằng \textbf{bộ lọc bù / Madgwick} kết hợp gia tốc kế của MPU6050 để triệt tiêu hiện tượng trôi góc hướng, đồng thời nâng cấp các khớp chân chịu tải sang \textbf{servo có tín hiệu phản hồi vị trí/tải} (cắm trực tiếp vào lớp giao diện phản hồi đã trừu tượng hóa sẵn mà không phải sửa kiến trúc tầng trên) hoặc bổ sung cảm biến tiếp xúc bàn chân. Trên mô phỏng MuJoCo, nhóm mở rộng huấn luyện \textbf{Goal-Conditioned PPO} quy mô $1\text{M--}10\text{M}$ bước để thay thế hoàn toàn cơ chế dịch chuyển thân (\texttt{root\_delta}) bằng động lực học tiếp xúc chân thuần túy, hướng tới chuyển giao trực tiếp dáng đi tự ổn định sang robot thật.
 
 \textbf{Mũi nhọn 4 --- Tối ưu tài nguyên và Nhúng biên (Lượng tử hóa thực \& Chưng cất tri thức):} Nhằm đưa hệ thống từ GPU đám mây A100 xuống vận hành thời gian thực ($1\text{--}2\text{ Hz}$) trên phần cứng cục bộ tầm trung, nhóm sẽ triển khai lượng tử hóa thực (\texttt{W4A16} / AWQ hoặc phát triển hàm \textit{Action-Token-Aware QVLA} tương thích kiến trúc LLaVA/Qwen-VL) để giảm VRAM từ $\sim 17.4\text{ GiB}$ xuống dưới $6\text{ GiB}$, song song với việc chưng cất tri thức (\textit{Knowledge Distillation}) từ mạng PPO Teacher sang mạng Student MLP/GRU lượng tử hóa Int8 nhúng trực tiếp lên vi điều khiển ESP32-S3. Kết quả đo độ trễ và bộ nhớ của nhánh \textbf{Phase~K} ($7.69\text{ GB}$ VRAM, nhanh hơn $1.32\times$ và nhẹ VRAM hơn $2.12\times$ so với cấu hình 7B) cung cấp cơ sở thực nghiệm trực tiếp cho lộ trình triển khai biên này; trong Giai đoạn~2, nhóm sẽ tiếp tục chạy 2 nhánh tách thành phần (\texttt{ablation\_vlora}, \texttt{ablation\_world}) và đánh giá tổ hợp Phase~K kèm khoảng tin cậy thống kê trên toàn bộ phân tập kiểm định nội bộ (\texttt{val\_seen} $10,806$ và \texttt{val\_unseen} $4,500$ tình huống, thay cho cổng CodaBench Phase~2 đã hết hạn nộp).
+
+\section{Lộ trình Triển khai, Chỉ tiêu Định lượng (KPI) và Quản trị Rủi ro cho Giai đoạn 2}
+\label{sec:phase2_kpi}
+
+Để bảo đảm bốn mũi nhọn nêu trên chuyển hóa thành các mốc kiểm chứng cụ thể trong học kỳ Đồ án Tốt nghiệp (dự kiến 16 tuần), Bảng~\ref{tab:phase2_kpi_roadmap} thiết lập lộ trình triển khai, chỉ tiêu định lượng (KPI), phân công dự kiến giữa ba thành viên cùng các rủi ro kỹ thuật trọng yếu và phương án dự phòng tương ứng.
+
+\begin{table}[htbp]
+\centering
+\caption{Lộ trình triển khai, chỉ tiêu định lượng (KPI) và phương án quản trị rủi ro cho Giai đoạn 2 (Đồ án Tốt nghiệp).}
+\label{tab:phase2_kpi_roadmap}
+\renewcommand{\arraystretch}{1.16}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{} >{\bfseries}p{1.6cm} p{2.7cm} >{\raggedright\arraybackslash}X p{1.8cm} >{\raggedright\arraybackslash}X @{}}
+\toprule
+\rowcolor{bkgray}
+Mốc & Hạng mục chính & Chỉ tiêu định lượng (KPI) & Phụ trách & Rủi ro \& Dự phòng \\
+\midrule
+Tuần 1--4 & Hợp nhất LCVN Bản~1 + Bản~2 \& chạy ablation Phase~K & Đánh giá đủ $15,306$ mẫu \texttt{val\_seen}+\texttt{val\_unseen}; bản hợp nhất vượt mốc đơn lẻ trên \texttt{sacson} ($\ge 41.0$) và giữ \texttt{tartan\_drive} $\ge 60.5$ qua cổng OOF. & Kiên, Lộc & Xung đột phân bố lỗi hai bản $\rightarrow$ dùng trọng số thích nghi theo độ bất định/nguồn có kiểm định OOF. \\
+\midrule
+Tuần 5--8 & Kiến trúc lai Toàn cục--Cục bộ (LCVN + NaVILA/PPO) & Chạy vòng kín ổn định trong MuJoCo trên kịch bản có vật cản động; tỷ lệ hoàn thành mục tiêu vòng kín $\ge 75\%$ và quỹ đạo vận tốc mượt không gây ngã. & Kiên, Bảo & Lệch tần số giữa planner ($1\text{--}2\text{ Hz}$) và locomotion ($50\text{ Hz}$) $\rightarrow$ chèn bộ nội suy vận tốc giới hạn gia tốc. \\
+\midrule
+Tuần 9--12 & Nâng cấp phần cứng RX238 (IMU Madgwick + phản hồi khớp) & Giảm trôi góc yaw MPU6050 sau $30\text{ s}$ xuống $< 2^\circ$; đo định lượng đầy đủ Sim-to-Real Gap ($\Delta x, \Delta\psi$, pitch/roll) trên sàn phòng thí nghiệm. & Bảo, Lộc & Chi phí/thời gian thay servo nối tiếp $\rightarrow$ gắn trước cảm biến tiếp xúc bàn chân + lọc Madgwick, nâng cấp dần khớp hông/gối. \\
+\midrule
+Tuần 13--16 & Tối ưu biên (W4A16/QVLA) \& Demo tổng hợp thực tế & Giảm VRAM suy luận VLM xuống $< 6\text{ GB}$ (đạt $\ge 2\text{--}5\text{ ep/s}$ cục bộ trên GPU tầm trung); demo hoàn chỉnh nhận lệnh ngôn ngữ và tự hành trên RX238 thật. & Cả 3 thành viên & Sụt điểm khi lượng tử hóa 4-bit $\rightarrow$ ưu tiên nhánh 3B Phase~K ($7.69\text{ GB}$ FP16/BF16) hoặc W8A16 bảo toàn độ chính xác. \\
+\bottomrule
+\end{tabularx}
+\end{table}

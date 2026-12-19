@@ -10,7 +10,30 @@ Sự bùng nổ của các mô hình ngôn ngữ lớn (LLM) và thị giác--ng
 
 \textbf{Kiến trúc OpenVLA và giới hạn trong điều hướng robot hình người.} OpenVLA~\cite{kim2024openvla} là mô hình VLA mã nguồn mở tham chiếu gồm khoảng 7 tỷ tham số, xây dựng trên khung Prismatic VLM với bộ mã hóa thị giác hợp nhất (SigLIP + DINOv2) và mô hình ngôn ngữ Llama-2. OpenVLA lượng tử hóa không gian hành động liên tục 7 chiều của cánh tay robot thành 256 nhóm rời rạc (\textit{action tokens}) được gán trực tiếp vào 256 token ít dùng nhất của từ điển ngôn ngữ, cho phép huấn luyện bằng hàm mất mát cross-entropy tự hồi quy chuẩn. Dù đạt hiệu quả cao trên các chuẩn thao tác tay máy (như LIBERO hay BridgeData), OpenVLA bộc lộ ba giới hạn rõ rệt đối với bài toán điều hướng robot hình người: (i) đầu vào chỉ gồm một ảnh tĩnh cục bộ của bàn thao tác, thiếu chuỗi quan sát lịch sử cần thiết cho định vị không gian dài hạn; (ii) đầu ra 7-DoF dành cho vị trí/hướng đầu kẹp (\textit{end-effector delta}), không tương thích với không gian chuyển động hai chân; và (iii) tốc độ suy luận ở mức vài Hz không đáp ứng được yêu cầu điều khiển cân bằng $50\text{ Hz}$ của robot 17-DOF.
 
-\textbf{Kiến trúc nhân NaVILA cho điều hướng robot có chân.} Để khắc phục trực tiếp các giới hạn nêu trên, NaVILA~\cite{cheng2024navila} đề xuất kiến trúc VLA phân cấp hai tầng chuyên biệt cho robot có chân (\textit{legged navigation}). Ở \textit{Tầng 1 (High-Level Vision--Language Planner)}, mô hình kết hợp bộ mã hóa ảnh \texttt{SigLIP-SO400M-Patch14-384}~\cite{zhai2023siglip}, bộ chiếu giảm chiều đa phương thức \texttt{mlp\_downsample} (nén chiều đặc trưng từ 4608 xuống 4096) và mô hình ngôn ngữ \texttt{LLaMA-3-8B}~\cite{dubey2024llama3}. Khác với OpenVLA, NaVILA tiếp nhận chuỗi \textbf{8 khung hình liên tiếp} (7 khung lịch sử và 1 khung hiện tại) cùng câu lệnh tự nhiên để suy luận ra chỉ dẫn điều hướng định lượng dạng văn bản (ví dụ: \textit{``The next action is move forward 50 cm''} hoặc rẽ $15^\circ/30^\circ/45^\circ$). Ở \textit{Tầng 2 (Low-Level Locomotion Policy)}, lệnh điều hướng được chuyển thành vector vận tốc mục tiêu $\mathbf{c} = [v_x, v_y, \omega_z]$ đưa vào chính sách học tăng cường (PPO) chạy ở tần số cao để tạo mô-men/góc khớp giữ thăng bằng. Trong đồ án này, NaVILA đóng vai trò \textbf{nhân nền tảng} giúp nhóm hoàn thiện hạ tầng mô phỏng MuJoCo, tinh chỉnh LoRA~\cite{hu2022lora} trên A100 và giao tiếp vòng kín trước khi mở rộng sang nghiên cứu chuyên sâu trên LCVN.
+\textbf{Kiến trúc nhân NaVILA cho điều hướng robot có chân.} Để khắc phục trực tiếp các giới hạn nêu trên, NaVILA~\cite{cheng2024navila} đề xuất kiến trúc VLA phân cấp hai tầng chuyên biệt cho robot có chân (\textit{legged navigation}). Ở \textit{Tầng 1 (High-Level Vision--Language Planner)}, mô hình kết hợp bộ mã hóa ảnh \texttt{SigLIP-SO400M-Patch14-384}~\cite{zhai2023siglip}, bộ chiếu giảm chiều đa phương thức \texttt{mlp\_downsample} (nén chiều đặc trưng từ 4608 xuống 4096) và mô hình ngôn ngữ \texttt{LLaMA-3-8B}~\cite{dubey2024llama3}. Khác với OpenVLA, NaVILA tiếp nhận chuỗi \textbf{8 khung hình liên tiếp} (7 khung lịch sử và 1 khung hiện tại) cùng câu lệnh tự nhiên để suy luận ra chỉ dẫn điều hướng định lượng dạng văn bản (ví dụ: \textit{``The next action is move forward 50 cm''} hoặc rẽ $15^\circ/30^\circ/45^\circ$). Ở \textit{Tầng 2 (Low-Level Locomotion Policy)}, lệnh điều hướng được chuyển thành vector vận tốc mục tiêu $\mathbf{c} = [v_x, v_y, \omega_z]$ đưa vào chính sách học tăng cường (PPO) chạy ở tần số cao để tạo mô-men/góc khớp giữ thăng bằng. Trong đồ án này, NaVILA đóng vai trò \textbf{nhân nền tảng} giúp nhóm hoàn thiện hạ tầng mô phỏng MuJoCo, tinh chỉnh LoRA~\cite{hu2022lora} trên A100 và giao tiếp vòng kín trước khi mở rộng sang nghiên cứu chuyên sâu trên LCVN. Bảng~\ref{tab:related_work_comparison} tổng hợp đối chiếu các công trình tiêu biểu liên quan trực tiếp đến lộ trình phát triển của đồ án.
+
+\begin{table}[htbp]
+\centering
+\caption{Tổng hợp đối chiếu các công trình nền tảng và nghiên cứu liên quan trong lĩnh vực VLA và điều hướng tự chủ.}
+\label{tab:related_work_comparison}
+\renewcommand{\arraystretch}{1.15}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{} >{\bfseries}p{2.3cm} p{2.4cm} p{2.4cm} c p{1.9cm} >{\raggedright\arraybackslash}X @{}}
+\toprule
+\rowcolor{bkgray}
+Công trình & Đầu vào & Đầu ra hành động & Chế độ & Đa robot & Đặc điểm \& Giới hạn chính \\
+\midrule
+OpenVLA~\cite{kim2024openvla} & 1 ảnh tĩnh + lệnh & 7-DoF tay máy (256 token) & Vòng kín & Tay máy & Tốt cho thao tác; chậm, thiếu bộ nhớ chuỗi cho điều hướng dài. \\
+OpenVLA-OFT~\cite{kim2025openvlaoft} & Ảnh + lệnh + $Q$ queries & Hồi quy liên tục song song & Vòng kín & Tay máy & Tăng tốc mạnh nhờ giải mã song song; nguồn cảm hứng cho Head~B. \\
+NaVILA~\cite{cheng2024navila} & 8 khung FPV + lệnh & Lệnh định lượng $\rightarrow$ PPO & Vòng kín & Robot chân & Phân cấp 2 tầng phù hợp humanoid; mô hình 8B nặng VRAM ($\sim 17.4$\,GiB). \\
+VLN-CE~\cite{krantz2020vlnce} & RGB-D từng bước + lệnh & Hành động rời rạc & Vòng kín & 1 nền tảng & Môi trường liên tục trong nhà; yêu cầu ảnh phản hồi ở mọi bước. \\
+GNM~\cite{shah2023gnm} & Chuỗi RGB + ảnh đích & Quỹ đạo phẳng chuẩn hóa & Vòng kín & Đa robot & Tiền đề điều hướng đa hình thái; không điều kiện hóa ngôn ngữ tự nhiên. \\
+LCVN-Uni~\cite{lcvn2026dataset} & 1 ảnh $I_0$ + 1 lệnh $L$ & Chuỗi $\le 26$ bước & Vòng mở & 5 nguồn & Tự hồi quy chậm, chưa xử lý bất đối xứng FRF và sai lệch tỷ lệ bước. \\
+QVLA~\cite{qvla2026} & Trọng số VLA & Mô hình lượng tử hóa & Nén mô hình & VLA & Lượng tử hóa theo độ nhạy kênh; cần thích nghi riêng cho Qwen-VL/NaVILA. \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \section{Bài báo gốc LCVN và Bài toán Điều hướng Quỹ đạo Mở}
 \label{sec:lcvn_paper}
@@ -74,3 +97,29 @@ Cấu trúc nhân trực tiếp trong~\eqref{eq:lcvn_score} mang lại hai hệ 
 \textbf{Chuyển giao tỷ lệ bước đi và khoảng cách góc nhìn.} Khi chuyển quỹ đạo từ mô hình điều hướng tổng quát sang robot hình người cỡ nhỏ như RX238, hai nguồn sai lệch xuất hiện đồng thời. Về mặt \textit{tỷ lệ hành động} (C2), mỗi nền tảng robot có độ dài sải chân và độ trượt mặt sàn khác nhau; thay vì đo thủ công từng kịch bản, việc dùng mô phỏng vật lý đã hiệu chuẩn để ước lượng nhanh ánh xạ từ tham số bước đi sang độ dịch chuyển thực $(\Delta x, \Delta y, \Delta \psi)$ giúp rút ngắn đáng kể thời gian chuyển giao. Về mặt \textit{góc nhìn và cảm biến} (C3), camera đặt ở độ cao $0.364\text{ m}$ nhìn thấy tỉ lệ phối cảnh mặt sàn và vật cản khác hẳn góc nhìn $1.5\text{ m}$, đồng thời các servo RC vòng hở (MG995/MG90 điều khiển qua mạch PCA9685) không có encoder hồi tiếp góc thực, còn cảm biến IMU MPU6050 nếu chỉ tích phân vận tốc góc gyro sẽ tích lũy sai số trôi góc theo thời gian.
 
 \textbf{Điều khiển vận động cấp thấp (PPO và Sinh quỹ đạo) cùng hướng Tối ưu biên.} Đối với tầng điều khiển khớp $50\text{ Hz}$, nhóm kết hợp hai phương pháp bổ trợ: (i) bộ sinh quỹ đạo động học giải tích tạo các dáng đi và cử chỉ ổn định, dễ kiểm soát trên phần cứng thật; và (ii) thuật toán học tăng cường \textbf{PPO} (\textit{Proximal Policy Optimization})~\cite{schulman2017ppo} tối ưu hàm mục tiêu cắt ngọn (\textit{clipped surrogate objective}) trong môi trường mô phỏng có nhiễu hóa miền (\textit{Domain Randomization}). Về dài hạn cho Giai đoạn 2, nhằm đưa các mô hình VLA/VLM kích thước lớn xuống phần cứng hạn chế tài nguyên, nhóm cũng khảo sát hướng lượng tử hóa theo độ nhạy kênh của \textbf{QVLA}~\cite{qvla2026} (phát hiện sự bất tương thích cấu trúc giữa OpenVLA và NaVILA cũng như hạn chế của lượng tử hóa giả lập) kết hợp chưng cất tri thức sang mạng nhỏ nhúng trên vi điều khiển ESP32-S3.
+
+\section{Cơ sở Toán học của LoRA, Flow Matching và Giải mã MBR}
+\label{sec:math_foundations}
+
+Để tạo nền tảng lý thuyết trực tiếp cho thiết kế mạng và giải mã trong Chương~3 và Chương~5, mục này tóm lược ngắn gọn ba cơ chế toán học trụ cột được vận dụng xuyên suốt báo cáo.
+
+\textbf{Tinh chỉnh thích nghi hạng thấp (LoRA).} Thay vì cập nhật toàn bộ ma trận trọng số tiền huấn luyện $W_0 \in \mathbb{R}^{d \times k}$ của mô hình VLM hàng tỷ tham số, LoRA~\cite{hu2022lora} đóng băng $W_0$ và biểu diễn độ biến thiên trọng số dưới dạng tích hai ma trận hạng thấp $B \in \mathbb{R}^{d \times r}$ và $A \in \mathbb{R}^{r \times k}$ với $r \ll \min(d, k)$:
+\begin{equation}
+    \mathbf{h} = W_0 \mathbf{x} + \frac{\alpha}{r}\, B A \mathbf{x},
+    \label{eq:lora_def}
+\end{equation}
+trong đó $A$ khởi tạo theo phân phối chuẩn, $B = \mathbf{0}$ (đảm bảo đầu ra khởi điểm trùng khớp hoàn toàn với mô hình gốc) và $\alpha$ là hệ số khuếch đại tỷ lệ. Cơ chế này giảm hơn $95\%$ số tham số cần cập nhật và cho phép giữ nguyên đặc trưng không gian đã tiền huấn luyện của bộ mã hóa thị giác ViT khi chỉ tiêm LoRA vào khối ngôn ngữ, đồng thời lý giải sự đánh đổi \textit{plasticity--generalization} khi mở rộng thêm Vision LoRA lên 4 khối cuối ViT ở Phase~K.
+
+\textbf{Tinh chỉnh quỹ đạo bằng Conditional Flow Matching.} Thay vì lấy mẫu nhiều bước nhiễu phức tạp như mô hình khuếch tán truyền thống, Conditional Flow Matching~\cite{lipman2023flow} học trực tiếp một trường vận tốc có điều kiện $v_\theta(\mathbf{x}_\tau, \tau, \mathbf{c})$ vận chuyển phân phối nhiễu $\mathbf{x}_0 \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$ tới phần dư quỹ đạo mục tiêu $\mathbf{x}_1 = \boldsymbol{\tau}_{\text{gt}} - \boldsymbol{\tau}_{\text{base}}$ dọc theo đường nội suy tuyến tính $\mathbf{x}_\tau = (1-\tau)\mathbf{x}_0 + \tau \mathbf{x}_1$ với $\tau \in [0, 1]$:
+\begin{equation}
+    \mathcal{L}_{\text{CFM}}(\theta) = \mathbb{E}_{\tau \sim \mathcal{U}(0,1),\, \mathbf{x}_0,\, \mathbf{x}_1}\!\left[\big\|v_\theta(\mathbf{x}_\tau, \tau, \mathbf{c}) - (\mathbf{x}_1 - \mathbf{x}_0)\big\|_2^2\right].
+    \label{eq:cfm_loss}
+\end{equation}
+Tại thời điểm suy luận, phần dư $\Delta\hat{\boldsymbol{\tau}}$ được tích phân nhanh qua $K$ bước Euler ($\Delta\tau = 1/K$, với $K \in \{4, 8, 10\}$): $\mathbf{x}_{\tau + \Delta\tau} = \mathbf{x}_\tau + \Delta\tau\, v_\theta(\mathbf{x}_\tau, \tau, \mathbf{c})$. Việc khởi tạo lớp chiếu cuối bằng $0$ đảm bảo ở bước khởi đầu $\Delta\hat{\boldsymbol{\tau}} = \mathbf{0}$, bảo toàn tuyệt đối hiệu năng của nhánh nền \texttt{v2\_392} khi \textit{warm-start}.
+
+\textbf{Giải mã tối thiểu hóa rủi ro Bayes (Minimum Bayes Risk --- MBR).} Khi kết hợp nhiều mô hình quỹ đạo (3B, 7B và các bản lật gương Mirror TTA), phép trung bình tọa độ trực tiếp dễ làm mờ khúc cua hoặc tạo ra quỹ đạo trung gian đâm vào vật cản nếu các mô hình bất đồng hướng rẽ (trái vs.\ phải). Giải mã MBR~\cite{kumar2004mbr} khắc phục vấn đề này bằng cách chọn một ứng viên hợp lệ $c^* \in \mathcal{C}$ tối đa hóa kỳ vọng hàm tiện ích $U(c, c')$ (đặt trùng khớp trực tiếp với hàm chấm điểm phi tuyến \texttt{Score} tại Công thức~\eqref{eq:lcvn_score}) trên tập giả thuyết có trọng số $\{w_{c'}\}$:
+\begin{equation}
+    c^* = \arg\max_{c \in \mathcal{C}} \sum_{c' \in \mathcal{C}} w_{c'}\, U(c, c').
+    \label{eq:mbr_theory}
+\end{equation}
+Nhờ trực tiếp tối ưu hóa thước đo đích phi tuyến gồm cả FRF và HTF, MBR bảo toàn hình học khúc cua sắc nét của từng ứng viên đồng thời loại bỏ hiệu quả các dự đoán ngoại lai.
