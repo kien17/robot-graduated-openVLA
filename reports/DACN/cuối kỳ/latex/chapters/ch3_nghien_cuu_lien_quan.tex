@@ -1,0 +1,122 @@
+% ==============================================================================
+% CHƯƠNG 3: CÁC CÔNG TRÌNH NGHIÊN CỨU LIÊN QUAN
+% ==============================================================================
+\chapter{Các Công trình Nghiên cứu Liên quan}
+\label{ch:nghien_cuu_lien_quan}
+
+Chương này hệ thống hóa các hướng nghiên cứu nền tảng có liên hệ trực tiếp đến đề tài, đi từ các mô hình Thị giác - Ngôn ngữ - Hành động (VLA) và kỹ thuật tối ưu tài nguyên, sang bài toán điều hướng đa hình thái cùng các bộ mã hóa nền tảng, trước khi phân tích sâu bài báo gốc LCVN và định vị rõ các đóng góp khác biệt của hệ thống đề xuất.
+
+\section{Mô hình Thị giác - Ngôn ngữ - Hành động (VLA) và Tối ưu tài nguyên}
+
+Hướng tiếp cận Vision-Language-Action (VLA) hợp nhất nhận thức thị giác, hiểu ngôn ngữ tự nhiên và sinh hành động điều khiển robot trong một khung mô hình thống nhất, thay thế chuỗi xử lý rời rạc giữa nhận diện vật thể, lập bản đồ và hoạch định quỹ đạo cổ điển.
+
+OpenVLA~\cite{kim2024openvla} là mô hình VLA mã nguồn mở tham chiếu với quy mô khoảng 7 tỷ tham số, xây dựng trên kiến trúc Prismatic VLM kết hợp bộ mã hóa thị giác hợp nhất (SigLIP và DINOv2) cùng mô hình ngôn ngữ Llama-2. Để học điều khiển trực tiếp trong không gian từ vựng, OpenVLA rời rạc hóa mỗi chiều trong không gian hành động liên tục 7 bậc tự do (7-DoF) của cánh tay thao tác thành 256 khoảng giá trị và ánh xạ chúng vào 256 token ít dùng nhất của từ điển ngôn ngữ, cho phép huấn luyện bằng hàm mất mát cross-entropy tự hồi quy chuẩn. Dù đạt kết quả tốt trên các bộ chuẩn thao tác tay máy, OpenVLA không thể áp dụng trực tiếp cho bài toán điều hướng robot hình người vì ba giới hạn cơ bản:
+\begin{enumerate}
+    \item Thiếu ngữ cảnh thời gian: đầu vào chỉ gồm một ảnh tĩnh cục bộ quan sát bàn thao tác, không lưu giữ chuỗi lịch sử thị giác cần thiết để định vị không gian dọc hành lang dài hoặc nhận diện các mốc đã đi qua.
+    \item Bất tương thích không gian hành động: đầu ra 7-DoF mô tả độ dịch chuyển và góc xoay đầu kẹp cánh tay máy, không ánh xạ trực tiếp sang quỹ đạo di chuyển phẳng hay động lực học cân bằng hai chân.
+    \item Tốc độ suy luận chậm: cơ chế giải mã tự hồi quy từng token chỉ đạt tần số vài Hz, quá thấp so với yêu cầu điều khiển ổn định tư thế 50 Hz trên robot hình người 17-DOF.
+\end{enumerate}
+
+Nhằm tháo gỡ nút thắt tốc độ và độ chính xác của cơ chế rời rạc tự hồi quy, OpenVLA-OFT~\cite{kim2025openvlaoft} đề xuất bộ kỹ thuật tinh chỉnh tối ưu gồm giải mã song song (parallel decoding), gộp khối hành động (action chunking) và hồi quy liên tục với hàm mất mát L1 thay cho phân loại 256 token rời rạc. Cách tiếp cận này giúp tăng thông lượng suy luận lên gấp 25 đến 50 lần so với OpenVLA gốc và đạt tỷ lệ thành công 97.1\% trên chuẩn LIBERO. Cơ chế giải mã song song toàn bộ chuỗi hành động liên tục trong một lượt truyền xuôi là tiền đề kỹ thuật quan trọng cho thiết kế đầu dự đoán song song Head~B trong LCVN Phiên bản 1 của nhóm.
+
+Đối với robot có chân, NaVILA~\cite{cheng2024navila} giải quyết khoảng cách giữa suy luận ngữ nghĩa tần số thấp và điều khiển giữ thăng bằng tần số cao bằng kiến trúc VLA phân cấp hai tầng. Ở tầng lập kế hoạch cấp cao, NaVILA kết hợp bộ mã hóa thị giác \texttt{SigLIP-SO400M}~\cite{zhai2023siglip} với mô hình ngôn ngữ \texttt{LLaMA-3-8B}~\cite{dubey2024llama3}, tiếp nhận chuỗi 8 khung hình góc nhìn thứ nhất (7 khung lịch sử và 1 khung hiện tại) cùng câu lệnh ngôn ngữ để xuất ra chỉ dẫn không gian trung gian dạng văn bản định lượng (như tiến thẳng 50 cm hoặc rẽ theo các góc rời rạc). Ở tầng điều khiển cấp thấp, chỉ dẫn này được chuyển đổi thành lệnh vận tốc đưa xuống chính sách học tăng cường (RL) cho vận động hai chân. Trong lộ trình đồ án, NaVILA đóng vai trò nhân nền tảng giúp nhóm xây dựng hạ tầng mô phỏng, tinh chỉnh LoRA~\cite{hu2022lora} và kiểm chứng vòng điều khiển phân cấp trước khi mở rộng sang bài toán điều hướng quỹ đạo mở LCVN.
+
+Song song với việc thiết kế kiến trúc, chi phí bộ nhớ VRAM của các mô hình VLA 7B đến 8B đặt ra rào cản lớn khi triển khai gần phần cứng biên. QVLA~\cite{qvla2026} đề xuất phương pháp lượng tử hóa theo kênh hướng hành động (action-centric channel-wise quantization), đánh giá độ nhạy của từng kênh trọng số trực tiếp đối với sai số hành động thay vì chỉ dựa trên hàm mất mát ngôn ngữ, nhờ đó cắt giảm mức tiêu thụ VRAM xuống còn khoảng 29.2\% trên OpenVLA-OFT ở bộ chuẩn LIBERO mà vẫn duy trì độ chính xác thao tác. Tuy nhiên, kỹ thuật nén này phụ thuộc chặt vào cấu trúc nội tại của từng họ mô hình và yêu cầu các nhân tính toán bậc thấp tương thích phần cứng để đạt tốc độ thật thay vì chỉ lượng tử hóa giả lập. Điều này thúc đẩy nhóm hướng tới một kiến trúc lõi gọn nhẹ ngay từ thiết kế (như nhánh Qwen2.5-VL-3B kết hợp LoRA và nhánh mạng nhẹ \texttt{RCMG-M}) để kiểm soát trực tiếp mức tiêu thụ VRAM thực tế.
+
+\section{Điều hướng Thị giác - Ngôn ngữ, Đa hình thái và Các mô hình nền tảng}
+
+Bên cạnh các mô hình VLA tổng quát, lĩnh vực điều hướng robot tích lũy hai nhánh nghiên cứu trực tiếp định hình bài toán LCVN: điều hướng theo ngôn ngữ trong môi trường liên tục và điều hướng đa hình thái robot.
+
+VLN-CE~\cite{krantz2020vlnce} mở rộng bài toán điều hướng thị giác - ngôn ngữ từ đồ thị rời rạc sang không gian 3D liên tục, nơi tác tử di chuyển theo các bước ngắn và nhận quan sát RGB-D phản hồi liên tục tại mỗi bước. Dù phản ánh tốt môi trường vật lý trong nhà, thiết lập vòng kín từng bước của VLN-CE giả định tác tử luôn được cập nhật hình ảnh sau mọi hành động và chủ yếu xoay quanh một cấu hình cảm biến, thân máy đơn lẻ, nên chưa đặt ra bài toán hoạch định trọn vẹn quỹ đạo tương lai trong chế độ vòng mở hay thích nghi chéo giữa nhiều thân robot khác nhau.
+
+Ở chiều ngược lại, GNM (General Navigation Model)~\cite{shah2023gnm} chứng minh khả năng huấn luyện một chính sách điều hướng dùng chung cho nhiều nền tảng robot có kích thước, động học và vận tốc khác biệt bằng cách chuẩn hóa đầu ra quỹ đạo phẳng theo đơn vị bước đặc trưng của từng robot. Tuy nhiên, GNM định nghĩa mục tiêu bằng ảnh đích thị giác thay vì câu lệnh ngôn ngữ tự nhiên, nên không giải quyết được bài toán diễn giải ngữ nghĩa phức tạp theo từng chặng đường hay vật mốc mô tả bằng lời.
+
+Để kết nối khoảng trống giữa nhận thức ngôn ngữ, hiểu hình học 3D và tổng quát hóa đa robot, các hệ thống hiện đại dựa mạnh vào các bộ mã hóa nền tảng và lớp điều biến chuyên biệt:
+\begin{itemize}
+    \item \texttt{Qwen2.5-VL}~\cite{bai2025qwen25vl}: mô hình thị giác - ngôn ngữ hỗ trợ xử lý ảnh ở độ phân giải động, bảo toàn tốt tỷ lệ hình học và bố cục vật mốc trong khung cảnh điều hướng, được chọn làm xương sống cho LCVN Phiên bản 1.
+    \item \texttt{DINOv2}~\cite{oquab2024dinov2}: bộ mã hóa thị giác tự giám sát học được biểu diễn không gian và cấu trúc hình học 3D ổn định mà không cần nhãn thủ công, phù hợp làm nhánh trích xuất ảnh cho mô hình nhẹ LCVN Phiên bản 2.
+    \item \texttt{DistilBERT}~\cite{sanh2019distilbert}: phiên bản chưng cất gọn nhẹ của BERT, cho phép mã hóa ngữ nghĩa câu lệnh điều hướng với độ trễ và chi phí bộ nhớ thấp.
+    \item \texttt{Depth-Anything-V2}~\cite{yang2024depthanythingv2}: mô hình ước lượng bản đồ độ sâu từ ảnh đơn có khả năng tổng quát hóa cao giữa cảnh trong nhà và ngoài trời, cung cấp tín hiệu khoảng cách 3D bổ trợ cho suy luận hình học.
+    \item \texttt{DeepSets}~\cite{zaheer2017deepsets} và \texttt{FiLM}~\cite{perez2018film}: hai cơ chế chuẩn cho bài toán tổng hợp tập ngữ cảnh bất biến hoán vị và điều biến đặc trưng theo điều kiện bằng phép biến đổi affine. Trong đồ án này, cả hai được sử dụng để xây dựng và kiểm định nhánh thích nghi theo ngữ cảnh không nhãn của Phiên bản 2, từ đó đối chứng rõ vai trò của neo tỷ lệ trung vị đơn giản hơn.
+\end{itemize}
+
+\section{Bài báo gốc LCVN và Tập dữ liệu \texttt{fly1113/LCVN}}
+\label{sec:lcvn_paper}
+
+Bài báo gốc ``Language-Conditioned World Modeling for Visual Navigation'' (Dong et al., 2026)~\cite{lcvn2026dataset} phát biểu bài toán điều hướng quỹ đạo mở có điều kiện ngôn ngữ (LCVN / WorldNav): chỉ từ một ảnh RGB ban đầu $I_0$ và một câu lệnh tự nhiên $L$, mô hình phải dự đoán toàn bộ chuỗi tối đa 26 bước hành động tương lai $(\Delta x_t, \Delta y_t, \Delta \psi_t)$ trong hệ tọa độ cục bộ của robot mà không có quan sát phản hồi trung gian.
+
+Cùng với bài toán, nhóm tác giả công bố tập dữ liệu \texttt{fly1113/LCVN} với tổng dung lượng 85.31 GB, gồm 39,016 quỹ đạo và 117,048 câu lệnh thu thập trên 5 nền tảng robot thực tế: bốn nguồn trong tập đã thấy (\texttt{recon}, \texttt{sacson}, \texttt{scand}, \texttt{stanford}) và một nguồn ngoài trời tốc độ cao chưa thấy (\texttt{tartan\_drive}). Mỗi quỹ đạo đi kèm ba phong cách mô tả lệnh khác nhau gồm ngắn gọn (concise), chi tiết từng chặng (intricate) và neo theo vật mốc thị giác (landmark-grounded). Cấu trúc phân chia tập dữ liệu được tổng hợp tại Bảng~\ref{tab:lcvn_dataset}.
+
+\begin{table}[htbp]
+\centering
+\caption{Thống kê phân chia tập dữ liệu \texttt{fly1113/LCVN}~\cite{lcvn2026dataset}.}
+\label{tab:lcvn_dataset}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabularx}{\textwidth}{@{} l r r r >{\raggedright\arraybackslash}X @{}}
+\toprule
+\rowcolor{bkgray}
+Phân tập & Số quỹ đạo & Số câu lệnh & Dung lượng & Vai trò sử dụng \\
+\midrule
+\texttt{train} & 28,813 & 86,439 & 57.60 GB & Huấn luyện mô hình đa nguồn (trích xuất theo luồng) \\
+\texttt{val\_seen} & 3,602 & 10,806 & 7.41 GB & Đánh giá 4 nguồn đã thấy (\texttt{recon}, \texttt{sacson}, \texttt{scand}, \texttt{stanford}) \\
+\texttt{val\_unseen} & 1,500 & 4,500 & 20.30 GB & Đánh giá tổng quát hóa sang nguồn chưa thấy (\texttt{tartan\_drive}) \\
+\texttt{test} & 5,101 & 15,303 & N/A & Tập kiểm thử chính thức (nhãn ẩn) \\
+\midrule
+Tổng cộng & 39,016 & 117,048 & 85.31 GB & 5 nền tảng robot, 3 phong cách câu lệnh trên mỗi quỹ đạo \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Về mặt mô hình hóa, bài báo gốc LCVN đề xuất hai nhánh kiến trúc tiêu biểu làm mốc đối chiếu:
+\begin{itemize}
+    \item Nhánh \texttt{LCVN-WM + LCVN-AC}: xây dựng mô hình thế giới khuếch tán (diffusion world model) để dự đoán diễn tiến trạng thái quan sát trong tương lai theo điều kiện ngôn ngữ, kết hợp với tác tử actor-critic trong không gian ẩn (latent actor-critic) nhằm rút trích chuỗi hành động điều hướng.
+    \item Nhánh \texttt{LCVN-Uni}: hợp nhất nhận thức đa phương thức và sinh hành động trong một kiến trúc tự hồi quy đa phương thức thống nhất (unified multimodal autoregressive), dự đoán tuần tự chuỗi bước điều hướng từ ảnh ban đầu và chỉ dẫn ngôn ngữ.
+\end{itemize}
+
+Khi phân tích sâu cơ chế vận hành của hai nhánh mô hình gốc dưới bộ thước đo chấm điểm chính thức WorldNav (tích hợp đồng thời FRF, HTF, SR, ATE và RPE), nhóm nhận diện bốn khoảng trống kỹ thuật cốt lõi chưa được giải quyết triệt để:
+\begin{enumerate}
+    \item Lệch chỉ số bước thời gian làm giảm ATE và RPE: các chiến lược sinh điểm trung gian thưa rồi nội suy hoặc tái lấy mẫu theo khoảng cách cố định làm trượt chỉ số bước $j$ giữa quỹ đạo dự đoán và quỹ đạo chuẩn, trực tiếp đẩy sai số vị trí tuyệt đối (ATE) và sai số tương đối từng bước (RPE) lên cao.
+    \item Nhảy pha góc hướng $\pm 2\pi$ gây phạt nặng trên HTF: biểu diễn góc yaw rời rạc hoặc chuẩn hóa không liên tục quanh biên $\pm\pi$ dễ tạo ra các đoạn rẽ giả ngược dấu khi tổng hợp quỹ đạo, kéo sụt hệ số nhân độ trung thực góc rẽ (HTF).
+    \item Mù trước tính bất đối xứng của phạt độ dài FRF: các hàm mất mát chuẩn (như MSE hoặc cross-entropy đối xứng) xử phạt ngang nhau giữa lỗi đi thiếu và lỗi đi vượt đích, trong khi thước đo FRF phạt hành vi đi quá đích nặng gấp khoảng hai lần so với đi hơi ngắn do đồng thời tăng khoảng cách Fréchet và chịu hệ số cắt giảm $L_{\text{ref}} / L_{\text{pred}}$.
+    \item Suy luận tự hồi quy chậm và thiếu cơ chế thích nghi tỷ lệ bước giữa 5 nguồn robot: việc sinh tuần tự từng bước trong \texttt{LCVN-Uni} làm tăng độ trễ suy luận và tích lũy sai số dọc quỹ đạo, đồng thời một chính sách biên độ bước đồng nhất dễ sinh sai lệch hệ thống nghiêm trọng giữa robot trong nhà bước ngắn (như \texttt{sacson}, \texttt{stanford}) và xe tự hành ngoài trời tốc độ cao (\texttt{tartan\_drive}).
+\end{enumerate}
+
+\section{So sánh Hệ thống đề xuất với các Công trình Liên quan}
+
+Để làm rõ vị trí kỹ thuật của đồ án trong bức tranh nghiên cứu hiện tại, Bảng~\ref{tab:related_work_comparison} đối chiếu trực tiếp các công trình nền tảng, bài báo gốc LCVN và ba cấu phần chính trong hệ thống đề xuất của nhóm: LCVN Phiên bản 1 (\texttt{worldnav/} kèm mở rộng Phase~K), LCVN Phiên bản 2 (\texttt{RCMG-M}) và nền tảng thực thi robot hình người 17-DOF RX238 (Residual RL v9 chạy 50 Hz trên ESP32-S3).
+
+\begin{table}[htbp]
+\centering
+\caption{Đối chiếu hệ thống đề xuất với các công trình VLA, điều hướng đa hình thái và bài báo gốc LCVN.}
+\label{tab:related_work_comparison}
+\renewcommand{\arraystretch}{1.15}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash\hsize=0.95\hsize}X >{\raggedright\arraybackslash\hsize=0.90\hsize}X >{\raggedright\arraybackslash\hsize=1.05\hsize}X l >{\raggedright\arraybackslash\hsize=0.75\hsize}X >{\raggedright\arraybackslash\hsize=1.35\hsize}X @{}}
+\toprule
+\rowcolor{bkgray}
+Công trình / Hệ thống & Đầu vào & Đầu ra hành động & Chế độ & Đa robot & Đặc điểm nổi bật và Giới hạn \\
+\midrule
+OpenVLA~\cite{kim2024openvla} & 1 ảnh tĩnh và câu lệnh & 7-DoF tay máy (256 token rời rạc) & Vòng kín & Tay máy & Tốt cho thao tác; chậm, thiếu bộ nhớ chuỗi cho điều hướng dài. \\
+OpenVLA-OFT~\cite{kim2025openvlaoft} & Ảnh, câu lệnh và truy vấn song song & Khối hành động liên tục (L1) & Vòng kín & Tay máy & Tăng tốc 25 đến 50 lần, LIBERO 97.1\%; chỉ cho thao tác tay máy. \\
+NaVILA~\cite{cheng2024navila} & 8 khung FPV và câu lệnh & Lệnh không gian định lượng xuống RL & Vòng kín & Robot chân & Phân cấp 2 tầng phù hợp humanoid; mô hình 8B tiêu thụ VRAM lớn. \\
+VLN-CE~\cite{krantz2020vlnce} & RGB-D từng bước và câu lệnh & Hành động di chuyển rời rạc & Vòng kín & 1 nền tảng & Môi trường 3D liên tục; đòi hỏi phản hồi cảm biến ở mọi bước. \\
+GNM~\cite{shah2023gnm} & Chuỗi RGB và ảnh đích & Quỹ đạo phẳng chuẩn hóa theo bước & Vòng kín & Đa robot & Tổng quát đa hình thái tốt; không điều kiện hóa ngôn ngữ tự nhiên. \\
+LCVN gốc (\texttt{LCVN-Uni}, \texttt{LCVN-WM})~\cite{lcvn2026dataset} & 1 ảnh $I_0$ và 1 lệnh $L$ & Chuỗi $\le 26$ bước $(\Delta x, \Delta y, \Delta\psi)$ & Vòng mở & 5 nguồn & Đặt chuẩn bài toán; tự hồi quy chậm, mù bất đối xứng FRF và sai lệch tỷ lệ bước. \\
+\midrule
+Đề xuất: LCVN V1 (\texttt{worldnav/} + Phase~K) & 1 ảnh $I_0$ và 1 lệnh $L$ & 26 bước liên tục song song (Head~B + CFM) & Vòng mở & 5 nguồn & Qwen2.5-VL-3B + Vision LoRA + phạt FRF bất đối xứng + \texttt{cross\_scale}; 7.69 GB VRAM, \texttt{sacson} đạt 40.35. \\
+Đề xuất: LCVN V2 (\texttt{RCMG-M}) & 1 ảnh $I_0$, lệnh $L$ và neo $\mu_r$ không nhãn & Quỹ đạo chuẩn hóa và phần dư tỷ lệ $\hat{\delta}_L$ & Vòng mở & Đa nguồn (OOD) & DINOv2 + DistilBERT gọn nhẹ; tách hình học khỏi tỷ lệ bằng neo $\mu_r$, tránh đếm kép tỷ lệ. \\
+Đề xuất: Nền tảng RX238 (Residual RL v9) & Lệnh vận tốc cấp cao và IMU & Góc khớp 17-DOF theo chu kỳ 20 ms & Thời gian thực & Humanoid thật & Digital Twin MuJoCo đồng bộ phần cứng; thực thi cục bộ 50 Hz trên ESP32-S3. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Từ đối chiếu tại Bảng~\ref{tab:related_work_comparison}, hệ thống đề xuất của nhóm tạo ra năm điểm khác biệt và vượt trội rõ rệt so với các phương pháp trước, đặc biệt là bài báo gốc LCVN:
+\begin{enumerate}
+    \item Hồi quy song song Head~B thay cho giải mã tự hồi quy chậm: kế thừa ý tưởng giải mã song song từ OpenVLA-OFT, LCVN Phiên bản 1 xuất trực tiếp đồng thời cả 26 bước hành động liên tục trong một lượt suy luận thay vì sinh tuần tự từng token như \texttt{LCVN-Uni}, vừa loại bỏ sai số trượt chỉ số bước ATE/RPE, vừa giảm mạnh độ trễ suy luận.
+    \item Hàm mất mát nhận thức trực tiếp bất đối xứng FRF và góc yaw liên tục: thay vì dùng hàm mất mát đối xứng truyền thống, hệ thống đưa trực tiếp hệ số phạt đi vượt đích $\beta_{\text{over}} = 2.5$ cùng biểu diễn góc hướng liên tục không nhảy pha $\pm 2\pi$ vào hàm mục tiêu huấn luyện, căn chỉnh trực tiếp hành vi mô hình với cấu trúc nhân FRF và HTF của thước đo WorldNav.
+    \item Cơ chế thích nghi tỷ lệ đa robot song song \texttt{cross\_scale} OOF và neo trung vị không nhãn $\mu_r$ tránh đếm kép tỷ lệ: nhóm giải quyết trực diện chênh lệch biên độ bước giữa 5 nguồn robot bằng hai hướng bổ trợ. Phiên bản 1 áp dụng hiệu chuẩn tỷ lệ ngoài mẫu (\texttt{cross\_scale} OOF) và kiểm chứng sự đánh đổi giữa các miền, trong khi Phiên bản 2 (\texttt{RCMG-M}) tách hoàn toàn hình học quỹ đạo khỏi biên độ bước bằng neo trung vị không nhãn $\mu_r$ kết hợp dự đoán phần dư $\hat{\delta}_L$, loại bỏ lỗi đếm kép tỷ lệ khi chuyển sang nền tảng robot chưa từng thấy.
+    \item Mở rộng Phase~K gọn nhẹ với mức VRAM đỉnh 7.69 GB và lập kỷ lục 40.35 trên \texttt{sacson}: trên xương sống \texttt{Qwen2.5-VL-3B}, sự kết hợp Vision LoRA trên 4 khối cuối ViT, đầu phụ mô hình thế giới và tinh chỉnh quỹ đạo bằng Conditional Flow Matching~\cite{lipman2023flow} chỉ chiếm 7.69 GB VRAM thực tế (chưa bằng một nửa chi phí bộ nhớ của các mô hình 7B đến 8B) nhưng đẩy điểm chuẩn Exact Fréchet trên tập trong nhà khó nhất \texttt{sacson} lên mức kỷ lục 40.35.
+    \item Hiện thực hóa trọn vẹn xuống robot hình người 17-DOF thật chạy cục bộ 50 Hz trên ESP32-S3: khác với phần lớn công trình LCVN hay VLN-CE chỉ dừng ở tập dữ liệu tĩnh hoặc môi trường mô phỏng, nhóm khép kín toàn bộ đường ống xuống phần cứng RX238 thật với mô hình Digital Twin đồng bộ trong MuJoCo và bộ điều khiển Residual RL v9 chạy ổn định 50 Hz ngay trên vi điều khiển ESP32-S3.
+\end{enumerate}

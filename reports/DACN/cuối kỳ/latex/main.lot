@@ -3,32 +3,33 @@
 \addvspace {10\p@ }
 \contentsline {table}{\numberline {1.1}{\ignorespaces Phân định phạm vi thực hiện giữa Giai đoạn 1 (ĐACN) và Giai đoạn 2 (ĐATN).}}{6}{table.caption.15}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {2.1}{\ignorespaces Tổng hợp đối chiếu các công trình nền tảng và nghiên cứu liên quan trong lĩnh vực VLA và điều hướng tự chủ.}}{9}{table.caption.16}%
-\contentsline {table}{\numberline {2.2}{\ignorespaces Thống kê phân chia tập dữ liệu \texttt {fly1113/LCVN}.}}{11}{table.caption.17}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {3.1}{\ignorespaces Phân tích giải tích tính bất đối xứng phạt độ dài của thước đo $\text {FRF}(k)$ theo tỷ số độ dài dự đoán $k = \hat {L}/L$.}}{20}{table.caption.20}%
-\contentsline {table}{\numberline {3.2}{\ignorespaces Đối chiếu triết lý thiết kế giữa LCVN Phiên bản 1 và LCVN Phiên bản 2 (\texttt {RCMG-M}).}}{28}{table.caption.23}%
+\contentsline {table}{\numberline {3.1}{\ignorespaces Thống kê phân chia tập dữ liệu \texttt {fly1113/LCVN}~\cite {lcvn2026dataset}.}}{23}{table.caption.16}%
+\contentsline {table}{\numberline {3.2}{\ignorespaces Đối chiếu hệ thống đề xuất với các công trình VLA, điều hướng đa hình thái và bài báo gốc LCVN.}}{25}{table.caption.17}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {4.1}{\ignorespaces Cấu trúc các mô-đun con của gói \texttt {worldnav/}, tệp trọng tâm và luồng dữ liệu.}}{30}{table.caption.24}%
-\contentsline {table}{\numberline {4.2}{\ignorespaces Tổng hợp công việc hiện thực và sản phẩm kỹ thuật qua từng giai đoạn (Phases A -- K).}}{32}{table.caption.25}%
-\contentsline {table}{\numberline {4.3}{\ignorespaces Tổng hợp cấu hình huấn luyện và tài nguyên của 6 nhánh mô hình LCVN Phiên bản 1 (1 epoch / 86,439 mẫu ngoại trừ \texttt {merged24k} ở 24,000 mẫu).}}{33}{table.caption.26}%
-\contentsline {table}{\numberline {4.4}{\ignorespaces Thông số dáng đi thực tế của bộ điều khiển \texttt {RlWalkController} (trích từ \texttt {gait\_params.json} và giá trị khởi tạo trong mã nguồn).}}{40}{table.caption.27}%
+\contentsline {table}{\numberline {4.1}{\ignorespaces Phân tích giải tích tính bất đối xứng phạt độ dài của thước đo $\text {FRF}(k)$ theo tỷ số độ dài dự đoán $k = \hat {L}/L$.}}{32}{table.caption.20}%
+\contentsline {table}{\numberline {4.2}{\ignorespaces Đối chiếu triết lý thiết kế giữa LCVN Phiên bản 1 và LCVN Phiên bản 2 (\texttt {RCMG-M}).}}{40}{table.caption.23}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {5.1}{\ignorespaces Thí nghiệm đối chiếu mô hình cơ sở đơn tình huống (\texttt {no\_pool}) và bóc tách đóng góp từng thành phần của LCVN Phiên bản 1 (chỉ số \texttt {Score} Exact Fréchet trên 5 nguồn).}}{43}{table.caption.28}%
-\contentsline {table}{\numberline {5.2}{\ignorespaces Kết quả chính thức trên toàn bộ 15,303 tình huống ẩn của tập kiểm tra CodaBench Phase 2 (xác thực tổng quát hóa quy mô lớn).}}{44}{table.caption.29}%
-\contentsline {table}{\numberline {5.3}{\ignorespaces Kết quả Benchmark chi tiết của LCVN Phiên bản 1 qua các pha nâng cấp trên 5 nguồn robot.}}{45}{table.caption.30}%
-\contentsline {table}{\numberline {5.4}{\ignorespaces Thống kê tỷ lệ bước và phạm vi hình học theo từng nguồn robot dùng cho cơ chế \texttt {cross\_scale} (C2).}}{48}{table.caption.32}%
-\contentsline {table}{\numberline {5.5}{\ignorespaces Đối chiếu trực tiếp \texttt {cross\_scale} với \texttt {7b\_tta\_support} trên 5 nguồn robot (Phase H, chỉ số \texttt {Score}).}}{49}{table.caption.33}%
-\contentsline {table}{\numberline {5.6}{\ignorespaces Cấu hình tối ưu cuối cùng Phase I (trích từ \texttt {phase\_i\_metrics\_eval.json}) và không gian tìm kiếm theo từng nguồn robot của LCVN Phiên bản 1.}}{50}{table.caption.34}%
-\contentsline {table}{\numberline {5.7}{\ignorespaces Kết quả kiểm định Out-of-Fold (OOF) và Cổng chấp nhận giữa Phase H, Phase I và Phase I2.}}{53}{table.caption.36}%
-\contentsline {table}{\numberline {5.8}{\ignorespaces Tiến độ hội tụ của nhánh 3B \texttt {phase\_k\_full} qua 1.0 epoch huấn luyện (trích trực tiếp từ \texttt {val\_history.jsonl}, chỉ số \texttt {Score}).}}{55}{table.caption.37}%
-\contentsline {table}{\numberline {5.9}{\ignorespaces Kết quả Exact Fréchet đầy đủ 6 chỉ số của nhánh 3B Phase K (\texttt {best\_seen.pt}) qua các bậc suy luận và tổ hợp trên 5 nguồn robot (so sánh trên cùng bộ hậu xử lý Phase I \texttt {ppi}).}}{55}{table.caption.38}%
-\contentsline {table}{\numberline {5.10}{\ignorespaces Benchmark độ trễ suy luận, thông lượng và mức tiêu thụ VRAM đỉnh thực tế của các nhánh LCVN Phiên bản 1 và cấu hình Flow Matching Phase K trên \texttt {cuda:0}.}}{57}{table.caption.40}%
-\contentsline {table}{\numberline {5.11}{\ignorespaces Kết quả Benchmark 5-robot LOSO của LCVN Phiên bản 2 (\texttt {RCMG-M}) và các biến thể đối chứng (3~seed, 67,077 tập dữ liệu kiểm định).}}{61}{table.caption.42}%
-\contentsline {table}{\numberline {5.12}{\ignorespaces So sánh đa chiều giữa Bài báo gốc LCVN, Phiên bản 1 và Phiên bản 2.}}{64}{table.caption.43}%
-\contentsline {table}{\numberline {5.13}{\ignorespaces Tổng hợp kết quả định lượng các thành phần nền tảng nhân NaVILA -- RX238.}}{66}{table.caption.44}%
-\contentsline {table}{\numberline {5.14}{\ignorespaces So sánh định lượng CPG Baseline, Residual RL \texttt {v7} và Residual RL \texttt {v9} trên Digital Twin MuJoCo ($500$ bước $= 10\text { s}$ ở $50\text { Hz}$).}}{66}{table.caption.45}%
-\contentsline {table}{\numberline {5.15}{\ignorespaces Tổng hợp hiệu chuẩn tỷ lệ bước (C2) trong MuJoCo (\texttt {v9}) và trạng thái kiểm chứng thực tế trên phần cứng RX238 (C3).}}{68}{table.caption.48}%
+\contentsline {table}{\numberline {5.1}{\ignorespaces Cấu trúc các mô-đun con của gói \texttt {worldnav/}, tệp trọng tâm và luồng dữ liệu.}}{42}{table.caption.24}%
+\contentsline {table}{\numberline {5.2}{\ignorespaces Tổng hợp công việc hiện thực và sản phẩm kỹ thuật qua từng giai đoạn (Phases A-K).}}{44}{table.caption.25}%
+\contentsline {table}{\numberline {5.3}{\ignorespaces Tổng hợp cấu hình huấn luyện và tài nguyên của 6 nhánh mô hình LCVN Phiên bản 1 (1 epoch / 86,439 mẫu ngoại trừ \texttt {merged24k} ở 24,000 mẫu).}}{45}{table.caption.26}%
+\contentsline {table}{\numberline {5.4}{\ignorespaces Thông số dáng đi thực tế của bộ điều khiển \texttt {RlWalkController} (trích từ \texttt {gait\_params.json} và giá trị khởi tạo trong mã nguồn).}}{52}{table.caption.27}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {6.1}{\ignorespaces Đối chiếu kết quả đạt được của Đồ án Chuyên ngành theo 3 thách thức cốt lõi.}}{71}{table.caption.49}%
-\contentsline {table}{\numberline {6.2}{\ignorespaces Bảng tổng hợp lộ trình 16 tuần, chỉ tiêu định lượng (KPI), phân công và quản trị rủi ro cho Giai đoạn 2 (Đồ án Tốt nghiệp).}}{75}{table.caption.50}%
+\contentsline {table}{\numberline {6.1}{\ignorespaces Thí nghiệm đối chiếu mô hình cơ sở đơn tình huống (\texttt {no\_pool}) và bóc tách đóng góp từng thành phần của LCVN Phiên bản 1 (chỉ số \texttt {Score} Exact Fréchet trên 5 nguồn).}}{55}{table.caption.28}%
+\contentsline {table}{\numberline {6.2}{\ignorespaces Kết quả chính thức trên toàn bộ 15,303 tình huống ẩn của tập kiểm tra CodaBench Phase 2 (xác thực tổng quát hóa quy mô lớn).}}{56}{table.caption.29}%
+\contentsline {table}{\numberline {6.3}{\ignorespaces Kết quả Benchmark chi tiết của LCVN Phiên bản 1 qua các pha nâng cấp trên 5 nguồn robot.}}{57}{table.caption.30}%
+\contentsline {table}{\numberline {6.4}{\ignorespaces Thống kê tỷ lệ bước và phạm vi hình học theo từng nguồn robot dùng cho cơ chế \texttt {cross\_scale} (C2).}}{60}{table.caption.32}%
+\contentsline {table}{\numberline {6.5}{\ignorespaces Đối chiếu trực tiếp \texttt {cross\_scale} với \texttt {7b\_tta\_support} trên 5 nguồn robot (Phase H, chỉ số \texttt {Score}).}}{61}{table.caption.33}%
+\contentsline {table}{\numberline {6.6}{\ignorespaces Cấu hình tối ưu cuối cùng Phase I (trích từ \texttt {phase\_i\_metrics\_eval.json}) và không gian tìm kiếm theo từng nguồn robot của LCVN Phiên bản 1.}}{62}{table.caption.34}%
+\contentsline {table}{\numberline {6.7}{\ignorespaces Kết quả kiểm định Out-of-Fold (OOF) và Cổng chấp nhận giữa Phase H, Phase I và Phase I2.}}{65}{table.caption.36}%
+\contentsline {table}{\numberline {6.8}{\ignorespaces Tiến độ hội tụ của nhánh 3B \texttt {phase\_k\_full} qua 1.0 epoch huấn luyện (trích trực tiếp từ \texttt {val\_history.jsonl}, chỉ số \texttt {Score}).}}{67}{table.caption.37}%
+\contentsline {table}{\numberline {6.9}{\ignorespaces Kết quả Exact Fréchet đầy đủ 6 chỉ số của nhánh 3B Phase K (\texttt {best\_seen.pt}) qua các bậc suy luận và tổ hợp trên 5 nguồn robot (so sánh trên cùng bộ hậu xử lý Phase I \texttt {ppi}).}}{67}{table.caption.38}%
+\contentsline {table}{\numberline {6.10}{\ignorespaces Benchmark độ trễ suy luận, thông lượng và mức tiêu thụ VRAM đỉnh thực tế của các nhánh LCVN Phiên bản 1 và cấu hình Flow Matching Phase K trên \texttt {cuda:0}.}}{69}{table.caption.40}%
+\contentsline {table}{\numberline {6.11}{\ignorespaces Kết quả Benchmark 5-robot LOSO của LCVN Phiên bản 2 (\texttt {RCMG-M}) và các biến thể đối chứng (3~seed, 67,077 tập dữ liệu kiểm định).}}{73}{table.caption.42}%
+\contentsline {table}{\numberline {6.12}{\ignorespaces So sánh đa chiều giữa Bài báo gốc LCVN, Phiên bản 1 và Phiên bản 2.}}{76}{table.caption.43}%
+\contentsline {table}{\numberline {6.13}{\ignorespaces Tổng hợp kết quả định lượng các thành phần nền tảng nhân NaVILA - RX238.}}{78}{table.caption.44}%
+\contentsline {table}{\numberline {6.14}{\ignorespaces So sánh định lượng CPG Baseline, Residual RL \texttt {v7} và Residual RL \texttt {v9} trên Digital Twin MuJoCo ($500$ bước $= 10\text { s}$ ở $50\text { Hz}$).}}{78}{table.caption.45}%
+\contentsline {table}{\numberline {6.15}{\ignorespaces Tổng hợp hiệu chuẩn tỷ lệ bước (C2) trong MuJoCo (\texttt {v9}) và trạng thái kiểm chứng thực tế trên phần cứng RX238 (C3).}}{80}{table.caption.48}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {7.1}{\ignorespaces Đối chiếu kết quả đạt được của Đồ án Chuyên ngành theo 3 thách thức cốt lõi.}}{83}{table.caption.49}%
+\contentsline {table}{\numberline {7.2}{\ignorespaces Bảng tổng hợp lộ trình 16 tuần, chỉ tiêu định lượng (KPI), phân công và quản trị rủi ro cho Giai đoạn 2 (Đồ án Tốt nghiệp).}}{88}{table.caption.51}%

@@ -2,19 +2,21 @@
 \addvspace {10\p@ }
 \contentsline {figure}{\numberline {1.1}{\ignorespaces Minh họa Thách thức C1: (a) sự khác biệt giữa vòng kín có phản hồi sửa sai và vòng hở chốt toàn bộ quỹ đạo từ $(I_0, L)$; (b) ba cơ chế lỗi chính gồm che khuất góc khuất, bất đối xứng phạt đi thừa/đi thiếu của FRF và trôi/rung hướng quay.}}{3}{figure.caption.12}%
 \contentsline {figure}{\numberline {1.2}{\ignorespaces Minh họa Thách thức C2: (a) sải bước trung vị $s_{\text {src}}$ của 5 nền tảng robot trong LCVN chênh nhau $3.6$ lần; (b) sai lệch quãng đường nghiêm trọng khi áp nhầm tỷ lệ bước của \texttt {stanford} sang \texttt {tartan\_drive} trên cùng chuỗi 10 bước.}}{4}{figure.caption.13}%
-\contentsline {figure}{\numberline {1.3}{\ignorespaces Minh họa Thách thức C3 trên robot RX238: (a) chênh lệch độ cao camera ($0.364\text { m}$ so với $1.0\text {--}1.5\text { m}$) và dao động thân pitch/roll khi bước hai chân; (b) hạn chế vòng hở của 17 servo không có encoder hồi tiếp thật, lớp giả lập Virtual Encoder và hiện tượng trôi góc IMU MPU6050.}}{5}{figure.caption.14}%
+\contentsline {figure}{\numberline {1.3}{\ignorespaces Minh họa Thách thức C3 trên robot RX238: (a) chênh lệch độ cao camera ($0.364\text { m}$ so với $1.0\text {-}1.5\text { m}$) và dao động thân pitch/roll khi bước hai chân; (b) hạn chế vòng hở của 17 servo không có encoder hồi tiếp thật, lớp giả lập Virtual Encoder và hiện tượng trôi góc IMU MPU6050.}}{5}{figure.caption.14}%
 \addvspace {10\p@ }
 \addvspace {10\p@ }
-\contentsline {figure}{\numberline {3.1}{\ignorespaces Kiến trúc tổng thể hệ thống từ nhân NaVILA mở rộng sang 2 phiên bản LCVN, gắn với 3 thách thức cốt lõi (C1--C3) và nền tảng RX238.}}{15}{figure.caption.18}%
-\contentsline {figure}{\numberline {3.2}{\ignorespaces Bản vẽ bố trí hình học 17 khớp servo và tọa độ trục quay trên robot hình người RX238 (phiên bản chuẩn hóa in 3D $1.80\text { kg}$).}}{16}{figure.caption.19}%
-\contentsline {figure}{\numberline {3.3}{\ignorespaces Kiến trúc chi tiết luồng huấn luyện (trái) và luồng suy luận -- kiểm định (phải) của LCVN Phiên bản 1.}}{21}{figure.caption.21}%
-\contentsline {figure}{\numberline {3.4}{\ignorespaces Kiến trúc tổng quan của LCVN Phiên bản 2 (\texttt {RCMG-M}).}}{27}{figure.caption.22}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Kiến trúc tổng thể hệ thống từ nhân NaVILA mở rộng sang 2 phiên bản LCVN, gắn với 3 thách thức cốt lõi (C1-C3) và nền tảng RX238.}}{27}{figure.caption.18}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces Bản vẽ bố trí hình học 17 khớp servo và tọa độ trục quay trên robot hình người RX238 (phiên bản chuẩn hóa in 3D $1.80\text { kg}$).}}{28}{figure.caption.19}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces Kiến trúc chi tiết luồng huấn luyện (trái) và luồng suy luận - kiểm định (phải) của LCVN Phiên bản 1.}}{33}{figure.caption.21}%
+\contentsline {figure}{\numberline {4.4}{\ignorespaces Kiến trúc tổng quan của LCVN Phiên bản 2 (\texttt {RCMG-M}).}}{39}{figure.caption.22}%
 \addvspace {10\p@ }
 \addvspace {10\p@ }
-\contentsline {figure}{\numberline {5.1}{\ignorespaces So sánh điểm tổng hợp (\texttt {Score}) của LCVN Phiên bản 1 qua các pha trên 5 nguồn dữ liệu robot.}}{47}{figure.caption.31}%
-\contentsline {figure}{\numberline {5.2}{\ignorespaces Cặp chỉ số hình học \texttt {FRF} và \texttt {HTF} của cấu hình Phase I trên 5 nguồn robot, sắp xếp theo \texttt {HTF} giảm dần.}}{52}{figure.caption.35}%
-\contentsline {figure}{\numberline {5.3}{\ignorespaces Đối chiếu trực tiếp nhánh 3B Phase K với nhánh nền 3B \texttt {v2\_392} (cùng hậu xử lý Phase I \texttt {ppi}) và tổ hợp 6 mô hình Phase I trên 5 nguồn robot.}}{56}{figure.caption.39}%
-\contentsline {figure}{\numberline {5.4}{\ignorespaces Trực quan hóa định tính quỹ đạo 2D (góc nhìn từ trên xuống, xuất phát tại $(0,0)$, dấu sao đánh dấu đích chuẩn GT) trên bốn tình huống kiểm định thực tế của LCVN Phiên bản 1.}}{58}{figure.caption.41}%
-\contentsline {figure}{\numberline {5.5}{\ignorespaces Trực quan hóa chuỗi khung hình mô phỏng bước đi của robot hình người RX238 trong MuJoCo (nhánh \texttt {Fix/rx238\_Geometry}).}}{67}{figure.caption.46}%
-\contentsline {figure}{\numberline {5.6}{\ignorespaces Kết quả huấn luyện LoRA SFT nhân NaVILA và đánh giá bám quỹ đạo trên Digital Twin RX238.}}{68}{figure.caption.47}%
+\contentsline {figure}{\numberline {6.1}{\ignorespaces So sánh điểm tổng hợp (\texttt {Score}) của LCVN Phiên bản 1 qua các pha trên 5 nguồn dữ liệu robot.}}{59}{figure.caption.31}%
+\contentsline {figure}{\numberline {6.2}{\ignorespaces Cặp chỉ số hình học \texttt {FRF} và \texttt {HTF} của cấu hình Phase I trên 5 nguồn robot, sắp xếp theo \texttt {HTF} giảm dần.}}{64}{figure.caption.35}%
+\contentsline {figure}{\numberline {6.3}{\ignorespaces Đối chiếu trực tiếp nhánh 3B Phase K với nhánh nền 3B \texttt {v2\_392} (cùng hậu xử lý Phase I \texttt {ppi}) và tổ hợp 6 mô hình Phase I trên 5 nguồn robot.}}{68}{figure.caption.39}%
+\contentsline {figure}{\numberline {6.4}{\ignorespaces Trực quan hóa định tính quỹ đạo 2D (góc nhìn từ trên xuống, xuất phát tại $(0,0)$, dấu sao đánh dấu đích chuẩn GT) trên bốn tình huống kiểm định thực tế của LCVN Phiên bản 1.}}{70}{figure.caption.41}%
+\contentsline {figure}{\numberline {6.5}{\ignorespaces Trực quan hóa chuỗi khung hình mô phỏng bước đi của robot hình người RX238 trong MuJoCo (nhánh \texttt {Fix/rx238\_Geometry}).}}{79}{figure.caption.46}%
+\contentsline {figure}{\numberline {6.6}{\ignorespaces Kết quả huấn luyện LoRA SFT nhân NaVILA và đánh giá bám quỹ đạo trên Digital Twin RX238.}}{80}{figure.caption.47}%
 \addvspace {10\p@ }
+\contentsline {figure}{\numberline {7.1}{\ignorespaces Biểu đồ Gantt kế hoạch triển khai 16 tuần Giai đoạn 2 (Đồ án Tốt nghiệp) gồm 8 gói công việc \texttt {WP1}-\texttt {WP8}, phân công nhân sự và giai đoạn chuẩn bị song song.}}{87}{figure.caption.50}%

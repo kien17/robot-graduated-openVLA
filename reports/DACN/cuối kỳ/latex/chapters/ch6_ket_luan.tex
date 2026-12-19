@@ -1,12 +1,12 @@
 % ==============================================================================
-% CHƯƠNG 6: KẾT LUẬN VÀ KẾ HOẠCH CHO GIAI ĐOẠN SAU (ĐỒ ÁN TỐT NGHIỆP)
+% CHƯƠNG 7: KẾT LUẬN VÀ KẾ HOẠCH CHO GIAI ĐOẠN SAU (ĐỒ ÁN TỐT NGHIỆP)
 % ==============================================================================
 \chapter{Kết luận và Kế hoạch cho Giai đoạn sau}
 \label{ch:ket_luan}
 
 \section{Tổng kết kết quả Đồ án Chuyên ngành}
 
-Trong khuôn khổ Đồ án Chuyên ngành (HK261), nhóm đã hoàn thành đúng lộ trình nghiên cứu kế thừa từ OpenVLA, xây dựng nền tảng nhân NaVILA -- RX238, sau đó mở rộng đào sâu sang bài toán điều hướng quỹ đạo mở LCVN với hai phiên bản nâng cấp độc lập gắn liền với ba thách thức cốt lõi C1, C2 và C3. Bảng~\ref{tab:summary_outcomes} đối chiếu trực tiếp mục tiêu đặt ra ở Chương~\ref{ch:tong_quan} với các kết quả định lượng và sản phẩm đã đạt được.
+Trong khuôn khổ Đồ án Chuyên ngành (HK261), nhóm đã hoàn thành đúng lộ trình nghiên cứu kế thừa từ OpenVLA, xây dựng nền tảng nhân NaVILA - RX238, sau đó mở rộng đào sâu sang bài toán điều hướng quỹ đạo mở LCVN với hai phiên bản nâng cấp độc lập gắn liền với ba thách thức cốt lõi C1, C2 và C3. Bảng~\ref{tab:summary_outcomes} đối chiếu trực tiếp mục tiêu đặt ra ở Chương~\ref{ch:tong_quan} với các kết quả định lượng và sản phẩm đã đạt được.
 
 \begin{table}[htbp]
 \centering
@@ -17,9 +17,9 @@ Trong khuôn khổ Đồ án Chuyên ngành (HK261), nhóm đã hoàn thành đ�
 \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash\bfseries}p{3.0cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X @{}}
 \toprule
 \rowcolor{bkgray}
-Thách thức / Mục tiêu & Kết quả đã đạt được (Giai đoạn 1 -- ĐACN) & Giới hạn còn lại chuyển sang GĐ2 \\
+Thách thức / Mục tiêu & Kết quả đã đạt được (Giai đoạn 1 - ĐACN) & Giới hạn còn lại chuyển sang GĐ2 \\
 \midrule
-C1: Nhận diện quỹ đạo \& điểm dừng Open-loop & LCVN Phiên bản 1 (\texttt{worldnav/}, Phases A--K) đạt 60.3181 điểm trên \texttt{tartan\_drive} (\texttt{val\_unseen}, $\text{SR}$ tăng từ $24\%$ lên $43\%$, $\text{HTF}=0.9733$) và được kiểm chứng quy mô lớn trên CodaBench Phase~2 (test ẩn, 15,303 tình huống) với Score 49.52, SR 48.54\%; nhánh mở rộng Phase~K (3B Vision LoRA + World-Model + Flow Matching) hoàn tất 1 epoch (5,403 bước), đạt kỷ lục trên miền trong nhà góc khuất \texttt{sacson} (40.35 với 3B \texttt{phase\_k$\pm$M} + Triplet, vượt cả Phase~I 6 mô hình $38.73$; $39.45$ trên nhật ký bước cuối) với độ trễ thực tế $177.5\text{ ms}$/tình huống ($5.63\text{ ep/s}$, $7.69\text{ GB}$ VRAM); LCVN Phiên bản 2 (RCMG-M) đạt 36.79 Macro-5 Score ($-0.382$ oct $E_{\log}$ vs N) trên $67,077$ tập LOSO ở độ trễ $1.15\text{ ms}$ mỗi truy vấn, kèm bảng đối chiếu với bài báo gốc LCVN-Uni. & Hai phiên bản LCVN chưa được hợp nhất; cảnh trong nhà khuất góc (\texttt{sacson}) vẫn bị giới hạn bởi tính chất open-loop và đơn khung hình. \\
+C1: Nhận diện quỹ đạo \& điểm dừng Open-loop & LCVN Phiên bản 1 (\texttt{worldnav/}, Phases A-K) đạt 60.3181 điểm trên \texttt{tartan\_drive} (\texttt{val\_unseen}, $\text{SR}$ tăng từ $24\%$ lên $43\%$, $\text{HTF}=0.9733$) và được kiểm chứng quy mô lớn trên CodaBench Phase~2 (test ẩn, 15,303 tình huống) với Score 49.52, SR 48.54\%; nhánh mở rộng Phase~K (3B Vision LoRA + World-Model + Flow Matching) hoàn tất 1 epoch (5,403 bước), đạt kỷ lục trên miền trong nhà góc khuất \texttt{sacson} (40.35 với 3B \texttt{phase\_k$\pm$M} + Triplet, vượt cả Phase~I 6 mô hình $38.73$; $39.45$ trên nhật ký bước cuối) với độ trễ thực tế $177.5\text{ ms}$/tình huống ($5.63\text{ ep/s}$, $7.69\text{ GB}$ VRAM); LCVN Phiên bản 2 (RCMG-M) đạt 36.79 Macro-5 Score ($-0.382$ oct $E_{\log}$ vs N) trên $67,077$ tập LOSO ở độ trễ $1.15\text{ ms}$ mỗi truy vấn, kèm bảng đối chiếu với bài báo gốc LCVN-Uni. & Hai phiên bản LCVN chưa được hợp nhất; cảnh trong nhà khuất góc (\texttt{sacson}) vẫn bị giới hạn bởi tính chất open-loop và đơn khung hình. \\
 \midrule
 C2: Chuyển giao tỷ lệ bước đa robot & Phiên bản 1 chứng minh hiệu quả \texttt{cross\_scale} trên 5/5 nguồn; Phiên bản 2 (RCMG-M) thu hồi $84.3\%$ hiệu quả tinh chỉnh có nhãn trên 5-robot LOSO chỉ bằng trung vị không nhãn $\mu_r$ và tránh lỗi đếm kép tỷ lệ của \texttt{N\_shift}; hoàn thiện Digital Twin MuJoCo 50\,Hz (\texttt{Rx238Sim}) thu dữ liệu mô phỏng nhỏ. & Phần dư học sâu $\hat{\delta}_L$ của RCMG-M chưa vượt neo hằng ngoại miền ($0.667$ vs $0.579$ oct $E_{\log}$); cần mở rộng đánh giá chuyển giao sang thêm nhiều hình thái/địa hình thực tế. \\
 \midrule
@@ -28,14 +28,14 @@ C3: Góc nhìn thấp, thiếu phản hồi khớp \& động lực học RX238 
 \end{tabularx}
 \end{table}
 
-\section{Mục tiêu Giai đoạn 2 (Đồ án Tốt nghiệp): Robot hình người ``Nhìn -- Suy nghĩ -- Trò chuyện -- Tự hành''}
+\section{Mục tiêu Giai đoạn 2 (Đồ án Tốt nghiệp): Robot hình người ``Nhìn - Suy nghĩ - Trò chuyện - Tự hành''}
 \label{sec:phase2_plan}
 
-Dựa trên các kết quả định lượng và những khoảng trống kỹ thuật đã nhận diện rõ ở Chương~\ref{ch:thuc_nghiem}, mục tiêu tổng quát của Giai đoạn 2 (Đồ án Tốt nghiệp) không chỉ dừng lại ở bài toán tự di chuyển đơn thuần, mà hướng tới hoàn thiện một tác tử robot hình người trợ lý tự chủ trên nền tảng RX238 có khả năng phối hợp liền mạch giữa nhận thức thị giác, suy luận tư duy, giao tiếp hội thoại tự nhiên và điều hướng -- vận động thực tế. Để đạt được tầm nhìn này, kiến trúc Giai đoạn~2 được tổ chức xoay quanh ba ``bộ não'' chức năng liên kết qua \texttt{EventBus} và Hub WebSocket:
+Dựa trên các kết quả định lượng và những khoảng trống kỹ thuật đã nhận diện rõ ở Chương~\ref{ch:thuc_nghiem}, mục tiêu tổng quát của Giai đoạn 2 (Đồ án Tốt nghiệp) không chỉ dừng lại ở bài toán tự di chuyển đơn thuần, mà hướng tới hoàn thiện một tác tử robot hình người trợ lý tự chủ trên nền tảng RX238 có khả năng phối hợp liền mạch giữa nhận thức thị giác, suy luận tư duy, giao tiếp hội thoại tự nhiên và điều hướng - vận động thực tế. Để đạt được tầm nhìn này, kiến trúc Giai đoạn~2 được tổ chức xoay quanh ba ``bộ não'' chức năng liên kết qua \texttt{EventBus} và Hub WebSocket:
 
-\textbf{1. Bộ não Điều hướng (Navigation Brain --- Hợp nhất LCVN \& Vòng kín):} Kết hợp điểm mạnh bổ trợ của hai phiên bản LCVN đã kiểm chứng ở Mục~\ref{sec:compare_3_versions} --- gồm Phiên bản~1 (\texttt{worldnav/}, tối ưu hình học FRF/HTF, \texttt{cross\_scale}, kiểm định OOF và nhánh 3B Phase~K mạnh về góc khuất trong nhà) với Phiên bản~2 (RCMG-M, phân rã $(U, L, T)$, thích nghi tỷ lệ không nhãn $\mu_r$ và độ trễ $1.15\text{ ms}$) --- thành một Global Planner hợp nhất. Tầng này tiếp tục kết nối với tầng điều khiển cục bộ NaVILA / Local Controller thông qua bộ nội suy vận tốc (\textit{Trajectory Interpolator}) làm mượt $[v_x(t), v_y(t), \omega_z(t)]$ để né vật cản mới xuất hiện mà không gây sốc mô-men quán tính lên thân robot $1.80\text{ kg}$.
+\textbf{1. Bộ não Điều hướng (Navigation Brain: Hợp nhất LCVN \& Vòng kín):} Kết hợp điểm mạnh bổ trợ của hai phiên bản LCVN đã kiểm chứng ở Mục~\ref{sec:compare_3_versions}, gồm Phiên bản~1 (\texttt{worldnav/}, tối ưu hình học FRF/HTF, \texttt{cross\_scale}, kiểm định OOF và nhánh 3B Phase~K mạnh về góc khuất trong nhà) với Phiên bản~2 (RCMG-M, phân rã $(U, L, T)$, thích nghi tỷ lệ không nhãn $\mu_r$ và độ trễ $1.15\text{ ms}$), thành một Global Planner hợp nhất. Tầng này tiếp tục kết nối với tầng điều khiển cục bộ NaVILA / Local Controller thông qua bộ nội suy vận tốc (\textit{Trajectory Interpolator}) làm mượt $[v_x(t), v_y(t), \omega_z(t)]$ để né vật cản mới xuất hiện mà không gây sốc mô-men quán tính lên thân robot $1.80\text{ kg}$.
 
-\textbf{2. Bộ não Tư duy và Giao tiếp (Cognitive \& Conversational Brain):} Khai thác trực tiếp lõi AI 14/14 mô-đun đã vượt qua kiểm thử tích hợp trong Giai đoạn~1 --- gồm bốn tầng bộ nhớ (\textit{Working, Episodic, Semantic, Procedural}), hàng đợi sự kiện \texttt{EventBus}, bộ quản lý chu trình nghỉ \texttt{SleepManager} và mô hình ngôn ngữ cục bộ Qwen2.5-1.5B-Instruct ($7.6\text{ tok/s}$, $3.4\text{ GB}$ VRAM) --- kết hợp pipeline nhận dạng và tổng hợp giọng nói (STT/TTS). Tầng này đảm nhiệm chức năng nghe hiểu hội thoại tự nhiên, suy luận ý định và lập kế hoạch tác vụ (\textit{reasoning \& intent-to-action}): phân biệt giữa yêu cầu trò chuyện xã giao (trả lời bằng giọng nói kết hợp cử chỉ giao tiếp như vẫy tay, xoay khớp cổ \texttt{neck\_yaw} hướng về người nói) với yêu cầu hành động không gian (truy xuất ngữ cảnh/vật mốc quen thuộc từ bộ nhớ Episodic/Semantic, tự động diễn giải thành câu lệnh điều hướng chuẩn $L$ gửi sang Bộ não Điều hướng và báo cáo tiến trình bằng lời nói).
+\textbf{2. Bộ não Tư duy và Giao tiếp (Cognitive \& Conversational Brain):} Khai thác trực tiếp lõi AI 14/14 mô-đun đã vượt qua kiểm thử tích hợp trong Giai đoạn~1, gồm bốn tầng bộ nhớ (\textit{Working, Episodic, Semantic, Procedural}), hàng đợi sự kiện \texttt{EventBus}, bộ quản lý chu trình nghỉ \texttt{SleepManager} và mô hình ngôn ngữ cục bộ Qwen2.5-1.5B-Instruct ($7.6\text{ tok/s}$, $3.4\text{ GB}$ VRAM), kết hợp pipeline nhận dạng và tổng hợp giọng nói (STT/TTS). Tầng này đảm nhiệm chức năng nghe hiểu hội thoại tự nhiên, suy luận ý định và lập kế hoạch tác vụ (\textit{reasoning \& intent-to-action}): phân biệt giữa yêu cầu trò chuyện xã giao (trả lời bằng giọng nói kết hợp cử chỉ giao tiếp như vẫy tay, xoay khớp cổ \texttt{neck\_yaw} hướng về người nói) với yêu cầu hành động không gian (truy xuất ngữ cảnh/vật mốc quen thuộc từ bộ nhớ Episodic/Semantic, tự động diễn giải thành câu lệnh điều hướng chuẩn $L$ gửi sang Bộ não Điều hướng và báo cáo tiến trình bằng lời nói).
 
 \textbf{3. Bộ não Vận động, Phần cứng và Tối ưu Biên (Locomotion \& Edge Brain):} Nâng cấp trực tiếp phần cứng RX238 nhằm xử lý dứt điểm Thách thức C3 (bổ sung bộ lọc bù/Madgwick cho MPU6050 chống trôi góc yaw, gắn cảm biến tiếp xúc bàn chân hoặc nâng cấp servo có phản hồi tại các khớp chân chịu tải cắm thẳng vào giao diện Virtual Encoder đã trừu tượng hóa sẵn), tiếp tục tinh chỉnh Residual RL v9+ chạy $50\text{ Hz}$ cục bộ trên ESP32-S3. Song song đó, tối ưu tài nguyên tầng VLM bằng lượng tử hóa thực (W4A16/AWQ hoặc nhánh 3B Phase~K gọn nhẹ $7.69\text{ GB}$ VRAM) để toàn hệ thống vận hành thời gian thực trên phần cứng cục bộ tầm trung thay vì phụ thuộc GPU đám mây.
 
@@ -45,26 +45,140 @@ Dựa trên các kết quả định lượng và những khoảng trống kỹ 
 Để đảm bảo phạm vi Đồ án Tốt nghiệp khả thi trong 16 tuần, tránh hiện tượng tối ưu vô hạn hoặc mở rộng vượt quá năng lực phần cứng, nhóm xác lập trước bốn nhóm chỉ tiêu định lượng (KPI) kèm điểm dừng nghiên cứu (\textit{stopping criteria}) rõ ràng:
 
 \begin{enumerate}
-    \item \textbf{Điểm dừng 1 --- Mô hình Điều hướng LCVN hợp nhất:} Hoàn tất hai nhánh tách thành phần của Phase~K (\texttt{ablation\_vlora}, \texttt{ablation\_world}) và đánh giá bản hợp nhất Phiên bản~1 + Phiên bản~2 kèm khoảng tin cậy thống kê trên toàn bộ $15,306$ tình huống kiểm định nội bộ (\texttt{val\_seen} $10,806$ + \texttt{val\_unseen} $4,500$, thay cho cổng CodaBench Phase~2 đã đóng). Nghiên cứu mô hình dừng tinh chỉnh khi bản hợp nhất đạt \texttt{sacson} $\ge 41.0$ và giữ \texttt{tartan\_drive} $\ge 60.5$ qua cổng OOF, hoặc khi hai vòng tối ưu liên tiếp đều cho $\texttt{oof\_delta} \le 0$.
-    \item \textbf{Điểm dừng 2 --- Năng lực Tư duy, Ghi nhớ và Hội thoại:} Hệ thống nhận diện giọng nói $\rightarrow$ truy xuất 4 tầng bộ nhớ và suy luận ý định trên Qwen2.5-1.5B $\rightarrow$ phản hồi lời nói/cử chỉ hoặc phát lệnh điều hướng phải đạt độ trễ phản hồi cục bộ $\le 3.0\text{ s}$ và độ chính xác chuyển đổi ý định sang hành động $\ge 85\%$ trên bộ $30\text{--}50$ kịch bản hội thoại thực tế. Điểm dừng phạm vi là sử dụng kỹ thuật kỹ nghệ prompt, gọi công cụ (\textit{tool-calling}) và bộ nhớ cấu trúc trên LLM sẵn có, không tự tiền huấn luyện lại mô hình ngôn ngữ.
-    \item \textbf{Điểm dừng 3 --- Điều khiển Vòng kín và Nâng cấp Phần cứng RX238:} Trong MuJoCo, kiến trúc lai Toàn cục--Cục bộ phải đạt tỷ lệ hoàn thành mục tiêu vòng kín $\ge 75\%$ trên kịch bản có vật cản động với quỹ đạo vận tốc mượt không gây ngã. Trên phần cứng thật RX238, nâng cấp đạt chuẩn khi bộ lọc Madgwick kéo độ trôi yaw MPU6050 sau $30\text{ s}$ xuống $< 2^\circ$, đo định lượng đầy đủ Sim-to-Real Gap ($\Delta x, \Delta\psi$, pitch/roll) và robot thực thi liên tục chuỗi lệnh đi--rẽ--dừng trên sàn phẳng không ngã (điểm dừng phần cứng: ưu tiên nâng cấp hồi tiếp ở hai cụm chịu tải chính hông/gối hoặc cảm biến tiếp xúc đế chân nếu bị giới hạn ngân sách thay vì thay toàn bộ 17 servo).
-    \item \textbf{Điểm dừng 4 --- Tối ưu Biên và Sản phẩm Tích hợp:} Mức VRAM suy luận của tầng nhận thức VLM đạt $< 6\text{ GB}$ ở tốc độ $\ge 2\text{--}5\text{ ep/s}$ trên GPU cục bộ tầm trung; nếu lượng tử hóa 4-bit làm suy giảm quá $2\%$ điểm chuẩn thì dừng ở cấu hình W8A16 hoặc nhánh 3B Phase~K ($7.69\text{ GB}$ BF16, $5.63\text{ ep/s}$) để bảo toàn độ chính xác.
+    \item \textbf{Điểm dừng 1 (Mô hình Điều hướng LCVN hợp nhất):} Hoàn tất hai nhánh tách thành phần của Phase~K (\texttt{ablation\_vlora}, \texttt{ablation\_world}) và đánh giá bản hợp nhất Phiên bản~1 + Phiên bản~2 kèm khoảng tin cậy thống kê trên toàn bộ $15,306$ tình huống kiểm định nội bộ (\texttt{val\_seen} $10,806$ + \texttt{val\_unseen} $4,500$, thay cho cổng CodaBench Phase~2 đã đóng). Nghiên cứu mô hình dừng tinh chỉnh khi bản hợp nhất đạt \texttt{sacson} $\ge 41.0$ và giữ \texttt{tartan\_drive} $\ge 60.5$ qua cổng OOF, hoặc khi hai vòng tối ưu liên tiếp đều cho $\texttt{oof\_delta} \le 0$.
+    \item \textbf{Điểm dừng 2 (Năng lực Tư duy, Ghi nhớ và Hội thoại):} Hệ thống nhận diện giọng nói $\rightarrow$ truy xuất 4 tầng bộ nhớ và suy luận ý định trên Qwen2.5-1.5B $\rightarrow$ phản hồi lời nói/cử chỉ hoặc phát lệnh điều hướng phải đạt độ trễ phản hồi cục bộ $\le 3.0\text{ s}$ và độ chính xác chuyển đổi ý định sang hành động $\ge 85\%$ trên bộ $30\text{-}50$ kịch bản hội thoại thực tế. Điểm dừng phạm vi là sử dụng kỹ thuật kỹ nghệ prompt, gọi công cụ (\textit{tool-calling}) và bộ nhớ cấu trúc trên LLM sẵn có, không tự tiền huấn luyện lại mô hình ngôn ngữ.
+    \item \textbf{Điểm dừng 3 (Điều khiển Vòng kín và Nâng cấp Phần cứng RX238):} Trong MuJoCo, kiến trúc lai Toàn cục-Cục bộ phải đạt tỷ lệ hoàn thành mục tiêu vòng kín $\ge 75\%$ trên kịch bản có vật cản động với quỹ đạo vận tốc mượt không gây ngã. Trên phần cứng thật RX238, nâng cấp đạt chuẩn khi bộ lọc Madgwick kéo độ trôi yaw MPU6050 sau $30\text{ s}$ xuống $< 2^\circ$, đo định lượng đầy đủ Sim-to-Real Gap ($\Delta x, \Delta\psi$, pitch/roll) và robot thực thi liên tục chuỗi lệnh đi-rẽ-dừng trên sàn phẳng không ngã (điểm dừng phần cứng: ưu tiên nâng cấp hồi tiếp ở hai cụm chịu tải chính hông/gối hoặc cảm biến tiếp xúc đế chân nếu bị giới hạn ngân sách thay vì thay toàn bộ 17 servo).
+    \item \textbf{Điểm dừng 4 (Tối ưu Biên và Sản phẩm Tích hợp):} Mức VRAM suy luận của tầng nhận thức VLM đạt $< 6\text{ GB}$ ở tốc độ $\ge 2\text{-}5\text{ ep/s}$ trên GPU cục bộ tầm trung; nếu lượng tử hóa 4-bit làm suy giảm quá $2\%$ điểm chuẩn thì dừng ở cấu hình W8A16 hoặc nhánh 3B Phase~K ($7.69\text{ GB}$ BF16, $5.63\text{ ep/s}$) để bảo toàn độ chính xác.
 \end{enumerate}
 
 \section{Kế hoạch Triển khai Chi tiết (16 tuần) và Quản trị Rủi ro}
 \label{sec:phase2_kpi}
 
-Kế hoạch thực hiện Giai đoạn~2 được phân chia thành bốn chặng nối tiếp (4 tuần/chặng), trong đó mỗi chặng có sản phẩm bàn giao và tiêu chí kiểm chứng độc lập trước khi chuyển tiếp sang chặng sau:
+Kế hoạch thực hiện Giai đoạn~2 được tổ chức thành 8 gói công việc (\texttt{WP1}-\texttt{WP8}) dàn trải trong 16 tuần theo cấu trúc gối đầu giữa các phân hệ phần mềm và phần cứng, chia làm bốn chặng nối tiếp có sản phẩm bàn giao và tiêu chí kiểm chứng độc lập:
 
-\textbf{Chặng 1 (Tuần 1--4 | Phụ trách: Kiên, Lộc) --- Hợp nhất LCVN Bản 1 + Bản 2 và Ablation Phase K:} Nhóm tập trung hoàn thiện phần lõi thuật toán điều hướng trước khi tích hợp lên robot. Công việc gồm: chạy đầy đủ hai biến thể tách thành phần \texttt{ablation\_vlora} và \texttt{ablation\_world} của Phase~K để bóc tách đóng góp độc lập của Vision LoRA, World-Model Head và Flow Matching; xây dựng cơ chế hợp nhất lai giữa \texttt{worldnav/} (Phiên bản~1) và RCMG-M (Phiên bản~2) theo ma trận lỗi chéo; và kiểm định chéo OOF trên trọn bộ $15,306$ tình huống \texttt{val\_seen}+\texttt{val\_unseen}. Sản phẩm bàn giao là bộ trọng số Global Planner hợp nhất đã vượt qua Điểm dừng~1.
+\textbf{Chặng 1 (Tuần 1-5 | WP1, WP2, WP3 | Phụ trách: Kiên, Lộc, Bảo) - Hoàn thiện lõi LCVN và Chuẩn bị Phần cứng Song song:} Nhóm triển khai đồng thời ba gói công việc nền tảng. Ở \texttt{WP1} (Tuần 1-3, Kiên), hoàn tất hai biến thể tách thành phần \texttt{ablation\_vlora} và \texttt{ablation\_world} của Phase~K cùng bộ đánh giá nội bộ $15,306$ mẫu (\texttt{val\_seen}+\texttt{val\_unseen}). Ở \texttt{WP2} (Tuần 1-5, Kiên + Lộc), xây dựng cơ chế hợp nhất lai giữa \texttt{worldnav/} (Phiên bản~1) và RCMG-M (Phiên bản~2) theo ma trận lỗi chéo kèm kiểm định OOF đạt Điểm dừng~1. Song song đó, ở \texttt{WP3} (Tuần 1-5, Bảo), tiến hành nghiên cứu và tối ưu phần cứng RX238 trước (thiết kế bộ lọc bù/Madgwick cho MPU6050, khảo sát phương án cảm biến tiếp xúc bàn chân / servo có hồi tiếp và chuẩn bị firmware/cơ khí) nhằm rút ngắn thời gian tích hợp vật lý ở Chặng~3.
 
-\textbf{Chặng 2 (Tuần 5--8 | Phụ trách: Cả 3 thành viên) --- Kiến trúc lai Toàn cục--Cục bộ và Tầng Tư duy -- Hội thoại:} Từ bộ hoạch định hợp nhất ở Chặng~1, nhóm xây dựng hai phân hệ phần mềm lõi chạy song song trong môi trường mô phỏng. Một mặt, ghép nối Global Planner với tầng điều khiển cục bộ NaVILA/Residual RL trong MuJoCo qua bộ nội suy vận tốc giới hạn gia tốc nhằm xử lý vật cản động. Mặt khác, hoàn thiện Cognitive \& Conversational Brain kết nối STT/TTS, Qwen2.5-1.5B-Instruct và 4 tầng bộ nhớ qua \texttt{EventBus} để robot có thể trò chuyện tự nhiên, ghi nhớ vật mốc và tự chuyển câu nói thành chuỗi lệnh điều hướng hoặc cử chỉ giao tiếp. Sản phẩm bàn giao là bản mô phỏng tích hợp đầu--cuối đạt Điểm dừng~2 và chỉ tiêu vòng kín MuJoCo của Điểm dừng~3.
+\textbf{Chặng 2 (Tuần 5-9 | WP4, WP5 | Phụ trách: Kiên, Bảo; Cả nhóm) - Kiến trúc lai Toàn cục-Cục bộ và Tầng Tư duy - Hội thoại:} Từ bộ hoạch định hợp nhất ở Chặng~1, nhóm xây dựng hai phân hệ lõi chạy song song trong mô phỏng. Ở \texttt{WP4} (Tuần 5-8, Kiên + Bảo), ghép nối Global Planner hợp nhất với tầng điều khiển cục bộ NaVILA/Residual RL trong MuJoCo qua bộ nội suy vận tốc giới hạn gia tốc nhằm xử lý vật cản động. Ở \texttt{WP5} (Tuần 5-9, Cả nhóm), tích hợp trọn vẹn Tầng Tư duy - Hội thoại kết nối STT/TTS, Qwen2.5-1.5B-Instruct và 4 tầng bộ nhớ qua \texttt{EventBus} để robot trò chuyện tự nhiên, ghi nhớ vật mốc và tự chuyển câu nói thành chuỗi lệnh điều hướng hoặc cử chỉ giao tiếp. Sản phẩm bàn giao là bản mô phỏng đầu-cuối đạt Điểm dừng~2 và chỉ tiêu vòng kín MuJoCo của Điểm dừng~3.
 
-\textbf{Chặng 3 (Tuần 9--12 | Phụ trách: Kiên, Bảo) --- Nâng cấp Phần cứng RX238, Đo Sim-to-Real và Liên thông Thực tế:} Trọng tâm chuyển hoàn toàn xuống nền tảng vật lý RX238. Nhóm tích hợp bộ lọc bù/Madgwick lên firmware ESP32-S3 để triệt tiêu trôi góc yaw MPU6050, lắp đặt cảm biến tiếp xúc bàn chân hoặc nâng cấp servo có phản hồi vào lớp giao diện trừu tượng sẵn có, đồng thời tiến hành chuỗi đo định lượng đầy đủ Sim-to-Real Gap ($\Delta x, \Delta\psi$, dao động pitch/roll, trôi yaw $30\text{ s}$) trên sàn phòng thí nghiệm. Trên nền phần cứng đã ổn định, hai thành viên liên thông trực tiếp tầng hội thoại -- suy luận và lệnh điều hướng thực tế xuống robot thật. Sản phẩm bàn giao là robot RX238 vận hành ổn định ngoài đời thực thỏa mãn trọn vẹn Điểm dừng~3.
+\textbf{Chặng 3 (Tuần 9-12 | WP6 và chuẩn bị WP7 | Phụ trách: Kiên, Bảo; Cả nhóm) - Nâng cấp Phần cứng RX238, Đo Sim-to-Real và Liên thông Thực tế:} Ở \texttt{WP6} (Tuần 9-12, Kiên + Bảo), trọng tâm chuyển xuống nền tảng vật lý RX238: nạp bộ lọc bù/Madgwick lên firmware ESP32-S3 triệt tiêu trôi yaw MPU6050, lắp đặt cảm biến tiếp xúc bàn chân hoặc servo có hồi tiếp vào lớp giao diện trừu tượng sẵn có, đo định lượng đầy đủ Sim-to-Real Gap ($\Delta x, \Delta\psi$, dao động pitch/roll, trôi yaw $30\text{ s}$) trên sàn phòng thí nghiệm và liên thông trực tiếp tầng hội thoại - điều hướng xuống robot thật đạt trọn vẹn Điểm dừng~3. Song song trong Tuần 9-10, cả nhóm tiến hành giai đoạn chuẩn bị và mô phỏng trước cho \texttt{WP7} (đánh giá cấu hình lượng tử hóa W4A16/AWQ và nhánh 3B Phase~K trên dữ liệu kiểm thử).
 
-\textbf{Chặng 4 (Tuần 13--16 | Phụ trách: Cả 3 thành viên) --- Tối ưu Biên, Kiểm thử Tổng hợp và Hoàn thiện Luận văn:} Nhóm thực hiện nén và lượng tử hóa mô hình (W4A16/AWQ hoặc W8A16/3B Phase~K) để hạ tài nguyên xuống GPU cục bộ theo Điểm dừng~4, sau đó tổ chức kiểm thử tích hợp toàn hệ thống theo kịch bản thực tế hoàn chỉnh: người dùng nói chuyện $\rightarrow$ robot suy luận, phản hồi giọng nói và cử chỉ $\rightarrow$ tự vạch lộ trình và bước đi tới đích trên sàn phòng thí nghiệm. Hai tuần cuối dành cho tổng hợp số liệu, viết luận văn Đồ án Tốt nghiệp, chuẩn bị bài báo khoa học mở rộng và diễn tập demo trước Hội đồng.
+\textbf{Chặng 4 (Tuần 11-16 | WP7, WP8 | Phụ trách: Cả nhóm) - Tối ưu Biên, Kiểm thử Thực tế và Hoàn thiện Luận văn:} Ở \texttt{WP7} (Tuần 11-14, Cả nhóm), triển khai chính thức mô hình nén biên (W4A16/Phase~K) đạt Điểm dừng~4 và tiến hành kiểm thử tích hợp đầu-cuối trên robot thật RX238 theo kịch bản hoàn chỉnh: người dùng nói chuyện $\rightarrow$ robot suy luận, phản hồi giọng nói và cử chỉ $\rightarrow$ tự vạch lộ trình và bước đi tới đích. Ở \texttt{WP8} (Tuần 13-16, Cả nhóm), tổng hợp số liệu đánh giá, viết luận văn Đồ án Tốt nghiệp, chuẩn bị bài báo khoa học mở rộng và quay video demo / diễn tập trước Hội đồng.
 
-Bảng~\ref{tab:phase2_kpi_roadmap} tổng hợp toàn bộ lộ trình 16 tuần, chỉ tiêu định lượng (KPI), phân công nhân sự và phương án quản trị rủi ro cho bốn chặng triển khai nêu trên.
+Hình~\ref{fig:phase2_gantt} trực quan hóa tiến độ 16 tuần cùng quan hệ gối đầu và phân công phụ trách của 8 gói công việc \texttt{WP1}-\texttt{WP8}, và Bảng~\ref{tab:phase2_kpi_roadmap} tổng hợp chi tiết các chỉ tiêu định lượng (KPI) cùng phương án quản trị rủi ro tương ứng.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.98\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\scriptsize,
+    xscale=0.62,
+    yscale=0.72
+]
+    % Define colors for assignees
+    \definecolor{colK}{RGB}{3, 43, 145}
+    \definecolor{colB}{RGB}{15, 130, 115}
+    \definecolor{colKL}{RGB}{20, 136, 219}
+    \definecolor{colKB}{RGB}{210, 115, 20}
+    \definecolor{colAll}{RGB}{115, 65, 165}
+
+    % Background shading for alternating rows (y = 8 down to 1)
+    \foreach \r in {2,4,6,8} {
+        \fill[bkgray] (0, \r-0.45) rectangle (16, \r+0.45);
+    }
+
+    % Light vertical grid lines for weeks 0..16
+    \foreach \x in {0,...,16} {
+        \draw[gray!28, line width=0.35pt] (\x, 0.45) -- (\x, 8.55);
+    }
+    % Subtle dashed milestone dividers at weeks 4, 8, 12
+    \foreach \x in {4,8,12} {
+        \draw[gray!55, dashed, line width=0.55pt] (\x, 0.45) -- (\x, 8.55);
+    }
+
+    % Outer frame for chart area
+    \draw[gray!70, line width=0.6pt] (0, 0.45) rectangle (16, 8.55);
+
+    % X-axis week ticks and labels (1..16 centered in each week column)
+    \foreach \w in {1,...,16} {
+        \node[below=2pt, font=\scriptsize] at (\w-0.5, 0.45) {\w};
+    }
+    \node[below=15pt, font=\footnotesize\bfseries, color=bkblue] at (8, 0.45) {Tuần của giai đoạn 2};
+
+    % Phase headers along top
+    \node[above=3pt, font=\tiny\bfseries, color=gray!70!black] at (2, 8.55) {Chặng 1};
+    \node[above=3pt, font=\tiny\bfseries, color=gray!70!black] at (6, 8.55) {Chặng 2};
+    \node[above=3pt, font=\tiny\bfseries, color=gray!70!black] at (10, 8.55) {Chặng 3};
+    \node[above=3pt, font=\tiny\bfseries, color=gray!70!black] at (14, 8.55) {Chặng 4};
+
+    % Y-axis labels (WP1 at top y=8 down to WP8 at y=1)
+    \node[anchor=east, align=right, text width=5.9cm] at (-0.25, 8) {\textbf{WP1:} Ablation Phase K \& bộ eval 15,306 mẫu};
+    \node[anchor=east, align=right, text width=5.9cm] at (-0.25, 7) {\textbf{WP2:} Hợp nhất LCVN Bản 1 + Bản 2 (OOF)};
+    \node[anchor=east, align=right, text width=5.9cm] at (-0.25, 6) {\textbf{WP3:} Nghiên cứu \& tối ưu phần cứng RX238 (IMU, hồi tiếp)};
+    \node[anchor=east, align=right, text width=5.9cm] at (-0.25, 5) {\textbf{WP4:} Kiến trúc lai Toàn cục-Cục bộ (MuJoCo)};
+    \node[anchor=east, align=right, text width=5.9cm] at (-0.25, 4) {\textbf{WP5:} Tầng Tư duy - Hội thoại (LLM 1.5B + 4 bộ nhớ + STT/TTS)};
+    \node[anchor=east, align=right, text width=5.9cm] at (-0.25, 3) {\textbf{WP6:} Nâng cấp RX238, đo Sim-to-Real \& liên thông thực tế};
+    \node[anchor=east, align=right, text width=5.9cm] at (-0.25, 2) {\textbf{WP7:} Tối ưu biên (W4A16/Phase K) \& kiểm thử trên RX238 thật};
+    \node[anchor=east, align=right, text width=5.9cm] at (-0.25, 1) {\textbf{WP8:} Đánh giá tổng hợp, viết luận văn ĐATN \& video demo};
+
+    % Gantt bars: Week a-b maps to [a-1, b]
+    % WP1: Weeks 1-3, K
+    \filldraw[fill=colK!82, draw=colK, rounded corners=1.5pt] (0, 7.68) rectangle (3, 8.32);
+    \node[anchor=west, font=\scriptsize\bfseries, color=colK] at (3.15, 8) {K};
+
+    % WP2: Weeks 1-5, K+L
+    \filldraw[fill=colKL!82, draw=colKL, rounded corners=1.5pt] (0, 6.68) rectangle (5, 7.32);
+    \node[anchor=west, font=\scriptsize\bfseries, color=colKL] at (5.15, 7) {K+L};
+
+    % WP3: Weeks 1-5, B
+    \filldraw[fill=colB!82, draw=colB, rounded corners=1.5pt] (0, 5.68) rectangle (5, 6.32);
+    \node[anchor=west, font=\scriptsize\bfseries, color=colB] at (5.15, 6) {B};
+
+    % WP4: Weeks 5-8, K+B
+    \filldraw[fill=colKB!82, draw=colKB, rounded corners=1.5pt] (4, 4.68) rectangle (8, 5.32);
+    \node[anchor=west, font=\scriptsize\bfseries, color=colKB] at (8.15, 5) {K+B};
+
+    % WP5: Weeks 5-9, Ca nhom
+    \filldraw[fill=colAll!82, draw=colAll, rounded corners=1.5pt] (4, 3.68) rectangle (9, 4.32);
+    \node[anchor=west, font=\scriptsize\bfseries, color=colAll] at (9.15, 4) {Cả nhóm};
+
+    % WP6: Weeks 9-12, K+B
+    \filldraw[fill=colKB!82, draw=colKB, rounded corners=1.5pt] (8, 2.68) rectangle (12, 3.32);
+    \node[anchor=west, font=\scriptsize\bfseries, color=colKB] at (12.15, 3) {K+B};
+
+    % WP7: Hatched prep Weeks 9-10 + Solid execution Weeks 11-14, Ca nhom
+    \filldraw[pattern=north east lines, pattern color=colAll, draw=colAll, rounded corners=1.5pt] (8, 1.68) rectangle (10, 2.32);
+    \filldraw[fill=colAll!82, draw=colAll, rounded corners=1.5pt] (10, 1.68) rectangle (14, 2.32);
+    \node[anchor=west, font=\scriptsize\bfseries, color=colAll] at (14.15, 2) {Cả nhóm};
+
+    % WP8: Weeks 13-16, Ca nhom
+    \filldraw[fill=colAll!82, draw=colAll, rounded corners=1.5pt] (12, 0.68) rectangle (16, 1.32);
+    \node[anchor=west, font=\scriptsize\bfseries, color=colAll] at (16.15, 1) {Cả nhóm};
+
+    % Legend centered below x-axis title
+    \begin{scope}[shift={(-7.2, -1.15)}]
+        \filldraw[fill=colK!82, draw=colK, rounded corners=1pt] (0, -0.18) rectangle (0.65, 0.22);
+        \node[anchor=west] at (0.78, 0.02) {K: Kiên};
+
+        \filldraw[fill=colB!82, draw=colB, rounded corners=1pt] (3.3, -0.18) rectangle (3.95, 0.22);
+        \node[anchor=west] at (4.08, 0.02) {B: Bảo};
+
+        \filldraw[fill=colKL!82, draw=colKL, rounded corners=1pt] (6.4, -0.18) rectangle (7.05, 0.22);
+        \node[anchor=west] at (7.18, 0.02) {K+L};
+
+        \filldraw[fill=colKB!82, draw=colKB, rounded corners=1pt] (9.1, -0.18) rectangle (9.75, 0.22);
+        \node[anchor=west] at (9.88, 0.02) {K+B};
+
+        \filldraw[fill=colAll!82, draw=colAll, rounded corners=1pt] (12.0, -0.18) rectangle (12.65, 0.22);
+        \node[anchor=west] at (12.78, 0.02) {Cả nhóm};
+
+        \filldraw[pattern=north east lines, pattern color=colAll, draw=colAll, rounded corners=1pt] (16.2, -0.18) rectangle (16.85, 0.22);
+        \node[anchor=west] at (16.98, 0.02) {Chuẩn bị / mô phỏng trước};
+    \end{scope}
+\end{tikzpicture}%
+}
+\caption{Biểu đồ Gantt kế hoạch triển khai 16 tuần Giai đoạn 2 (Đồ án Tốt nghiệp) gồm 8 gói công việc \texttt{WP1}-\texttt{WP8}, phân công nhân sự và giai đoạn chuẩn bị song song.}
+\label{fig:phase2_gantt}
+\end{figure}
 
 \begin{table}[htbp]
 \centering
@@ -73,18 +187,18 @@ Bảng~\ref{tab:phase2_kpi_roadmap} tổng hợp toàn bộ lộ trình 16 tuầ
 \renewcommand{\arraystretch}{1.15}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash\bfseries}p{1.55cm} >{\raggedright\arraybackslash}p{2.65cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{1.65cm} >{\raggedright\arraybackslash}X @{}}
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash\bfseries}p{1.65cm} >{\raggedright\arraybackslash}p{2.75cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{1.65cm} >{\raggedright\arraybackslash}X @{}}
 \toprule
 \rowcolor{bkgray}
-Chặng & Hạng mục chính & Chỉ tiêu định lượng (KPI) & Phụ trách & Rủi ro \& Dự phòng \\
+Chặng (WP) & Hạng mục chính & Chỉ tiêu định lượng (KPI) & Phụ trách & Rủi ro \& Dự phòng \\
 \midrule
-Tuần 1--4 & Hợp nhất LCVN Bản~1 + Bản~2 \& ablation Phase~K & Đánh giá đủ $15,306$ mẫu \texttt{val\_seen}+\texttt{val\_unseen}; bản hợp nhất đạt \texttt{sacson} $\ge 41.0$, \texttt{tartan\_drive} $\ge 60.5$ qua cổng OOF. & Kiên, Lộc & Xung đột phân bố lỗi hai bản $\rightarrow$ trộn trọng số thích nghi theo độ bất định/nguồn có kiểm định OOF. \\
+Tuần 1-5 \newline (WP1-WP3) & Ablation Phase K (WP1), Hợp nhất LCVN Bản~1 + Bản~2 (WP2) \& tối ưu phần cứng RX238 song song (WP3) & Đánh giá đủ $15,306$ mẫu \texttt{val\_seen}+\texttt{val\_unseen}; bản hợp nhất đạt \texttt{sacson} $\ge 41.0$, \texttt{tartan\_drive} $\ge 60.5$ qua cổng OOF; hoàn tất thiết kế lọc IMU và phương án hồi tiếp RX238. & Kiên (WP1), Kiên+Lộc (WP2), Bảo (WP3) & Xung đột phân bố lỗi hai bản $\rightarrow$ trộn trọng số thích nghi theo độ bất định/nguồn có kiểm định OOF; chậm linh kiện phần cứng $\rightarrow$ khảo sát và đặt sớm từ Tuần 1. \\
 \midrule
-Tuần 5--8 & Kiến trúc lai Toàn cục--Cục bộ \& Tầng Tư duy -- Hội thoại & Vòng kín MuJoCo vật cản động đạt $\ge 75\%$ SR không ngã; pipeline nghe--suy nghĩ--trả lời (4 tầng bộ nhớ + Qwen2.5-1.5B) đạt độ trễ $\le 3.0\text{ s}$, chính xác ý định $\ge 85\%$. & Cả 3 thành viên & Lệch tần số planner ($1\text{--}2\text{ Hz}$) vs.\ locomotion ($50\text{ Hz}$) $\rightarrow$ bộ nội suy giới hạn gia tốc; LLM chậm $\rightarrow$ giữ 1.5B + gọi công cụ gọn. \\
+Tuần 5-9 \newline (WP4-WP5) & Kiến trúc lai Toàn cục-Cục bộ MuJoCo (WP4) \& Tầng Tư duy - Hội thoại (WP5) & Vòng kín MuJoCo vật cản động đạt $\ge 75\%$ SR không ngã; pipeline nghe - suy nghĩ - trả lời (Qwen2.5-1.5B + 4 tầng bộ nhớ + STT/TTS) đạt độ trễ $\le 3.0\text{ s}$, chính xác ý định $\ge 85\%$. & Kiên+Bảo (WP4), Cả nhóm (WP5) & Lệch tần số planner ($1\text{-}2\text{ Hz}$) vs.\ locomotion ($50\text{ Hz}$) $\rightarrow$ bộ nội suy giới hạn gia tốc; LLM chậm $\rightarrow$ giữ 1.5B + gọi công cụ gọn. \\
 \midrule
-Tuần 9--12 & Nâng cấp phần cứng RX238 (Madgwick + phản hồi) \& đo thực tế & Trôi yaw MPU6050 sau $30\text{ s}$ $< 2^\circ$; đo đủ Sim-to-Real Gap ($\Delta x, \Delta\psi$, pitch/roll); liên thông hội thoại + đi--rẽ--dừng ổn định trên RX238 thật. & Kiên, Bảo & Chi phí/thời gian thay servo $\rightarrow$ ưu tiên lọc Madgwick + cảm biến tiếp xúc đế chân, nâng cấp dần cụm hông/gối chịu tải. \\
+Tuần 9-12 \newline (WP6) & Nâng cấp phần cứng RX238, đo Sim-to-Real \& liên thông thực tế (kèm chuẩn bị WP7 Tuần 9-10) & Trôi yaw MPU6050 sau $30\text{ s}$ $< 2^\circ$; đo đủ Sim-to-Real Gap ($\Delta x, \Delta\psi$, pitch/roll); liên thông hội thoại + đi-rẽ-dừng ổn định trên RX238 thật. & Kiên, Bảo & Chi phí/thời gian thay servo $\rightarrow$ ưu tiên lọc Madgwick + cảm biến tiếp xúc đế chân, nâng cấp dần cụm hông/gối chịu tải. \\
 \midrule
-Tuần 13--16 & Tối ưu biên, kiểm thử đầu--cuối \& hoàn thiện ĐATN & VRAM VLM $< 6\text{ GB}$ ($\ge 2\text{--}5\text{ ep/s}$ cục bộ); demo trọn vẹn nói chuyện $\rightarrow$ suy nghĩ $\rightarrow$ tự hành \& cử chỉ trên RX238 thật; hoàn tất luận văn. & Cả 3 thành viên & Sụt điểm khi nén 4-bit ($>2\%$) $\rightarrow$ dừng ở W8A16 hoặc nhánh 3B Phase~K ($7.69\text{ GB}$ BF16, $5.63\text{ ep/s}$). \\
+Tuần 11-16 \newline (WP7-WP8) & Tối ưu biên W4A16/Phase K \& kiểm thử RX238 thật (WP7); tổng hợp, luận văn ĐATN \& demo (WP8) & VRAM VLM $< 6\text{ GB}$ ($\ge 2\text{-}5\text{ ep/s}$ cục bộ); demo trọn vẹn nói chuyện $\rightarrow$ suy nghĩ $\rightarrow$ tự hành \& cử chỉ trên RX238 thật; hoàn tất luận văn và video demo. & Cả nhóm & Sụt điểm khi nén 4-bit ($>2\%$) $\rightarrow$ dừng ở W8A16 hoặc nhánh 3B Phase~K ($7.69\text{ GB}$ BF16, $5.63\text{ ep/s}$). \\
 \bottomrule
 \end{tabularx}
 \end{table}

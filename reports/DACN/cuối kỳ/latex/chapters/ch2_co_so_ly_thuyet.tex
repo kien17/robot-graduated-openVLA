@@ -1,125 +1,265 @@
 % ==============================================================================
-% CHƯƠNG 2: CƠ SỞ LÝ THUYẾT VÀ NGHIÊN CỨU LIÊN QUAN
+% CHƯƠNG 2: CƠ SỞ LÝ THUYẾT
 % ==============================================================================
-\chapter{Cơ sở lý thuyết và Nghiên cứu liên quan}
+\chapter{Cơ sở Lý thuyết}
 \label{ch:co_so_ly_thuyet}
 
-\section{Mô hình Thị giác -- Ngôn ngữ -- Hành động: Từ OpenVLA đến Nhân NaVILA}
+Chương này trình bày hệ thống nền tảng toán học và lý thuyết điều khiển làm cơ sở trực tiếp cho thiết kế mô hình, hàm mất mát và giải thuật suy luận trong đồ án. Nội dung được tổ chức theo ba trụ cột chính: (i) phát biểu toán học bài toán điều hướng quỹ đạo mở cùng chứng minh giải tích cho tính bất đối xứng của thước đo WorldNav và tính đồng biến tỷ lệ; (ii) động lực học tiếp xúc đa vật thể trong MuJoCo kết hợp phân tích hội tụ của thuật toán học tăng cường PPO cho robot hình người 17-DOF; và (iii) cơ sở toán học của tinh chỉnh hạng thấp LoRA, khớp dòng có điều kiện (Conditional Flow Matching) và giải mã tối thiểu hóa rủi ro Bayes (MBR).
 
-Sự bùng nổ của các mô hình ngôn ngữ lớn (LLM) và thị giác--ngôn ngữ lớn (VLM) đã mở ra hướng tiếp cận Vision--Language--Action (VLA), cho phép ánh xạ trực tiếp quan sát thị giác và chỉ dẫn ngôn ngữ tự nhiên thành hành động điều khiển robot mà không cần tách rời thủ công các khâu nhận diện vật thể, bản đồ hóa và lập kế hoạch cổ điển.
+% ==============================================================================
+\section{Phát biểu bài toán Điều hướng Quỹ đạo Mở và Hệ thống Thước đo WorldNav}
 
-\textbf{Kiến trúc OpenVLA và giới hạn trong điều hướng robot hình người.} OpenVLA~\cite{kim2024openvla} là mô hình VLA mã nguồn mở tham chiếu gồm khoảng 7 tỷ tham số, xây dựng trên khung Prismatic VLM với bộ mã hóa thị giác hợp nhất (SigLIP + DINOv2) và mô hình ngôn ngữ Llama-2. OpenVLA lượng tử hóa không gian hành động liên tục 7 chiều của cánh tay robot thành 256 nhóm rời rạc (\textit{action tokens}) được gán trực tiếp vào 256 token ít dùng nhất của từ điển ngôn ngữ, cho phép huấn luyện bằng hàm mất mát cross-entropy tự hồi quy chuẩn. Dù đạt hiệu quả cao trên các chuẩn thao tác tay máy (như LIBERO hay BridgeData), OpenVLA bộc lộ ba giới hạn rõ rệt đối với bài toán điều hướng robot hình người: (i) đầu vào chỉ gồm một ảnh tĩnh cục bộ của bàn thao tác, thiếu chuỗi quan sát lịch sử cần thiết cho định vị không gian dài hạn; (ii) đầu ra 7-DoF dành cho vị trí/hướng đầu kẹp (\textit{end-effector delta}), không tương thích với không gian chuyển động hai chân; và (iii) tốc độ suy luận ở mức vài Hz không đáp ứng được yêu cầu điều khiển cân bằng $50\text{ Hz}$ của robot 17-DOF.
+\subsection{Mô hình hóa bài toán và tích phân động học trên nhóm $\mathrm{SE}(2)$}
 
-\textbf{Kiến trúc nhân NaVILA cho điều hướng robot có chân.} Để khắc phục trực tiếp các giới hạn nêu trên, NaVILA~\cite{cheng2024navila} đề xuất kiến trúc VLA phân cấp hai tầng chuyên biệt cho robot có chân (\textit{legged navigation}). Ở Tầng 1 (High-Level Vision--Language Planner), mô hình kết hợp bộ mã hóa ảnh \texttt{SigLIP-SO400M-Patch14-384}~\cite{zhai2023siglip}, bộ chiếu giảm chiều đa phương thức \texttt{mlp\_downsample} (nén chiều đặc trưng từ 4608 xuống 4096) và mô hình ngôn ngữ \texttt{LLaMA-3-8B}~\cite{dubey2024llama3}. Khác với OpenVLA, NaVILA tiếp nhận chuỗi 8 khung hình liên tiếp (7 khung lịch sử và 1 khung hiện tại) cùng câu lệnh tự nhiên để suy luận ra chỉ dẫn điều hướng định lượng dạng văn bản (ví dụ: ``The next action is move forward 50 cm'' hoặc rẽ $15^\circ/30^\circ/45^\circ$). Ở Tầng 2 (Low-Level Locomotion Policy), lệnh điều hướng được chuyển thành vector vận tốc mục tiêu $\mathbf{c} = [v_x, v_y, \omega_z]$ đưa vào chính sách học tăng cường (PPO) chạy ở tần số cao để tạo mô-men/góc khớp giữ thăng bằng. Trong đồ án này, NaVILA đóng vai trò nhân nền tảng giúp nhóm hoàn thiện hạ tầng mô phỏng MuJoCo, tinh chỉnh LoRA~\cite{hu2022lora} trên A100 và giao tiếp vòng kín trước khi mở rộng sang nghiên cứu chuyên sâu trên LCVN. Bảng~\ref{tab:related_work_comparison} tổng hợp đối chiếu các công trình tiêu biểu liên quan trực tiếp đến lộ trình phát triển của đồ án.
-
-\begin{table}[htbp]
-\centering
-\caption{Tổng hợp đối chiếu các công trình nền tảng và nghiên cứu liên quan trong lĩnh vực VLA và điều hướng tự chủ.}
-\label{tab:related_work_comparison}
-\renewcommand{\arraystretch}{1.15}
-\footnotesize
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabularx}{\textwidth}{@{} >{\bfseries}p{2.3cm} >{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}p{2.4cm} c >{\raggedright\arraybackslash}p{1.9cm} >{\raggedright\arraybackslash}X @{}}
-\toprule
-\rowcolor{bkgray}
-Công trình & Đầu vào & Đầu ra hành động & Chế độ & Đa robot & Đặc điểm \& Giới hạn chính \\
-\midrule
-OpenVLA~\cite{kim2024openvla} & 1 ảnh tĩnh + lệnh & 7-DoF tay máy (256 token) & Vòng kín & Tay máy & Tốt cho thao tác; chậm, thiếu bộ nhớ chuỗi cho điều hướng dài. \\
-OpenVLA-OFT~\cite{kim2025openvlaoft} & Ảnh + lệnh + $Q$ queries & Hồi quy liên tục song song & Vòng kín & Tay máy & Tăng tốc mạnh nhờ giải mã song song; nguồn cảm hứng cho Head~B. \\
-NaVILA~\cite{cheng2024navila} & 8 khung FPV + lệnh & Lệnh định lượng $\rightarrow$ PPO & Vòng kín & Robot chân & Phân cấp 2 tầng phù hợp humanoid; mô hình 8B nặng VRAM ($\sim 17.4$\,GiB). \\
-VLN-CE~\cite{krantz2020vlnce} & RGB-D từng bước + lệnh & Hành động rời rạc & Vòng kín & 1 nền tảng & Môi trường liên tục trong nhà; yêu cầu ảnh phản hồi ở mọi bước. \\
-GNM~\cite{shah2023gnm} & Chuỗi RGB + ảnh đích & Quỹ đạo phẳng chuẩn hóa & Vòng kín & Đa robot & Tiền đề điều hướng đa hình thái; không điều kiện hóa ngôn ngữ tự nhiên. \\
-LCVN-Uni~\cite{lcvn2026dataset} & 1 ảnh $I_0$ + 1 lệnh $L$ & Chuỗi $\le 26$ bước & Vòng mở & 5 nguồn & Tự hồi quy chậm, chưa xử lý bất đối xứng FRF và sai lệch tỷ lệ bước. \\
-QVLA~\cite{qvla2026} & Trọng số VLA & Mô hình lượng tử hóa & Nén mô hình & VLA & Lượng tử hóa theo độ nhạy kênh; cần thích nghi riêng cho Qwen-VL/NaVILA. \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\section{Bài báo gốc LCVN và Bài toán Điều hướng Quỹ đạo Mở}
-\label{sec:lcvn_paper}
-
-\subsection{Phát biểu bài toán Open-loop Full-Trajectory và Tập dữ liệu LCVN}
-
-Trong khi NaVILA và các chuẩn VLN-CE truyền thống~\cite{krantz2020vlnce} hoạt động theo cơ chế vòng kín từng bước (\textit{step-by-step closed-loop}), bài toán WorldNav / LCVN (Language-Conditioned Visual Navigation)~\cite{lcvn2026dataset} đặt ra một thách thức nhận thức khắt khe hơn: điều hướng quỹ đạo mở (open-loop). Tại thời điểm $t = 0$, tác tử chỉ nhận duy nhất một khung hình RGB ban đầu $I_0$ và một câu lệnh ngôn ngữ tự nhiên $L$, không nhận thêm bất kỳ quan sát trung gian hay phản hồi nào trong suốt quá trình di chuyển. Từ $(I_0, L)$, mô hình phải suy luận và xuất ra toàn bộ chuỗi hành động tương lai trong hệ tọa độ cục bộ của robot:
+Khác với điều hướng vòng kín từng bước vốn liên tục nhận ảnh phản hồi ở mỗi chu kỳ điều khiển, bài toán điều hướng quỹ đạo mở (open-loop full-trajectory navigation) trong chuẩn WorldNav/LCVN~\cite{lcvn2026dataset} yêu cầu tác tử lập kế hoạch toàn bộ lộ trình chỉ từ quan sát khởi điểm. Cụ thể, tại thời điểm $t = 0$, mô hình chỉ nhận duy nhất một khung hình RGB góc nhìn thứ nhất $I_0 \in \mathbb{R}^{H \times W \times 3}$ và một câu lệnh ngôn ngữ tự nhiên $L$, không nhận thêm bất kỳ tín hiệu thị giác hay phản hồi trạng thái nào trong suốt quá trình di chuyển. Từ cặp đầu vào $(I_0, L)$, mô hình phải ánh xạ ra chuỗi hành động cục bộ rời rạc:
 \begin{equation}
-    \hat{\mathcal{A}} = \left\{ (\Delta x_t, \Delta y_t, \Delta \psi_t) \right\}_{t=1}^{T}, \quad T \leq T_{\max} \approx 26
+    \hat{\mathcal{A}} = \left\{ (\Delta x_t, \Delta y_t, \Delta \psi_t) \right\}_{t=1}^{T}, \quad T \leq T_{\max} = 26,
     \label{eq:lcvn_output}
 \end{equation}
-trong đó $(\Delta x_t, \Delta y_t)$ là độ dịch chuyển phẳng theo trục tiến/ngang và $\Delta \psi_t$ là độ thay đổi góc hướng (yaw) tại bước $t$ (tối đa $26$ bước hành động, tương ứng tối đa $27$ tư thế kể cả vị trí xuất phát tại $t = 0$).
+trong đó $(\Delta x_t, \Delta y_t) \in \mathbb{R}^2$ là độ dịch chuyển phẳng theo trục tiến và trục ngang trong hệ tọa độ gắn thân robot tại bước $t$, còn $\Delta \psi_t \in (-\pi, \pi]$ là độ biến thiên góc hướng (yaw). Chuỗi có tối đa $T_{\max} = 26$ bước hành động, tương ứng tối đa $27$ tư thế phẳng kể cả gốc xuất phát tại $t = 0$.
 
-Tập dữ liệu chính thức \texttt{fly1113/LCVN} có tổng dung lượng $85.3\text{ GB}$, gồm 39,016 quỹ đạo và 117,048 câu lệnh được tổng hợp từ nhiều nền tảng robot thực tế khác nhau (\texttt{recon}, \texttt{sacson}, \texttt{scand}, \texttt{stanford} thuộc \texttt{val\_seen} và \texttt{tartan\_drive} thuộc \texttt{val\_unseen}), kế thừa tinh thần đa hình thái từ GNM~\cite{shah2023gnm}. Mỗi quỹ đạo đi kèm ba phong cách mô tả câu lệnh: concise (ngắn gọn), intricate (chi tiết từng chặng) và landmark-grounded (neo theo vật mốc thị giác). Phân bố các tập dữ liệu được tóm tắt tại Bảng~\ref{tab:lcvn_dataset}.
+Để khôi phục quỹ đạo hình học trong hệ quy chiếu gắn với tư thế ban đầu của robot, ta đặt tư thế gốc $\mathbf{q}_0 = (x_0, y_0, \psi_0) = (0, 0, 0)$ và thực hiện phép tích phân động học rời rạc trên nhóm Euclide đặc biệt hai chiều $\mathrm{SE}(2)$. Với mỗi bước $t = 1, \dots, T$, tư thế toàn cục $\mathbf{q}_t = (x_t, y_t, \psi_t)$ được cập nhật đệ quy như sau:
+\begin{align}
+    x_t &= x_{t-1} + \Delta x_t \cos\psi_{t-1} - \Delta y_t \sin\psi_{t-1}, \nonumber \\
+    y_t &= y_{t-1} + \Delta x_t \sin\psi_{t-1} + \Delta y_t \cos\psi_{t-1}, \nonumber \\
+    \psi_t &= \psi_{t-1} + \Delta\psi_t.
+    \label{eq:se2_integration}
+\end{align}
+Tương đương dưới dạng ma trận thuần nhất $T_t \in \mathrm{SE}(2)$, phép tích phân~\eqref{eq:se2_integration} viết gọn thành $T_t = T_{t-1} \Delta T_t$ với $T_0 = I_3$ và:
+\begin{equation}
+    \Delta T_t =
+    \begin{bmatrix}
+        \cos\Delta\psi_t & -\sin\Delta\psi_t & \Delta x_t \\
+        \sin\Delta\psi_t & \cos\Delta\psi_t  & \Delta y_t \\
+        0                & 0                 & 1
+    \end{bmatrix}.
+\end{equation}
+Ký hiệu $\hat{P} = \{\hat{\mathbf{p}}_t\}_{t=0}^{T}$ với $\hat{\mathbf{p}}_t = (\hat{x}_t, \hat{y}_t)$ là chuỗi tọa độ dự đoán và $P = \{\mathbf{p}_t\}_{t=0}^{T_{\text{ref}}}$ là quỹ đạo tham chiếu (ground truth). Độ dài cung rời rạc của quỹ đạo chuẩn và quỹ đạo dự đoán lần lượt được định nghĩa là $L = \sum_{t=1}^{T_{\text{ref}}} \|\mathbf{p}_t - \mathbf{p}_{t-1}\|_2$ và $\hat{L} = \sum_{t=1}^{T} \|\hat{\mathbf{p}}_t - \hat{\mathbf{p}}_{t-1}\|_2$.
 
-\begin{table}[htbp]
-\centering
-\caption{Thống kê phân chia tập dữ liệu \texttt{fly1113/LCVN}.}
-\label{tab:lcvn_dataset}
-\renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{0.88\textwidth}{@{} >{\bfseries}l r r r >{\raggedright\arraybackslash}X @{}}
-\toprule
-\rowcolor{bkgray}
-Phân tập & Số quỹ đạo & Số câu lệnh & Dung lượng & Vai trò sử dụng \\
-\midrule
-\texttt{train} & 28,813 & 86,439 & 57.60 GB & Huấn luyện mô hình (stream-extract) \\
-\texttt{val\_seen} & 3,602 & 10,806 & 7.41 GB & Đánh giá đa nguồn đã thấy (\texttt{recon, sacson, scand, stanford}) \\
-\texttt{val\_unseen} & 1,500 & 4,500 & 20.30 GB & Đánh giá tổng quát hóa sang nguồn chưa thấy (\texttt{tartan\_drive}) \\
-\texttt{test} & 5,101 & 15,303 & --- & Tập kiểm thử chính thức Phase 2 \\
-\midrule
-\textbf{Tổng cộng} & \textbf{39,016} & \textbf{117,048} & \textbf{85.31 GB} & \\
-\bottomrule
-\end{tabularx}
-\end{table}
+\subsection{Hệ thống thước đo đánh giá tổng hợp WorldNav}
 
-\subsection{Bài báo gốc LCVN (\texttt{LCVN-Uni}) và Các hạn chế làm mốc đối chiếu}
-
-Mô hình tham chiếu trong bài báo gốc \texttt{LCVN-Uni} sử dụng kiến trúc VLM tổng quát để sinh tuần tự chuỗi hành động điều hướng tối đa $T_{\max} = 26$ bước hành động (tương ứng tối đa $27$ tư thế kể cả vị trí xuất phát) từ ảnh ban đầu và chỉ dẫn ngôn ngữ. Tuy nhiên, khi phân tích sâu hành vi mô hình gốc dưới bộ thước đo hình học khắt khe của WorldNav, nhóm nhận diện bốn hạn chế trọng yếu làm tiền đề cho hai phiên bản nâng cấp:
-\begin{enumerate}
-    \item \textbf{Lệch chỉ số bước thời gian:} Các phương pháp sinh waypoint thưa rồi giải mã lại theo bước cố định (ví dụ $0.10\text{ m}$) làm lệch chỉ số bước $j$ giữa quỹ đạo dự đoán và quỹ đạo chuẩn, kéo giảm trực tiếp điểm ATE và RPE.
-    \item \textbf{Rung góc hướng và nhảy pha $\pm 2\pi$:} Việc chuẩn hóa góc hướng về $[-\pi, \pi]$ không đồng nhất dễ sinh ra các đoạn rẽ giả ngược dấu, gây sụt giảm mạnh chỉ số HTF.
-    \item \textbf{Không nhận thức bất đối xứng phạt độ dài:} Hàm mất mát chuẩn đối xử ngang nhau giữa lỗi đi thiếu và lỗi đi thừa, trong khi thước đo FRF phạt hành vi đi quá đích nặng gấp đôi so với đi hơi ngắn.
-    \item \textbf{Chưa thích nghi tỷ lệ bước giữa các nền tảng robot:} Năm nguồn dữ liệu trong LCVN có vận tốc, kích thước thân và bước nhảy trung bình khác biệt rõ rệt; một chính sách tỷ lệ đồng nhất dễ tạo sai lệch hệ thống khi chuyển sang robot mới (Thách thức C2).
-\end{enumerate}
-
-\subsection{Hệ thống Thước đo Đánh giá Chính thức}
-
-Theo bộ đánh giá chính thức (\texttt{demonstration.py}), điểm số của mỗi tình huống $i$ và điểm trung bình toàn tập được định nghĩa theo Công thức~\eqref{eq:lcvn_score}:
+Theo giao thức đánh giá chính thức của WorldNav/LCVN~\cite{lcvn2026dataset}, chất lượng quỹ đạo trên từng mẫu $i \in \{1, \dots, N\}$ và điểm tổng hợp toàn tập được định nghĩa qua Công thức~\eqref{eq:lcvn_score}:
 \begin{align}
     \text{score}_i &= \text{FRF}_i \cdot \frac{1 + \text{HTF}_i}{2} \cdot \left(0.70 + 0.10 \cdot \text{SR}_i + \frac{0.10}{1 + \text{ATE}_i} + \frac{0.10}{1 + \text{RPE}_i}\right), \nonumber \\
-    \text{Score} &= \frac{100}{N}\sum_{i=1}^{N}\text{score}_i
+    \text{Score} &= \frac{100}{N}\sum_{i=1}^{N}\text{score}_i.
     \label{eq:lcvn_score}
 \end{align}
+Hệ thống đánh giá gồm năm chỉ số thành phần bổ trợ cho nhau về cả hình học tổng thể lẫn sai số cục bộ theo chỉ số bước:
+\begin{itemize}
+    \item \textbf{Độ trung thực toàn tuyến (FRF, Full Route Fidelity):} Đo mức độ trùng khớp hình học toàn cục giữa hai đường cong phẳng $\hat{P}$ và $P$ dựa trên khoảng cách Fréchet rời rạc $d_F(\hat{P}, P)$ chuẩn hóa theo chiều dài $L$, nhân với hệ số phạt quá độ dài:
+    \begin{equation}
+        \text{FRF} = \max\!\left(0,\; 1 - \frac{d_F(\hat{P}, P)}{L}\right) \cdot \min\!\left(1,\; \frac{L}{\hat{L}}\right).
+        \label{eq:frf_def}
+    \end{equation}
+    \item \textbf{Độ trung thực hướng rẽ (HTF, Heading Turn Fidelity):} So khớp chuỗi góc hướng $\hat{\psi}$ và $\psi$ dọc theo tham số chiều dài cung chuẩn hóa, đồng thời kiểm tra sự nhất quán về dấu của các phân đoạn quay. HTF nhận giá trị trong $[0, 1]$ và đi vào Công thức~\eqref{eq:lcvn_score} qua nhân tử $(1 + \text{HTF})/2 \in [0.5, 1.0]$, do đó chỉ một đoạn quay giả trái dấu do nhiễu pha cũng làm giảm trực tiếp tới hàng chục phần trăm điểm tổng hợp.
+    \item \textbf{Tỷ lệ thành công (SR, Success Rate):} Chỉ báo nhị phân kiểm tra khoảng cách tại điểm dừng cuối cùng so với ngưỡng phụ thuộc bước nhảy trung bình $\bar{s}$ của nền tảng robot:
+    \begin{equation}
+        \text{SR} = \mathbb{I}\!\left(\|\hat{\mathbf{p}}_{T} - \mathbf{p}_{T_{\text{ref}}}\|_2 < \max(\bar{s},\; 1.5\text{ m})\right) \in \{0, 1\}.
+    \end{equation}
+    \item \textbf{Sai số quỹ đạo tuyệt đối (ATE, Absolute Trajectory Error):} Sai số vị trí Euclide trung bình theo từng chỉ số bước $j$ tương ứng trên đoạn giao $M = \min(T, T_{\text{ref}})$:
+    \begin{equation}
+        \text{ATE} = \frac{1}{M}\sum_{j=1}^{M} \|\hat{\mathbf{p}}_j - \mathbf{p}_j\|_2.
+    \end{equation}
+    \item \textbf{Sai số tư thế tương đối (RPE, Relative Pose Error):} Sai số dịch chuyển cục bộ giữa hai bước liên tiếp theo cùng chỉ số $j$:
+    \begin{equation}
+        \text{RPE} = \frac{1}{M-1}\sum_{j=1}^{M-1} \left\|(\hat{\mathbf{p}}_{j+1} - \hat{\mathbf{p}}_j) - (\mathbf{p}_{j+1} - \mathbf{p}_j)\right\|_2.
+    \end{equation}
+\end{itemize}
 
-Cấu trúc nhân trực tiếp trong~\eqref{eq:lcvn_score} mang lại hai hệ quả thiết kế quan trọng. Thứ nhất, FRF (\textit{Full Route Fidelity}) tính bằng khoảng cách Fréchet chuẩn hóa giữa hai đường cong $(x, y)$ nhân với hệ số phạt độ dài $\min(1, L_{\text{ref}}/L_{\text{pred}})$. Trên một đoạn đường thẳng đúng hướng với tỷ lệ chiều dài $k = L_{\text{pred}}/L_{\text{ref}}$, khi đi ngắn $10\%$ ($k=0.9$) thì $\text{FRF}=0.90$, nhưng khi đi thừa $10\%$ ($k=1.1$) thì vừa bị phạt qua khoảng cách Fréchet vừa bị nhân hệ số $1/1.1$, khiến $\text{FRF}$ rơi xuống $0.82$ (và xuống $0.67$ tại $k=1.2$). Do đó, trong điều kiện bất định của open-loop, dự đoán hơi thận trọng về độ dài luôn có lợi thế hơn so với đi quá đích. Thứ hai, HTF (\textit{Heading Turn Fidelity}) so sánh góc hướng theo chiều dài cung và kiểm tra dấu của từng đoạn quay, đóng vai trò hệ số nhân từ $0.5$ đến $1.0$; chỉ cần dao động nhỏ làm xuất hiện một đoạn quay giả trái dấu cũng khiến HTF bị phạt nặng. Trong khi đó, ATE và RPE so khớp từng chỉ số bước \texttt{pred[j]} với \texttt{ref[j]} (đóng góp tối đa $20\%$), còn SR kiểm tra điều kiện dừng $\|\mathbf{p}_{\text{last}} - \mathbf{p}_{\text{goal}}\| < \max(\bar{s}, 1.5\text{ m})$ (đóng góp $10\%$).
+Cấu trúc nhân trong~\eqref{eq:lcvn_score} cho thấy FRF và HTF đóng vai trò hai nhân tử chi phối toàn bộ điểm số, trong khi tổng đóng góp tối đa của bộ ba (SR, ATE, RPE) bị chặn trong $[0, 0.30]$. Dưới đây là hai tính chất giải tích then chốt dẫn dắt trực tiếp thiết kế hàm mất mát và cơ chế chuẩn hóa tỷ lệ trong đồ án.
 
-\section{Mô phỏng Vật lý MuJoCo, Chuyển giao Đa hình thái và Điều khiển Humanoid}
+\subsection{Chứng minh giải tích 1: Tính bất đối xứng đạo hàm của FRF}
 
-\textbf{MuJoCo và nguyên lý Digital Twin.} MuJoCo (\textit{Multi-Joint dynamics with Contact})~\cite{todorov2012mujoco} là bộ giải động lực học tiếp xúc chính xác theo tọa độ suy rộng, đặc biệt hiệu quả cho robot hình người nhiều khớp nhờ khả năng mô phỏng tiếp xúc bàn chân--mặt sàn ổn định ở bước thời gian nhỏ ($\Delta t_{\text{sim}} = 0.002\text{ s}$). Để thu hẹp khoảng cách Sim-to-Real, mô hình vật lý MJCF cần tuân thủ nguyên lý Single Source of Truth: mọi giới hạn góc khớp, hướng quay, vị trí home và thông số khối lượng--quán tính trong mô phỏng phải được sinh tự động từ đúng tệp hiệu chuẩn thực tế của phần cứng.
+\noindent\textbf{Mệnh đề 2.1 (Bất đối xứng phạt độ dài của FRF).} Xét quỹ đạo chuẩn $P$ là đoạn thẳng có độ dài $L > 0$ xuất phát từ gốc tọa độ theo phương dương trục $Ox$, và quỹ đạo dự đoán $\hat{P}$ đi đúng phương đó với độ dài $\hat{L} = kL$, trong đó tỷ số độ dài $k = \hat{L}/L \in (0, 2)$. Khi đó hàm $\text{FRF}(k)$ liên tục tại $k = 1$ nhưng không khả vi tại $k = 1$, với đạo hàm trái và đạo hàm phải thỏa mãn:
+\begin{equation}
+    \lim_{k \to 1^-} \text{FRF}'(k) = +1, \qquad \lim_{k \to 1^+} \text{FRF}'(k) = -2.
+\end{equation}
 
-\textbf{Chuyển giao tỷ lệ bước đi và khoảng cách góc nhìn.} Khi chuyển quỹ đạo từ mô hình điều hướng tổng quát sang robot hình người cỡ nhỏ như RX238, hai nguồn sai lệch xuất hiện đồng thời. Về mặt tỷ lệ hành động (C2), mỗi nền tảng robot có độ dài sải chân và độ trượt mặt sàn khác nhau; thay vì đo thủ công từng kịch bản, việc dùng mô phỏng vật lý đã hiệu chuẩn để ước lượng nhanh ánh xạ từ tham số bước đi sang độ dịch chuyển thực $(\Delta x, \Delta y, \Delta \psi)$ giúp rút ngắn đáng kể thời gian chuyển giao. Về mặt góc nhìn và cảm biến (C3), camera đặt ở độ cao $0.364\text{ m}$ nhìn thấy tỉ lệ phối cảnh mặt sàn và vật cản khác hẳn góc nhìn $1.5\text{ m}$, đồng thời các servo RC vòng hở (MG995/MG90 điều khiển qua mạch PCA9685) không có encoder hồi tiếp góc thực, còn cảm biến IMU MPU6050 nếu chỉ tích phân vận tốc góc gyro sẽ tích lũy sai số trôi góc theo thời gian.
+\noindent\textbf{Chứng minh.} Vì hai đường cong $P = [(0,0), (L,0)]$ và $\hat{P} = [(0,0), (kL, 0)]$ cùng xuất phát tại gốc và đồng hướng trên trục $Ox$, phép ghép cặp đơn điệu tối ưu trong định nghĩa khoảng cách Fréchet đạt cực đại ngay tại cặp điểm cuối, do đó:
+\begin{equation}
+    d_F(\hat{P}, P) = |\hat{L} - L| = L|k - 1|.
+\end{equation}
+Với $k \in (0, 2)$, ta có $|k - 1| < 1$ nên $1 - d_F(\hat{P}, P)/L = 1 - |k - 1| > 0$. Thay vào Công thức~\eqref{eq:frf_def} cùng tỷ số $L/\hat{L} = 1/k$, ta thu được dạng giải tích tường minh:
+\begin{equation}
+    \text{FRF}(k) = (1 - |k - 1|)\min\!\left(1,\; \frac{1}{k}\right).
+    \label{eq:frf_k}
+\end{equation}
+Xét riêng hai miền lân cận điểm tối ưu $k = 1$:
+\begin{itemize}
+    \item \textbf{Miền đi thiếu ($0 < k \leq 1$):} Ta có $|k - 1| = 1 - k$ và $1/k \geq 1 \Rightarrow \min(1, 1/k) = 1$. Từ~\eqref{eq:frf_k} suy ra:
+    \begin{equation}
+        \text{FRF}(k) = \big(1 - (1 - k)\big)\cdot 1 = k \implies \text{FRF}'(k) = +1, \quad \forall k \in (0, 1).
+    \end{equation}
+    Do đó $\lim_{k \to 1^-} \text{FRF}'(k) = +1$.
+    \item \textbf{Miền đi thừa ($1 \leq k < 2$):} Ta có $|k - 1| = k - 1$ và $1/k \leq 1 \Rightarrow \min(1, 1/k) = 1/k$. Từ~\eqref{eq:frf_k} suy ra:
+    \begin{equation}
+        \text{FRF}(k) = \big(1 - (k - 1)\big)\cdot \frac{1}{k} = \frac{2 - k}{k} = \frac{2}{k} - 1 \implies \text{FRF}'(k) = -\frac{2}{k^2}, \quad \forall k \in (1, 2).
+    \end{equation}
+    Lấy giới hạn phải tại $k = 1$, ta thu được $\lim_{k \to 1^+} \text{FRF}'(k) = -2$. \hfill$\square$
+\end{itemize}
 
-\textbf{Điều khiển vận động cấp thấp (PPO và Sinh quỹ đạo) cùng hướng Tối ưu biên.} Đối với tầng điều khiển khớp $50\text{ Hz}$, nhóm kết hợp hai phương pháp bổ trợ: (i) bộ sinh quỹ đạo động học giải tích tạo các dáng đi và cử chỉ ổn định, dễ kiểm soát trên phần cứng thật; và (ii) thuật toán học tăng cường PPO (\textit{Proximal Policy Optimization})~\cite{schulman2017ppo} tối ưu hàm mục tiêu cắt ngọn (\textit{clipped surrogate objective}) trong môi trường mô phỏng có nhiễu hóa miền (\textit{Domain Randomization}). Về dài hạn cho Giai đoạn 2, nhằm đưa các mô hình VLA/VLM kích thước lớn xuống phần cứng hạn chế tài nguyên, nhóm cũng khảo sát hướng lượng tử hóa theo độ nhạy kênh của QVLA~\cite{qvla2026} (phát hiện sự bất tương thích cấu trúc giữa OpenVLA và NaVILA cũng như hạn chế của lượng tử hóa giả lập) kết hợp chưng cất tri thức sang mạng nhỏ nhúng trên vi điều khiển ESP32-S3.
+\textbf{Hệ quả thiết kế hàm mất mát và hiệu chỉnh hậu suy luận.} Từ Mệnh đề~2.1, tốc độ suy giảm điểm FRF khi đi vượt đích lớn gấp đúng hai lần so với khi đi thiếu một lượng tương đương: $|\text{FRF}'(1^+)| = 2|\text{FRF}'(1^-)|$. Cụ thể, đi ngắn $10\%$ ($k = 0.9$) vẫn giữ được $\text{FRF} = 0.900$, nhưng đi thừa $10\%$ ($k = 1.1$) kéo $\text{FRF}$ xuống $0.9/1.1 \approx 0.818$, và đi thừa $20\%$ ($k = 1.2$) kéo xuống chỉ còn $0.8/1.2 \approx 0.667$. Dưới sự bất định cố hữu của bài toán open-loop, một hàm mất mát đối xứng chuẩn (như $L_1$ hay MSE trên độ dài) hội tụ về ước lượng không chệch có sai số dương và âm cân bằng, dẫn đến kỳ vọng điểm FRF dưới mức tối ưu. Do đó, việc thiết kế hàm mất mát độ dài bất đối xứng với trọng số phạt đi thừa $\beta_{\text{over}} = 2.5$ (cao hơn ngưỡng biên $2.0$ để bù thêm tác động bậc hai và sai số góc hướng) kết hợp hệ số co thận trọng \texttt{shrink\_factor} $< 1$ ở pha suy luận có cơ sở toán học trực tiếp từ phân tích đạo hàm một phía trên.
 
-\section{Cơ sở Toán học của LoRA, Flow Matching và Giải mã MBR}
+\subsection{Chứng minh giải tích 2: Tính đồng biến tỷ lệ của phép phân rã $(U, L, T)$}
+
+Một thách thức trung tâm của điều hướng đa hình thái (cross-embodiment) là sự chênh lệch lớn về vận tốc và độ dài bước giữa các nền tảng robot. Để tách biệt hình dạng quỹ đạo khỏi tỷ lệ vật lý của từng nền tảng, quỹ đạo được phân rã thành bộ ba $(U, L, T)$ gồm hình dạng chuẩn hóa đơn vị $U$ (chiều dài bằng $1$), tổng độ dài vật lý $L > 0$, và số bước $T$. Giả sử tại thời điểm suy luận hoặc thích nghi miền trên nền tảng robot $r$, ta có tập hỗ trợ gồm $m$ độ dài tham chiếu dương $\mathcal{D}_r = \{L_1, L_2, \dots, L_m\} \subset \mathbb{R}_{>0}$. Ta định nghĩa thống kê tỷ lệ nền theo trung vị logarit cơ số $2$:
+\begin{equation}
+    \mu_r(\mathcal{D}_r) = \operatorname{median}\!\left(\left\{\log_2 L_j : L_j \in \mathcal{D}_r\right\}\right),
+    \label{eq:log_median_def}
+\end{equation}
+và cho mạng dự đoán phần dư tỷ lệ không thứ nguyên $\hat{\delta}_L \in \mathbb{R}$ (chỉ phụ thuộc vào đặc trưng hình học chuẩn hóa và ngữ cảnh câu lệnh, bất biến với hệ số quy đổi đơn vị toàn cục). Độ dài vật lý dự đoán được tái tạo theo công thức:
+\begin{equation}
+    \hat{L}(\mathcal{D}_r) = 2^{\mu_r(\mathcal{D}_r) + \hat{\delta}_L}.
+    \label{eq:length_recon}
+\end{equation}
+
+\noindent\textbf{Mệnh đề 2.2 (Tính đồng biến tỷ lệ, Scale Equivariance).} Với mọi hằng số tỷ lệ dương $\alpha > 0$, khi nhân toàn bộ tập hỗ trợ $\mathcal{D}_r$ với $\alpha$ để thu được $\alpha\mathcal{D}_r = \{\alpha L_1, \dots, \alpha L_m\}$, thống kê trung vị logarit và độ dài tái tạo thỏa mãn đồng nhất thức:
+\begin{equation}
+    \mu_r(\alpha\mathcal{D}_r) = \mu_r(\mathcal{D}_r) + \log_2 \alpha \quad \text{và} \quad \hat{L}(\alpha\mathcal{D}_r) = \alpha\, \hat{L}(\mathcal{D}_r).
+\end{equation}
+
+\noindent\textbf{Chứng minh.} Xét phép biến đổi $g_\alpha(z) = z + \log_2 \alpha$ trên $\mathbb{R}$. Vì $g_\alpha$ là hàm tăng ngặt và liên tục nên nó bảo toàn hoàn toàn thứ tự sắp xếp của mọi tập mẫu hữu hạn $\{z_1, \dots, z_m\}$: nếu $z_{(1)} \leq z_{(2)} \leq \dots \leq z_{(m)}$ là các thống kê thứ tự của $z_j = \log_2 L_j$, thì thống kê thứ tự của $\log_2(\alpha L_j) = z_j + \log_2 \alpha$ chính là $z_{(1)} + \log_2 \alpha \leq \dots \leq z_{(m)} + \log_2 \alpha$. Với cả hai trường hợp $m$ lẻ (phần tử đứng giữa $z_{((m+1)/2)}$) và $m$ chẵn (trung bình cộng hai phần tử giữa $\frac{1}{2}(z_{(m/2)} + z_{(m/2+1)})$), phép tịnh tiến hằng số đều giao hoán với toán tử trung vị:
+\begin{align}
+    \mu_r(\alpha\mathcal{D}_r) &= \operatorname{median}\!\left(\left\{\log_2(\alpha L_j)\right\}_{j=1}^{m}\right) \nonumber \\
+    &= \operatorname{median}\!\left(\left\{\log_2 L_j + \log_2 \alpha\right\}_{j=1}^{m}\right) = \mu_r(\mathcal{D}_r) + \log_2 \alpha.
+\end{align}
+Thay kết quả này vào biểu thức tái tạo~\eqref{eq:length_recon} (trong đó $\hat{\delta}_L$ bất biến theo phép đổi tỷ lệ toàn cục $\alpha$), ta thu được:
+\begin{equation}
+    \hat{L}(\alpha\mathcal{D}_r) = 2^{\mu_r(\alpha\mathcal{D}_r) + \hat{\delta}_L} = 2^{\mu_r(\mathcal{D}_r) + \log_2 \alpha + \hat{\delta}_L} = 2^{\log_2 \alpha} \cdot 2^{\mu_r(\mathcal{D}_r) + \hat{\delta}_L} = \alpha\, \hat{L}(\mathcal{D}_r).
+\end{equation}
+Điều phải chứng minh được thiết lập. \hfill$\square$
+
+\textbf{Ý nghĩa loại bỏ lỗi đếm trùng tỷ lệ.} Nếu một thiết kế ngây thơ vừa đưa giá trị độ dài thô của tập hỗ trợ vào đầu vào mạng nơ-ron (khiến mạng tự học ngầm hệ số $\alpha$ vào trọng số) vừa áp dụng thêm bước nhân chuẩn hóa tỷ lệ sau suy luận, hệ số $\alpha$ sẽ bị áp dụng hai lần, gây sai lệch bậc hai $\alpha^2$ khi chuyển sang nền tảng robot có sải bước khác biệt. Nhờ phép phân rã $(U, L, T)$ với tính đồng biến chính xác bậc nhất từ Mệnh đề~2.2, toàn bộ dịch chuyển tỷ lệ miền $\alpha$ được hấp thụ duy nhất một lần qua $\mu_r$, trong khi mạng nơ-ron chỉ tập trung học sai lệch ngữ nghĩa tương đối $\hat{\delta}_L$ giữa câu lệnh hiện tại và độ dài trung vị của nền tảng.
+
+% ==============================================================================
+\section{Mô phỏng Vật lý MuJoCo, Động lực học Robot Hình người 17-DOF và Học tăng cường PPO}
+
+\subsection{Phương trình Euler-Lagrange của hệ đa vật thể tiếp xúc và nguyên lý Digital Twin}
+
+Ở tầng điều khiển vận động cấp thấp, robot hình người 17 bậc tự do chủ động (17-DOF) được mô hình hóa như một hệ cơ học đa vật thể có thân gốc tự do (floating base, 6 bậc tự do vị trí và hướng trong không gian ba chiều kết hợp 17 khớp quay, tổng cộng $n_v = 23$ bậc tự do vận tốc). Trong bộ mô phỏng vật lý MuJoCo (Multi-Joint dynamics with Contact)~\cite{todorov2012mujoco}, động lực học của hệ trong không gian tọa độ suy rộng $q \in \mathbb{R}^{n_q}$ (với vận tốc suy rộng $\dot{q} \in \mathbb{R}^{n_v}$) tuân theo phương trình Euler-Lagrange có ràng buộc tiếp xúc:
+\begin{equation}
+    M(q)\ddot{q} + c(q, \dot{q}) = \tau + J^T(q) f_c,
+    \label{eq:mujoco_eom}
+\end{equation}
+trong đó $M(q) \in \mathbb{R}^{n_v \times n_v}$ là ma trận quán tính đối xứng xác định dương, $c(q, \dot{q}) \in \mathbb{R}^{n_v}$ tổng hợp các thành phần lực Coriolis, lực ly tâm và trọng lực, $\tau = S^T u \in \mathbb{R}^{n_v}$ là vector mô-men điều khiển ánh xạ từ lệnh cơ cấu chấp hành $u \in \mathbb{R}^{17}$ qua ma trận chọn khớp $S$, $J(q)$ là ma trận Jacobian tiếp xúc giữa hai bàn chân với mặt sàn, và $f_c$ là vector phản lực tiếp xúc thỏa mãn nón ma sát Coulomb và điều kiện không xuyên thấu. Khác với các bộ giải tiếp xúc cứng cổ điển dễ gây rung số học, MuJoCo chuyển bài toán tìm $f_c$ thành bài toán tối ưu lồi bậc hai nghiệm duy nhất, đảm bảo tích phân ổn định ở bước thời gian mô phỏng nhỏ $\Delta t_{\text{sim}} = 0.002\text{ s}$ (500 Hz) cho vòng điều khiển cân bằng 50 Hz.
+
+\textbf{Nguyên lý Digital Twin Single Source of Truth.} Khoảng cách giữa mô phỏng và thực tế (Sim-to-Real gap) ở robot hình người cỡ nhỏ bắt nguồn từ hai nguyên nhân: sai lệch tham số hình học-quán tính giữa mô hình CAD/MJCF với phần cứng lắp ráp thật, và sai lệch đặc tính cảm biến-chấp hành (camera gắn thấp ở độ cao $0.364\text{ m}$ tạo phối cảnh mặt sàn khác biệt so với người lớn, servo RC vòng hở không có encoder hồi tiếp góc thực, cùng hiện tượng trôi góc khi tích phân vận tốc góc từ cảm biến IMU). Để triệt tiêu sai lệch tham số ngay từ gốc, đồ án áp dụng nguyên lý Single Source of Truth: toàn bộ tệp mô tả vật lý MJCF (giới hạn góc khớp, chiều quay trục, tư thế chuẩn home và thông số khối lượng-quán tính) được sinh tự động từ duy nhất một tệp cấu hình hiệu chuẩn phần cứng thật, đảm bảo mọi chính sách huấn luyện trong MuJoCo ánh xạ nhất quán sang robot vật lý.
+
+\subsection{Học tăng cường PPO và phân tích giải tích cơ chế chặn đạo hàm}
+
+Để tổng hợp chính sách điều khiển vận động $\pi_\theta(a_t \mid s_t)$ vận hành ở tần số $50\text{ Hz}$ bám theo vector vận tốc mục tiêu từ tầng lập kế hoạch cấp cao mà vẫn giữ thăng bằng động, đồ án sử dụng thuật toán Proximal Policy Optimization (PPO)~\cite{schulman2017ppo}. Ký hiệu tỷ số xác suất tầm quan trọng giữa chính sách hiện hành $\pi_\theta$ và chính sách thu thập dữ liệu $\pi_{\theta_{\text{old}}}$ tại bước $t$ là:
+\begin{equation}
+    r_t(\theta) = \frac{\pi_\theta(a_t \mid s_t)}{\pi_{\theta_{\text{old}}}(a_t \mid s_t)}.
+\end{equation}
+Với ước lượng lợi thế tổng quát $\hat{A}_t$ (Generalized Advantage Estimation) và siêu tham số biên tin cậy $\epsilon \in (0, 1)$ (thường chọn $\epsilon = 0.2$), hàm mục tiêu đại diện cắt ngọn của PPO được định nghĩa là:
+\begin{equation}
+    L^{\text{CLIP}}(\theta) = \mathbb{E}_t\!\left[\min\!\left(r_t(\theta)\hat{A}_t,\; \operatorname{clip}\!\left(r_t(\theta), 1 - \epsilon, 1 + \epsilon\right)\hat{A}_t\right)\right].
+    \label{eq:ppo_clip}
+\end{equation}
+
+\noindent\textbf{Mệnh đề 2.3 (Tính chất chặn đạo hàm của hàm mục tiêu cắt ngọn PPO).} Xét thành phần mục tiêu tại thời điểm $t$, ký hiệu $g_t(\theta) = \min\big(r_t(\theta)\hat{A}_t,\; \operatorname{clip}(r_t(\theta), 1-\epsilon, 1+\epsilon)\hat{A}_t\big)$. Khi chính sách mới di chuyển theo hướng tối ưu hóa vượt ra ngoài khoảng an toàn $[1-\epsilon, 1+\epsilon]$, gradient theo $\theta$ triệt tiêu đồng nhất:
+\begin{equation}
+    \nabla_\theta g_t(\theta) = \mathbf{0} \quad \text{khi} \quad \big(\hat{A}_t > 0 \text{ và } r_t(\theta) > 1 + \epsilon\big) \;\text{ hoặc }\; \big(\hat{A}_t < 0 \text{ và } r_t(\theta) < 1 - \epsilon\big).
+\end{equation}
+
+\noindent\textbf{Chứng minh.} Ta phân tích tường minh hai trường hợp theo dấu của lợi thế $\hat{A}_t$:
+\begin{itemize}
+    \item \textbf{Trường hợp $\hat{A}_t > 0$ (hành động tốt hơn trung bình):} Cần tăng xác suất $r_t(\theta)$. Khi $r_t(\theta) > 1 + \epsilon$, ta có $\operatorname{clip}(r_t(\theta), 1-\epsilon, 1+\epsilon) = 1 + \epsilon < r_t(\theta)$. Nhân hai vế với $\hat{A}_t > 0$ cho $(1+\epsilon)\hat{A}_t < r_t(\theta)\hat{A}_t$, suy ra $g_t(\theta) = (1+\epsilon)\hat{A}_t$. Biểu thức này không phụ thuộc vào $\theta$, nên $\nabla_\theta g_t(\theta) = \mathbf{0}$. Ngược lại, nếu $r_t(\theta) < 1 - \epsilon$, thì $r_t(\theta)\hat{A}_t < (1-\epsilon)\hat{A}_t$, nhánh không cắt ngọn chiếm ưu thế và giữ nguyên gradient $\hat{A}_t \nabla_\theta r_t(\theta)$ để kéo chính sách quay lại miền tin cậy.
+    \item \textbf{Trường hợp $\hat{A}_t < 0$ (hành động kém hơn trung bình):} Cần giảm xác suất $r_t(\theta)$. Khi $r_t(\theta) < 1 - \epsilon$, ta có $\operatorname{clip}(r_t(\theta), 1-\epsilon, 1+\epsilon) = 1 - \epsilon > r_t(\theta)$. Do $\hat{A}_t < 0$, nhân hai vế làm đảo chiều bất đẳng thức thành $(1-\epsilon)\hat{A}_t < r_t(\theta)\hat{A}_t$, suy ra $g_t(\theta) = (1-\epsilon)\hat{A}_t$ là hằng số theo $\theta$, dẫn đến $\nabla_\theta g_t(\theta) = \mathbf{0}$. Ngược lại, khi $r_t(\theta) > 1 + \epsilon$, nhánh $r_t(\theta)\hat{A}_t$ nhỏ hơn nên gradient phạt vẫn được duy trì đầy đủ. \hfill$\square$
+\end{itemize}
+
+\textbf{Vai trò ngăn sụp đổ chính sách giữ thăng bằng 50 Hz.} Robot hình người hai chân mang bản chất động lực học con lắc ngược không ổn định tự nhiên. Với các thuật toán policy gradient thông thường không có ràng buộc miền tin cậy, chỉ một bước cập nhật quá lớn có thể phá vỡ sự phối hợp giữa khớp hông, gối và cổ chân, khiến robot ngã ngay trong vài bước đầu của chu kỳ thu thập dữ liệu tiếp theo. Khi toàn bộ quỹ đạo mới đều kết thúc bằng trạng thái ngã có phần thưởng rất thấp, ước lượng lợi thế mất tín hiệu dẫn đường và chính sách rơi vào trạng thái sụp đổ không thể tự phục hồi. Nhờ cơ chế triệt tiêu đạo hàm ngoài khoảng $[1-\epsilon, 1+\epsilon]$ chứng minh ở Mệnh đề~2.3, PPO giới hạn chặt biên độ thay đổi chính sách qua mỗi epoch cập nhật, giữ cho robot duy trì trạng thái đứng và bước đi ổn định liên tục trong suốt quá trình học.
+
+% ==============================================================================
+\section{Cơ sở Toán học của LoRA, Conditional Flow Matching và Giải mã MBR}
 \label{sec:math_foundations}
 
-Để tạo nền tảng lý thuyết trực tiếp cho thiết kế mạng và giải mã trong Chương~3 và Chương~5, mục này tóm lược ngắn gọn ba cơ chế toán học trụ cột được vận dụng xuyên suốt báo cáo.
+Mục này trình bày chặt chẽ cơ sở toán học của ba cơ chế học sâu và suy luận cốt lõi được ứng dụng trực tiếp vào bài toán điều hướng quỹ đạo mở trong các chương thiết kế và thực nghiệm tiếp theo.
 
-\textbf{Tinh chỉnh thích nghi hạng thấp (LoRA).} Thay vì cập nhật toàn bộ ma trận trọng số tiền huấn luyện $W_0 \in \mathbb{R}^{d \times k}$ của mô hình VLM hàng tỷ tham số, LoRA~\cite{hu2022lora} đóng băng $W_0$ và biểu diễn độ biến thiên trọng số dưới dạng tích hai ma trận hạng thấp $B \in \mathbb{R}^{d \times r}$ và $A \in \mathbb{R}^{r \times k}$ với $r \ll \min(d, k)$:
+\subsection{Tinh chỉnh thích nghi hạng thấp (LoRA)}
+
+Với một lớp tuyến tính tiền huấn luyện có ma trận trọng số đóng băng $W_0 \in \mathbb{R}^{d \times k}$ trong mô hình thị giác-ngôn ngữ hàng tỷ tham số, phương pháp Low-Rank Adaptation (LoRA)~\cite{hu2022lora} tham số hóa độ biến thiên trọng số $\Delta W \in \mathbb{R}^{d \times k}$ thông qua tích hai ma trận hạng thấp $B \in \mathbb{R}^{d \times r}$ và $A \in \mathbb{R}^{r \times k}$ với hạng $r \ll \min(d, k)$:
 \begin{equation}
     \mathbf{h} = W_0 \mathbf{x} + \frac{\alpha}{r}\, B A \mathbf{x},
     \label{eq:lora_def}
 \end{equation}
-trong đó $A$ khởi tạo theo phân phối chuẩn, $B = \mathbf{0}$ (đảm bảo đầu ra khởi điểm trùng khớp hoàn toàn với mô hình gốc) và $\alpha$ là hệ số khuếch đại tỷ lệ. Cơ chế này giảm hơn $95\%$ số tham số cần cập nhật và cho phép giữ nguyên đặc trưng không gian đã tiền huấn luyện của bộ mã hóa thị giác ViT khi chỉ tiêm LoRA vào khối ngôn ngữ, đồng thời lý giải sự đánh đổi plasticity--generalization khi mở rộng thêm Vision LoRA lên 4 khối cuối ViT ở Phase~K.
+trong đó $\alpha > 0$ là hệ số khuếch đại cố định giúp ổn định độ lớn cập nhật khi thay đổi $r$.
 
-\textbf{Tinh chỉnh quỹ đạo bằng Conditional Flow Matching.} Thay vì lấy mẫu nhiều bước nhiễu phức tạp như mô hình khuếch tán truyền thống, Conditional Flow Matching~\cite{lipman2023flow} học trực tiếp một trường vận tốc có điều kiện $v_\theta(\mathbf{x}_\tau, \tau, \mathbf{c})$ vận chuyển phân phối nhiễu $\mathbf{x}_0 \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$ tới phần dư quỹ đạo mục tiêu $\mathbf{x}_1 = \boldsymbol{\tau}_{\text{gt}} - \boldsymbol{\tau}_{\text{base}}$ dọc theo đường nội suy tuyến tính $\mathbf{x}_\tau = (1-\tau)\mathbf{x}_0 + \tau \mathbf{x}_1$ với $\tau \in [0, 1]$:
+\noindent\textbf{Mệnh đề 2.4 (Bảo toàn phân phối khởi điểm và tỷ lệ nén tham số của LoRA).} Khi khởi tạo $A_{ij}^{(0)} \sim \mathcal{N}(0, \sigma^2)$ và $B^{(0)} = \mathbf{0}_{d \times r}$:
+\begin{enumerate}
+    \item Tại bước huấn luyện khởi đầu $t = 0$, ánh xạ đầu ra trùng khớp tuyệt đối với mô hình tiền huấn luyện ($\Delta W^{(0)} = \mathbf{0}$), đồng thời gradient theo $B$ khác không nên quá trình tối ưu khởi phát ngay từ bước đầu tiên.
+    \item Tỷ lệ số tham số cần cập nhật so với tinh chỉnh toàn phần bằng $\rho = \frac{r(d+k)}{dk} \ll 1$.
+\end{enumerate}
+
+\noindent\textbf{Chứng minh.} Thứ nhất, với $B^{(0)} = \mathbf{0}_{d \times r}$, ma trận cập nhật khởi điểm thỏa mãn $\Delta W^{(0)} = \frac{\alpha}{r} B^{(0)} A^{(0)} = \mathbf{0}_{d \times k}$, suy ra $\mathbf{h}^{(0)} = W_0 \mathbf{x}$ với mọi vector đầu vào $\mathbf{x} \in \mathbb{R}^k$, bảo toàn nguyên vẹn phân phối xác suất đầu ra của mô hình nền. Mặt khác, theo quy tắc đạo hàm hàm hợp cho hàm mất mát $\mathcal{L}$, gradient theo $B$ và $A$ tại $t = 0$ lần lượt là:
+\begin{equation}
+    \left.\frac{\partial \mathcal{L}}{\partial B}\right|_{t=0} = \frac{\alpha}{r} \frac{\partial \mathcal{L}}{\partial \mathbf{h}} \left(A^{(0)}\mathbf{x}\right)^T, \qquad
+    \left.\frac{\partial \mathcal{L}}{\partial A}\right|_{t=0} = \frac{\alpha}{r} \left(B^{(0)}\right)^T \frac{\partial \mathcal{L}}{\partial \mathbf{h}} \mathbf{x}^T = \mathbf{0}.
+\end{equation}
+Vì $A^{(0)}$ được khởi tạo ngẫu nhiên với xác suất $1$ khác không, $\frac{\partial \mathcal{L}}{\partial B}\big|_{t=0} \neq \mathbf{0}$ ngay ở bước đầu tiên, giúp $B^{(1)} \neq \mathbf{0}$ và từ bước $t \geq 1$ cả $A$ lẫn $B$ đều được cập nhật bình thường mà không bị kẹt tại điểm yên ngựa đối xứng. Thứ hai, số tham số khả huấn trong~\eqref{eq:lora_def} là $dr + rk = r(d+k)$ thay vì $dk$ của ma trận đầy đủ, cho tỷ lệ nén:
+\begin{equation}
+    \rho = \frac{r(d + k)}{dk} = r\!\left(\frac{1}{k} + \frac{1}{d}\right).
+\end{equation}
+Khi $r \ll \min(d, k)$, hiển nhiên $\rho \ll 1$ (ví dụ với lớp chiếu $d = k = 4096$ và hạng $r = 16$, tỷ lệ tham số khả huấn chỉ là $\rho = 32/4096 \approx 0.78\%$). Ngoài ra, sau khi huấn luyện xong, ta có thể gộp trực tiếp $W = W_0 + \frac{\alpha}{r}BA$ mà không phát sinh thêm độ trễ suy luận. \hfill$\square$
+
+\subsection{Tinh chỉnh quỹ đạo bằng Conditional Flow Matching}
+
+Để tinh chỉnh phần dư quỹ đạo $\mathbf{x}_1 = \boldsymbol{\tau}_{\text{gt}} - \boldsymbol{\tau}_{\text{base}} \in \mathbb{R}^{D}$ có điều kiện theo biểu diễn thị giác-ngôn ngữ $\mathbf{c}$, phương pháp Conditional Flow Matching (CFM)~\cite{lipman2023flow} xây dựng đường dẫn xác suất vận chuyển phân phối nhiễu Gauss chuẩn $\mathbf{x}_0 \sim p_0 = \mathcal{N}(\mathbf{0}, \mathbf{I})$ tới phân phối mục tiêu $p_1$ dọc theo đường nội suy tuyến tính $\mathbf{x}_\tau = (1 - \tau)\mathbf{x}_0 + \tau \mathbf{x}_1$ với $\tau \in [0, 1]$. Hàm mục tiêu hồi quy trường vận tốc $v_\theta(\mathbf{x}_\tau, \tau, \mathbf{c})$ được định nghĩa bởi:
 \begin{equation}
     \mathcal{L}_{\text{CFM}}(\theta) = \mathbb{E}_{\tau \sim \mathcal{U}(0,1),\, \mathbf{x}_0,\, \mathbf{x}_1}\!\left[\big\|v_\theta(\mathbf{x}_\tau, \tau, \mathbf{c}) - (\mathbf{x}_1 - \mathbf{x}_0)\big\|_2^2\right].
     \label{eq:cfm_loss}
 \end{equation}
-Tại thời điểm suy luận, phần dư $\Delta\hat{\boldsymbol{\tau}}$ được tích phân nhanh qua $K$ bước Euler ($\Delta\tau = 1/K$, với $K \in \{4, 8, 10\}$): $\mathbf{x}_{\tau + \Delta\tau} = \mathbf{x}_\tau + \Delta\tau\, v_\theta(\mathbf{x}_\tau, \tau, \mathbf{c})$. Việc khởi tạo lớp chiếu cuối bằng $0$ đảm bảo ở bước khởi đầu $\Delta\hat{\boldsymbol{\tau}} = \mathbf{0}$, bảo toàn tuyệt đối hiệu năng của nhánh nền \texttt{v2\_392} khi warm-start.
 
-\textbf{Giải mã tối thiểu hóa rủi ro Bayes (Minimum Bayes Risk --- MBR).} Khi kết hợp nhiều mô hình quỹ đạo (3B, 7B và các bản lật gương Mirror TTA), phép trung bình tọa độ trực tiếp dễ làm mờ khúc cua hoặc tạo ra quỹ đạo trung gian đâm vào vật cản nếu các mô hình bất đồng hướng rẽ (trái vs.\ phải). Giải mã MBR~\cite{kumar2004mbr} khắc phục vấn đề này bằng cách chọn một ứng viên hợp lệ $c^* \in \mathcal{C}$ tối đa hóa kỳ vọng hàm tiện ích $U(c, c')$ (đặt trùng khớp trực tiếp với hàm chấm điểm phi tuyến \texttt{Score} tại Công thức~\eqref{eq:lcvn_score}) trên tập giả thuyết có trọng số $\{w_{c'}\}$:
+\noindent\textbf{Mệnh đề 2.5 (Trường vận tốc điều kiện không đổi, phương trình liên tục và độ chính xác tích phân Euler).} Với đường nội suy tuyến tính $\mathbf{x}_\tau = (1-\tau)\mathbf{x}_0 + \tau \mathbf{x}_1$:
+\begin{enumerate}
+    \item Trường vận tốc điều kiện $u_\tau(\mathbf{x}_\tau \mid \mathbf{x}_0, \mathbf{x}_1) = \mathbf{x}_1 - \mathbf{x}_0$ không phụ thuộc vào thời gian $\tau$ và cùng mật độ điều kiện $p_\tau(\mathbf{x} \mid \mathbf{x}_0, \mathbf{x}_1) = \delta(\mathbf{x} - \mathbf{x}_\tau)$ thỏa mãn phương trình liên tục theo nghĩa phân bố.
+    \item Mục tiêu~\eqref{eq:cfm_loss} có cùng gradient theo $\theta$ với mục tiêu khớp dòng biên $\mathcal{L}_{\text{FM}}(\theta) = \mathbb{E}_{\tau, \mathbf{x}_\tau}[\|v_\theta(\mathbf{x}_\tau, \tau, \mathbf{c}) - v_\tau(\mathbf{x}_\tau)\|_2^2]$, và phép tích phân Euler $K$ bước đạt sai số cắt cụt cục bộ triệt tiêu dọc theo các quỹ đạo điều kiện thẳng.
+\end{enumerate}
+
+\noindent\textbf{Chứng minh.} Lấy đạo hàm của $\mathbf{x}_\tau = (1-\tau)\mathbf{x}_0 + \tau \mathbf{x}_1$ theo $\tau$, ta thu được ngay trường vận tốc điều kiện hằng số:
+\begin{equation}
+    u_\tau(\mathbf{x}_\tau \mid \mathbf{x}_0, \mathbf{x}_1) = \frac{\mathrm{d}\mathbf{x}_\tau}{\mathrm{d}\tau} = \mathbf{x}_1 - \mathbf{x}_0.
+\end{equation}
+Để kiểm tra phương trình liên tục $\frac{\partial p_\tau}{\partial \tau} + \nabla_{\mathbf{x}} \cdot (p_\tau u_\tau) = 0$ theo nghĩa phân bố, xét hàm thử trơn $\phi \in C_c^\infty(\mathbb{R}^D)$. Ta có:
+\begin{align}
+    \frac{\mathrm{d}}{\mathrm{d}\tau}\int_{\mathbb{R}^D} \phi(\mathbf{x})\, p_\tau(\mathbf{x} \mid \mathbf{x}_0, \mathbf{x}_1)\,\mathrm{d}\mathbf{x}
+    &= \frac{\mathrm{d}}{\mathrm{d}\tau}\phi(\mathbf{x}_\tau)
+    = \nabla_{\mathbf{x}}\phi(\mathbf{x}_\tau) \cdot u_\tau(\mathbf{x}_\tau \mid \mathbf{x}_0, \mathbf{x}_1) \nonumber \\
+    &= \int_{\mathbb{R}^D} \nabla_{\mathbf{x}}\phi(\mathbf{x}) \cdot \big(p_\tau(\mathbf{x} \mid \mathbf{x}_0, \mathbf{x}_1)\, u_\tau\big)\,\mathrm{d}\mathbf{x} \nonumber \\
+    &= -\int_{\mathbb{R}^D} \phi(\mathbf{x})\, \nabla_{\mathbf{x}} \cdot \big(p_\tau(\mathbf{x} \mid \mathbf{x}_0, \mathbf{x}_1)\, u_\tau\big)\,\mathrm{d}\mathbf{x},
+\end{align}
+trong đó đẳng thức cuối suy từ phép tích phân từng phần với giá compact của $\phi$. Lấy kỳ vọng theo phân phối đồng thời của $(\mathbf{x}_0, \mathbf{x}_1)$, mật độ biên $p_\tau(\mathbf{x}) = \mathbb{E}[p_\tau(\mathbf{x} \mid \mathbf{x}_0, \mathbf{x}_1)]$ thỏa mãn phương trình liên tục với trường vận tốc biên $v_\tau(\mathbf{x}) = \mathbb{E}[u_\tau \mid \mathbf{x}_\tau = \mathbf{x}]$. Khai triển bình phương trong~\eqref{eq:cfm_loss} và sử dụng tính chất kỳ vọng lặp $\mathbb{E}[\langle v_\theta(\mathbf{x}_\tau), u_\tau \rangle] = \mathbb{E}[\langle v_\theta(\mathbf{x}_\tau), \mathbb{E}[u_\tau \mid \mathbf{x}_\tau]\rangle] = \mathbb{E}[\langle v_\theta(\mathbf{x}_\tau), v_\tau(\mathbf{x}_\tau)\rangle]$, ta thấy $\mathcal{L}_{\text{CFM}}(\theta)$ và $\mathcal{L}_{\text{FM}}(\theta)$ chỉ sai khác một hằng số độc lập với $\theta$, nên $\nabla_\theta \mathcal{L}_{\text{CFM}}(\theta) = \nabla_\theta \mathcal{L}_{\text{FM}}(\theta)$.
+
+Cuối cùng, khi tích phân phương trình vi phân thường $\frac{\mathrm{d}\mathbf{x}_\tau}{\mathrm{d}\tau} = v_\theta(\mathbf{x}_\tau, \tau, \mathbf{c})$ bằng lược đồ Euler tường minh $K$ bước với $\Delta\tau = 1/K$:
+\begin{equation}
+    \mathbf{x}_{\tau + \Delta\tau} = \mathbf{x}_\tau + \Delta\tau\, v_\theta(\mathbf{x}_\tau, \tau, \mathbf{c}),
+\end{equation}
+sai số cắt cụt cục bộ cấp hai theo khai triển Taylor tỷ lệ với $\frac{(\Delta\tau)^2}{2}\left\|\frac{\mathrm{d}^2\mathbf{x}_\tau}{\mathrm{d}\tau^2}\right\|_2$. Vì quỹ đạo điều kiện thẳng có gia tốc $\frac{\mathrm{d}^2\mathbf{x}_\tau}{\mathrm{d}\tau^2} = \mathbf{0}$, trường dòng biên học được có độ cong rất nhỏ so với quỹ đạo khử nhiễu phi tuyến của mô hình khuếch tán truyền thống, cho phép tích phân chính xác chỉ trong $K \in \{4, 8, 10\}$ bước. Đồng thời, việc khởi tạo lớp chiếu đầu ra của $v_\theta$ bằng $0$ bảo đảm tại bước huấn luyện đầu tiên phần dư sinh ra $\Delta\hat{\boldsymbol{\tau}} = \mathbf{0}$, giữ nguyên hoàn toàn độ chính xác của nhánh quỹ đạo nền khi warm-start. \hfill$\square$
+
+\subsection{Giải mã Tối thiểu hóa Rủi ro Bayes (MBR)}
+
+Khi kết hợp nhiều mô hình thành phần hoặc nhiều phép tăng cường thời điểm kiểm thử (như lật gương Mirror TTA), ta thu được một tập hữu hạn các quỹ đạo ứng viên hợp lệ $\mathcal{C} = \{c_1, \dots, c_M\}$ kèm trọng số tin cậy $w_{c'} \geq 0$ ($\sum_{c' \in \mathcal{C}} w_{c'} = 1$). Thay vì lấy trung bình cộng tọa độ từng bước, giải mã tối thiểu hóa rủi ro Bayes (Minimum Bayes Risk, MBR)~\cite{kumar2004mbr} lựa chọn trực tiếp ứng viên tối đa hóa kỳ vọng hàm tiện ích $U(c, c')$ (được chọn trùng khớp với hàm chấm điểm phi tuyến \texttt{Score} trong Công thức~\eqref{eq:lcvn_score}):
 \begin{equation}
     c^* = \arg\max_{c \in \mathcal{C}} \sum_{c' \in \mathcal{C}} w_{c'}\, U(c, c').
     \label{eq:mbr_theory}
 \end{equation}
-Nhờ trực tiếp tối ưu hóa thước đo đích phi tuyến gồm cả FRF và HTF, MBR bảo toàn hình học khúc cua sắc nét của từng ứng viên đồng thời loại bỏ hiệu quả các dự đoán ngoại lai.
+
+\noindent\textbf{Mệnh đề 2.6 (Ưu thế hình học của giải mã MBR trước phân phối rẽ hai nhánh đối xứng).} Xét tình huống điều hướng gặp vật cản nằm tại $(d_0, 0)$ trên trục tiến, với tập ứng viên hợp lệ gồm hai quỹ đạo vòng tránh đối xứng qua trục $Ox$: $\mathcal{C} = \{c_L, c_R\}$, trong đó $c_L(s) = (x(s), +y(s))$ rẽ trái và $c_R(s) = (x(s), -y(s))$ rẽ phải (với $y(s_0) = h > 0$ tại $x(s_0) = d_0$ và độ biến thiên hướng ngược dấu $\Delta\psi_L = -\Delta\psi_R \neq 0$). Khi đó:
+\begin{enumerate}
+    \item Quỹ đạo trung bình tọa độ $\bar{c} = w_L c_L + w_R c_R$ với $w_L = w_R = \frac{1}{2}$ suy biến thành đường thẳng đi xuyên qua tâm vật cản $(d_0, 0)$ và có thể đạt tiện ích kỳ vọng thấp hơn nghiêm ngặt so với mọi ứng viên trong $\mathcal{C}$.
+    \item Nghiệm giải mã MBR $c^*$ theo~\eqref{eq:mbr_theory} luôn thuộc tập ứng viên hợp lệ $\mathcal{C}$ (bảo toàn tính khả thi không va chạm và độ sắc nét khúc cua), đồng thời khi một nhánh có khối lượng hậu nghiệm lớn hơn ($w_L > w_R$) và $U(c_L, c_R) = U(c_R, c_L) < U(c_L, c_L) = U(c_R, c_R) = 1$, MBR chọn duy nhất nhánh trội $c^* = c_L$.
+\end{enumerate}
+
+\noindent\textbf{Chứng minh.} Với $w_L = w_R = \frac{1}{2}$, phép trung bình tọa độ từng điểm cho:
+\begin{equation}
+    \bar{c}(s) = \frac{1}{2}\big(x(s), +y(s)\big) + \frac{1}{2}\big(x(s), -y(s)\big) = \big(x(s), 0\big), \qquad \Delta\bar{\psi}(s) = \frac{1}{2}(\Delta\psi_L + \Delta\psi_R) = 0.
+\end{equation}
+Tại $s = s_0$, ta có $\bar{c}(s_0) = (d_0, 0)$, nghĩa là quỹ đạo trung bình $\bar{c}$ đâm trực diện vào vật cản giữa đường do tập quỹ đạo không va chạm không phải tập lồi. Về mặt thước đo phi tuyến~\eqref{eq:lcvn_score}, vì $\bar{c}$ bị triệt tiêu hoàn toàn góc rẽ và lệch khoảng cách Fréchet tối thiểu $h$ so với cả $c_L$ lẫn $c_R$, tiện ích $U(\bar{c}, c_L) = U(\bar{c}, c_R) = u_{\text{mid}}$ chịu đồng thời hai hệ số phạt từ FRF và HTF. Cụ thể, nếu độ tách nhánh đủ lớn sao cho $u_{\text{mid}} < \frac{1 + U(c_L, c_R)}{2}$, thì kỳ vọng tiện ích của $\bar{c}$ là $u_{\text{mid}}$ thấp hơn nghiêm ngặt kỳ vọng tiện ích $\frac{1}{2} \cdot 1 + \frac{1}{2} U(c_L, c_R)$ của từng nhánh $c_L$ và $c_R$. Về bản chất, vì hàm tiện ích WorldNav không lõm trên không gian quỹ đạo, bất đẳng thức Jensen không bảo đảm trung bình tọa độ vượt trội hơn từng ứng viên.
+
+Ngược lại, bài toán tối ưu~\eqref{eq:mbr_theory} giới hạn miền tìm kiếm trong tập rời rạc $\mathcal{C}$, nên $c^* \in \mathcal{C}$ luôn là một quỹ đạo hợp lệ có hình học khúc cua nguyên vẹn. Khi $w_L > w_R$ và $U(c_L, c_R) = U(c_R, c_L) = \gamma < 1$, hiệu tiện ích kỳ vọng giữa hai ứng viên thỏa mãn:
+\begin{align}
+    \mathbb{E}_{c'}[U(c_L, c')] - \mathbb{E}_{c'}[U(c_R, c')]
+    &= (w_L \cdot 1 + w_R \gamma) - (w_R \cdot 1 + w_L \gamma) \nonumber \\
+    &= (w_L - w_R)(1 - \gamma) > 0.
+\end{align}
+Do đó $c^* = c_L$ là nghiệm cực đại duy nhất, tự động loại bỏ nhánh thiểu số ngoại lai mà không làm mờ quỹ đạo. \hfill$\square$

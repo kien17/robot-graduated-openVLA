@@ -4,14 +4,14 @@
 \chapter{Nền tảng Robot RX238 và Thiết kế Kiến trúc}
 \label{ch:thiet_ke}
 
-\section{Kiến trúc tổng thể và Nền tảng nhân NaVILA -- RX238}
+\section{Kiến trúc tổng thể và Nền tảng nhân NaVILA - RX238}
 \label{sec:overall_arch}
 
 Kiến trúc tổng thể của hệ thống được thiết kế theo mô hình phân lớp nhằm kết nối mượt mà từ nền tảng nhân NaVILA ban đầu sang hai phiên bản nghiên cứu mở rộng của LCVN, đồng thời duy trì một giao diện điều khiển thống nhất xuống cả môi trường mô phỏng MuJoCo lẫn phần cứng Robot thật RX238 17-DOF. Hình~\ref{fig:overall_arch} minh họa tổng quan luồng dữ liệu, vị trí của ba vấn đề thách thức (C1, C2, C3) và điểm dự kiến hợp nhất hai phiên bản LCVN trong Giai đoạn 2.
 
 \begin{figure}[htbp]
 \centering
-\resizebox{0.96\textwidth}{!}{%
+\resizebox{0.84\textwidth}{!}{%
 \begin{tikzpicture}[
     node distance=0.75cm and 0.9cm,
     box/.style={rectangle, draw=bkblue, fill=bkgray, rounded corners=3pt, minimum height=1.05cm, text width=3.4cm, align=center, font=\small, line width=0.8pt},
@@ -27,7 +27,7 @@ Kiến trúc tổng thể của hệ thống được thiết kế theo mô hìn
 
     % Tầng mô hình: Nhân NaVILA + 2 phiên bản LCVN
     \node[corebox, below left=1.0cm and 0.3cm of input] (lcvn1) {LCVN Phiên bản 1\\{\scriptsize \normalfont Qwen2.5-VL 7B + FRF Head\\Unwrapped Yaw, Cross-Scale, MBR}};
-    \node[v2box, below right=1.0cm and 0.3cm of input] (lcvn2) {\textbf{LCVN Phiên bản 2}\\{\scriptsize (Nhánh độc lập --- máy anh Lộc)\\Chưa kết hợp với Phiên bản 1}};
+    \node[v2box, below right=1.0cm and 0.3cm of input] (lcvn2) {\textbf{LCVN Phiên bản 2}\\{\scriptsize (Nhánh độc lập - máy anh Lộc)\\Chưa kết hợp với Phiên bản 1}};
     \node[box, left=0.8cm of lcvn1, text width=3.0cm] (navila) {\textbf{Nhân NaVILA}\\{\scriptsize LLaMA-3-8B + SigLIP\\8-frame Closed-loop}};
 
     % Điểm ghép GĐ2
@@ -58,17 +58,17 @@ Kiến trúc tổng thể của hệ thống được thiết kế theo mô hìn
     \draw[arr, <->, color=teal!80!black] (sim.east) -- node[above, font=\scriptsize]{\textit{Single Source}} (real.west);
 \end{tikzpicture}%
 }
-\caption{Kiến trúc tổng thể hệ thống từ nhân NaVILA mở rộng sang 2 phiên bản LCVN, gắn với 3 thách thức cốt lõi (C1--C3) và nền tảng RX238.}
+\caption{Kiến trúc tổng thể hệ thống từ nhân NaVILA mở rộng sang 2 phiên bản LCVN, gắn với 3 thách thức cốt lõi (C1-C3) và nền tảng RX238.}
 \label{fig:overall_arch}
 \end{figure}
 
 \subsection{Thiết kế phần cứng Robot 17-DOF RX238 và Giao thức WebSocket}
 
-Robot hình người RX238 được thiết kế theo hướng chi phí thấp, gọn nhẹ với tổng chiều cao $0.364\text{--}0.410\text{ m}$ và tổng khối lượng chuẩn in 3D cập nhật là $1.80\text{ kg}$ (trong đó khối thân và đầu chiếm $1.00\text{ kg}$, hai tay $0.15\text{ kg}\times 2$, hai chân $0.25\text{ kg}\times 2$). Hình học cơ khí phiên bản cập nhật (\texttt{Fix/rx238\_Geometry}) chốt khung gối chữ \texttt{>} cố định góc $90^\circ$, khớp háng dạng ngang $45^\circ$/bên, mở khóa hành trình khớp cổ chân \texttt{ankle\_pitch} trong dải $[-45^\circ, +50^\circ]$ để hỗ trợ tư thế khuỵu sâu an toàn, và gắn cảm biến quán tính 6 trục MPU6050 (địa chỉ I2C \texttt{0x68}) tại vị trí đáy lưng $(-30, 0, 0)\text{ mm}$. Cơ cấu chấp hành sử dụng 16 động cơ servo MG995 (mô-men xoắn cực đại $1.08\text{ N}\cdot\text{m}$) cho tay, chân, hông và 1 servo MG90 ($0.14\text{ N}\cdot\text{m}$) cho khớp cổ \texttt{neck\_yaw}, điều khiển qua vi điều khiển ESP32-S3 kết nối hai mạch mở rộng PWM PCA9685 (I2C) và mạch đo điện áp pin 2S LiPo qua chân ADC. Hình~\ref{fig:rx238_blueprint} minh họa bản vẽ bố trí 17 khớp servo của nền tảng RX238 sau khi hiệu chỉnh hình học.
+Robot hình người RX238 được thiết kế theo hướng chi phí thấp, gọn nhẹ với tổng chiều cao $0.364\text{-}0.410\text{ m}$ và tổng khối lượng chuẩn in 3D cập nhật là $1.80\text{ kg}$ (trong đó khối thân và đầu chiếm $1.00\text{ kg}$, hai tay $0.15\text{ kg}\times 2$, hai chân $0.25\text{ kg}\times 2$). Hình học cơ khí phiên bản cập nhật (\texttt{Fix/rx238\_Geometry}) chốt khung gối chữ \texttt{>} cố định góc $90^\circ$, khớp háng dạng ngang $45^\circ$/bên, mở khóa hành trình khớp cổ chân \texttt{ankle\_pitch} trong dải $[-45^\circ, +50^\circ]$ để hỗ trợ tư thế khuỵu sâu an toàn, và gắn cảm biến quán tính 6 trục MPU6050 (địa chỉ I2C \texttt{0x68}) tại vị trí đáy lưng $(-30, 0, 0)\text{ mm}$. Cơ cấu chấp hành sử dụng 16 động cơ servo MG995 (mô-men xoắn cực đại $1.08\text{ N}\cdot\text{m}$) cho tay, chân, hông và 1 servo MG90 ($0.14\text{ N}\cdot\text{m}$) cho khớp cổ \texttt{neck\_yaw}, điều khiển qua vi điều khiển ESP32-S3 kết nối hai mạch mở rộng PWM PCA9685 (I2C) và mạch đo điện áp pin 2S LiPo qua chân ADC. Hình~\ref{fig:rx238_blueprint} minh họa bản vẽ bố trí 17 khớp servo của nền tảng RX238 sau khi hiệu chỉnh hình học.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.88\textwidth]{rx238_servo_blueprint.png}
+\includegraphics[width=0.72\textwidth]{rx238_servo_blueprint.png}
 \caption{Bản vẽ bố trí hình học 17 khớp servo và tọa độ trục quay trên robot hình người RX238 (phiên bản chuẩn hóa in 3D $1.80\text{ kg}$).}
 \label{fig:rx238_blueprint}
 \end{figure}
@@ -95,20 +95,20 @@ Tuy nhiên, lớp giả lập chỉ giải quyết được bài toán tương t
     \item \textbf{Sai lệch động học thuận và ước lượng quỹ đạo:} Mọi phép tính động học thuận để ước lượng tọa độ bàn chân, trọng tâm (CoM/ZMP) hay odometry từ chuyển động chân đều dựa trên góc lý tưởng thay vì góc thật, làm tăng sai số tích lũy khi thực thi quỹ đạo open-loop của LCVN.
 \end{enumerate}
 
-\section{Thiết kế LCVN --- Phiên bản 1 (Hướng chuyên sâu)}
+\section{Thiết kế LCVN - Phiên bản 1 (Hướng chuyên sâu)}
 \label{sec:lcvn_v1_design}
 
-Phiên bản 1 của hệ thống điều hướng thị giác theo điều kiện ngôn ngữ (\textit{Language-Conditioned Visual Navigation} --- LCVN) được phát triển toàn diện trong gói \texttt{worldnav/} nhằm giải quyết trực diện Thách thức C1 (dự đoán toàn bộ quỹ đạo, khoảng cách di chuyển và điểm dừng trong chế độ open-loop chỉ từ một ảnh RGB ban đầu $I_0$ và một câu lệnh $L$) cùng Thách thức C2 (thích nghi tỷ lệ bước qua các nền tảng robot khác nhau). Khác với các cách tiếp cận chỉ tinh chỉnh mô hình sinh văn bản tổng quát, Phiên bản 1 thiết kế đồng bộ bốn tầng: (i) kiến trúc đầu hồi quy kiểu OFT gắn trực tiếp lên xương sống \texttt{Qwen2.5-VL}, (ii) họ hàm mất mát khả vi mô phỏng trực tiếp thước đo chấm điểm chính thức, (iii) quy trình huấn luyện -- đánh giá chặt chẽ có cổng kiểm định ngoài tập (OOF), và (iv) tầng biểu diễn -- hậu xử lý quỹ đạo đa mô hình.
+Phiên bản 1 của hệ thống điều hướng thị giác theo điều kiện ngôn ngữ (\textit{Language-Conditioned Visual Navigation}, viết tắt LCVN) được phát triển toàn diện trong gói \texttt{worldnav/} nhằm giải quyết trực diện Thách thức C1 (dự đoán toàn bộ quỹ đạo, khoảng cách di chuyển và điểm dừng trong chế độ open-loop chỉ từ một ảnh RGB ban đầu $I_0$ và một câu lệnh $L$) cùng Thách thức C2 (thích nghi tỷ lệ bước qua các nền tảng robot khác nhau). Khác với các cách tiếp cận chỉ tinh chỉnh mô hình sinh văn bản tổng quát, Phiên bản 1 thiết kế đồng bộ bốn tầng: (i) kiến trúc đầu hồi quy kiểu OFT gắn trực tiếp lên xương sống \texttt{Qwen2.5-VL}, (ii) họ hàm mất mát khả vi mô phỏng trực tiếp thước đo chấm điểm chính thức, (iii) quy trình huấn luyện - đánh giá chặt chẽ có cổng kiểm định ngoài tập (OOF), và (iv) tầng biểu diễn - hậu xử lý quỹ đạo đa mô hình.
 
 \subsection{Phân tích khoảng trống bài báo gốc và cơ sở toán học của quyết định thiết kế}
 \label{subsec:lcvn_v1_analysis}
 
-Trong bài báo gốc \texttt{LCVN-Uni}, mô hình thị giác--ngôn ngữ tự hồi quy sinh tuần tự chuỗi ký tự biểu diễn hành động hoặc các điểm trung gian (\textit{waypoints}) từ $(I_0, L)$. Khi đối chiếu cơ chế này với cấu trúc toán học của hàm chấm điểm WorldNav đã trình bày tại Công thức~\eqref{eq:lcvn_score}, nhóm nhận diện bốn khoảng trống kỹ thuật cốt lõi buộc phải tái thiết kế từ bản nháp v1 sang kiến trúc hoàn chỉnh v2:
+Trong bài báo gốc \texttt{LCVN-Uni}, mô hình thị giác-ngôn ngữ tự hồi quy sinh tuần tự chuỗi ký tự biểu diễn hành động hoặc các điểm trung gian (\textit{waypoints}) từ $(I_0, L)$. Khi đối chiếu cơ chế này với cấu trúc toán học của hàm chấm điểm WorldNav đã trình bày tại Công thức~\eqref{eq:lcvn_score}, nhóm nhận diện bốn khoảng trống kỹ thuật cốt lõi buộc phải tái thiết kế từ bản nháp v1 sang kiến trúc hoàn chỉnh v2:
 \begin{enumerate}
     \item \textbf{Sai lệch chỉ số bước thời gian do nội suy waypoint cố định:} Các giải pháp sinh tập waypoint thưa rồi giải mã lại theo bước đều $0.10\text{ m}$ làm sai lệch chỉ số bước $j$ giữa quỹ đạo dự đoán $\hat{\mathbf{p}}_j$ và quỹ đạo chuẩn $\mathbf{p}_j$. Do cả $\text{ATE}$ và $\text{RPE}$ đều so khớp theo đúng chỉ số bước, sai lệch này trực tiếp kéo giảm $20\%$ trọng số điểm thành phần.
-    \item \textbf{Gián đoạn góc hướng do chuẩn hóa \textit{wrap} sai thời điểm:} Việc ép góc hướng $\psi_t$ về miền $[-\pi, \pi]$ ngay sau khi giải mã văn bản gây ra các bước nhảy giả $\pm 2\pi$ khi robot quay qua biên góc, đồng thời nhiễu lượng tử hóa ký tự sinh ra các đoạn rung trái--phải nhỏ. Trong khi đó, thước đo $\text{HTF}$ so sánh dấu và vị trí từng đoạn quay theo chiều dài cung, khiến các đoạn quay giả bị phạt nặng.
-    \item \textbf{Bất đối xứng phạt độ dài của $\text{FRF}$:} Như phân tích ở Chương~2, hệ số phạt độ dài $\min(1, L_{\text{ref}}/L_{\text{pred}})$ phạt lỗi đi quá đích nặng gần gấp đôi so với đi ngắn cùng biên độ. Xét một tuyến đường thẳng lý tưởng với tỷ số độ dài $k = \hat{L}/L > 0$, hàm hiệu dụng $\text{FRF}(k) = (1 - |k - 1|)\cdot\min(1, 1/k)$ có đạo hàm trái $\text{FRF}'(1^-) = +1$ nhưng đạo hàm phải $\text{FRF}'(1^+) = -2$ tại điểm tối ưu $k=1$. Bảng~\ref{tab:frf_asymmetry} minh họa trực tiếp hiện tượng này: đi vượt quá $+20\%$ ($k=1.2$) bị phạt giảm tới $-0.333$ điểm $\text{FRF}$, trong khi đi thiếu $-20\%$ ($k=0.8$) chỉ giảm $-0.200$ (chênh lệch $1.67\times$). Hàm mất mát cross-entropy thuần trên chuỗi văn bản hoàn toàn mù trước đặc tính bất đối xứng này.
-    \item \textbf{Suy luận tự hồi quy chậm và không có cơ chế thích nghi tỷ lệ giữa 5 nguồn robot:} Sinh từng token bằng \texttt{HF generate} trên hàng chục nghìn tình huống mất $12\text{--}25\text{ giờ}$ cho mỗi phân tập, đồng thời một chính sách tỷ lệ bước cố định không thể phục vụ đồng thời robot ngoài trời (\texttt{tartan\_drive}, $0.523\text{ m/bước}$) và robot trong nhà (\texttt{stanford}, $0.147\text{ m/bước}$).
+    \item \textbf{Gián đoạn góc hướng do chuẩn hóa \textit{wrap} sai thời điểm:} Việc ép góc hướng $\psi_t$ về miền $[-\pi, \pi]$ ngay sau khi giải mã văn bản gây ra các bước nhảy giả $\pm 2\pi$ khi robot quay qua biên góc, đồng thời nhiễu lượng tử hóa ký tự sinh ra các đoạn rung trái-phải nhỏ. Trong khi đó, thước đo $\text{HTF}$ so sánh dấu và vị trí từng đoạn quay theo chiều dài cung, khiến các đoạn quay giả bị phạt nặng.
+    \item \textbf{Bất đối xứng phạt độ dài của $\text{FRF}$:} Như phân tích ở Chương~\ref{ch:co_so_ly_thuyet}, hệ số phạt độ dài $\min(1, L_{\text{ref}}/L_{\text{pred}})$ phạt lỗi đi quá đích nặng gần gấp đôi so với đi ngắn cùng biên độ. Xét một tuyến đường thẳng lý tưởng với tỷ số độ dài $k = \hat{L}/L > 0$, hàm hiệu dụng $\text{FRF}(k) = (1 - |k - 1|)\cdot\min(1, 1/k)$ có đạo hàm trái $\text{FRF}'(1^-) = +1$ nhưng đạo hàm phải $\text{FRF}'(1^+) = -2$ tại điểm tối ưu $k=1$. Bảng~\ref{tab:frf_asymmetry} minh họa trực tiếp hiện tượng này: đi vượt quá $+20\%$ ($k=1.2$) bị phạt giảm tới $-0.333$ điểm $\text{FRF}$, trong khi đi thiếu $-20\%$ ($k=0.8$) chỉ giảm $-0.200$ (chênh lệch $1.67\times$). Hàm mất mát cross-entropy thuần trên chuỗi văn bản hoàn toàn mù trước đặc tính bất đối xứng này.
+    \item \textbf{Suy luận tự hồi quy chậm và không có cơ chế thích nghi tỷ lệ giữa 5 nguồn robot:} Sinh từng token bằng \texttt{HF generate} trên hàng chục nghìn tình huống mất $12\text{-}25\text{ giờ}$ cho mỗi phân tập, đồng thời một chính sách tỷ lệ bước cố định không thể phục vụ đồng thời robot ngoài trời (\texttt{tartan\_drive}, $0.523\text{ m/bước}$) và robot trong nhà (\texttt{stanford}, $0.147\text{ m/bước}$).
 \end{enumerate}
 
 \begin{table}[htbp]
@@ -139,7 +139,7 @@ $1.20$ & Vượt $+20\%$ & $0.800$ & $0.667$ & Phạt nặng ($-0.333$, tạo c�
 
 \begin{figure}[htbp]
 \centering
-\resizebox{0.96\textwidth}{!}{%
+\resizebox{0.85\textwidth}{!}{%
 \begin{tikzpicture}[
     node distance=0.55cm and 0.65cm,
     io/.style={rectangle, draw=bkblue, fill=bkgray, rounded corners=3pt, minimum height=0.85cm, text width=4.0cm, align=center, font=\footnotesize, line width=0.8pt},
@@ -170,7 +170,7 @@ $1.20$ & Vượt $+20\%$ & $0.800$ & $0.667$ & Phạt nặng ($-0.333$, tạo c�
     \draw[arr] (post) -- (oof);
 \end{tikzpicture}%
 }
-\caption{Kiến trúc chi tiết luồng huấn luyện (trái) và luồng suy luận -- kiểm định (phải) của LCVN Phiên bản 1.}
+\caption{Kiến trúc chi tiết luồng huấn luyện (trái) và luồng suy luận - kiểm định (phải) của LCVN Phiên bản 1.}
 \label{fig:lcvn_v1_pipeline}
 \end{figure}
 
@@ -179,11 +179,11 @@ Kiến trúc chi tiết của mô hình đơn \texttt{HeadBModel} gồm năm kh�
     \item \textbf{Xương sống đa phương thức \texttt{Qwen2.5-VL} và cơ chế \textit{In-place LoRA}:} Hệ thống hỗ trợ cả hai quy mô \texttt{Qwen2.5-VL-3B-Instruct} ($H=2048$, LoRA $r=16, \alpha=32$) và \texttt{Qwen2.5-VL-7B-Instruct} ($H=3584$, LoRA $r=32, \alpha=64$)~\cite{bai2025qwen25vl, hu2022lora}. Thay vì bọc ngoài mô hình bằng lớp PEFT tiêu chuẩn vốn làm thay đổi cây thuộc tính \texttt{base\_\allowbreak model.model}, hàm \texttt{inject\_\allowbreak head\_\allowbreak b\_\allowbreak lora} sử dụng \texttt{inject\_\allowbreak adapter\_\allowbreak in\_\allowbreak model} tiêm trực tiếp các tầng thích nghi hạng thấp vào 7 phép chiếu tuyến tính của khối ngôn ngữ (\texttt{q\_proj}, \texttt{k\_proj}, \texttt{v\_proj}, \texttt{o\_proj}, \texttt{gate\_proj}, \texttt{up\_proj}, \texttt{down\_proj}). Do tháp thị giác ViT của Qwen2.5-VL cũng đặt tên các lớp MLP là \texttt{gate\_proj}, \texttt{up\_proj}, \texttt{down\_proj}, việc lọc chuỗi thông thường sẽ vô tình mở khóa và làm méo đặc trưng không gian đã tiền huấn luyện; vì vậy hệ thống áp dụng biểu thức chính quy phủ định nhìn trước (\textit{negative-lookahead regex}) \texttt{\textasciicircum(?!.*visual)\allowbreak .*\textbackslash.(\allowbreak q\_proj|\allowbreak k\_proj|\allowbreak v\_proj|\allowbreak o\_proj|\allowbreak gate\_proj|\allowbreak up\_proj|\allowbreak down\_proj)\$} rồi đóng băng toàn bộ trọng số không thuộc \texttt{lora\_}.
     \item \textbf{Cơ chế $Q$ Action Query Tokens học được:} Thay vì giải mã tuần tự từng bước, \texttt{TrajectoryRegressionHead} khởi tạo một ma trận tham số học được $\mathbf{E}_Q \in \mathbb{R}^{Q \times H}$ ($Q = 32$, khởi tạo theo phân phối chuẩn $\mathcal{N}(0, 0.02^2)$) và nối trực tiếp vào cuối chuỗi embedding gồm ảnh $I_0$ và câu lệnh $L$. Chỉ sau một lần truyền thẳng duy nhất qua xương sống Transformer, toàn bộ $Q$ trạng thái ẩn cuối cùng $\mathbf{H}_Q \in \mathbb{R}^{B \times Q \times H}$ được trích xuất đồng thời, giúp tăng tốc suy luận gấp nhiều lần so với sinh tự hồi quy.
     \item \textbf{Bộ mã hóa thời gian và Đầu hồi quy \texttt{MLPResNet}:} Tensor $\mathbf{H}_Q$ đi qua bộ mã hóa thời gian tuỳ chọn (\texttt{TransformerEncoder} có nhúng vị trí bước \texttt{step\_pos\_embed}, 8 đầu chú ý, kiến trúc Pre-Norm + GELU) và tầng Dropout ($p=0.1$) để trao đổi thông tin giữa các bước dọc quỹ đạo. Sau đó, mạng \texttt{MLPResNet} (gồm \texttt{LayerNorm} $\rightarrow$ \texttt{Linear} $\rightarrow$ \texttt{ReLU} $\rightarrow$ 2 khối dư \texttt{MLPResNetBlock} $\rightarrow$ \texttt{LayerNorm} $\rightarrow$ \texttt{Linear}) ánh xạ trực tiếp $\mathbb{R}^{B \times Q \times H} \rightarrow \mathbb{R}^{B \times Q \times 4}$, xuất ra bốn đại lượng tại mỗi bước $t$: tọa độ chuẩn hóa $(\hat{x}_t, \hat{y}_t)$, góc hướng liên tục $\hat{\psi}_t$ và logit xác suất dừng $\hat{s}_t^{\text{stop}}$.
-    \item \textbf{Biến thể Đa phương thức RGB-D theo thời gian (Phase J --- \texttt{3b\_rgbd}):} Nhằm kiểm chứng liệu thông tin hình học chiều sâu đơn ảnh có giúp giảm sai số góc khuất trong nhà hay không, nhóm mở rộng đầu vào thành cặp ảnh kép gồm ảnh RGB ($392\times 392$) và bản đồ độ sâu giả lập ($224\times 224$) trích xuất ngoại tuyến bằng mô hình \texttt{Depth-Anything-V2-Small}~\cite{yang2024depthanythingv2}, kết hợp kích hoạt 2 tầng \texttt{TemporalEncoder} phía trước \texttt{MLPResNet} trên xương sống \texttt{Qwen2.5-VL-3B}.
-    \item \textbf{Các nhánh mở rộng (Auxiliary Heads \& Flow Matching Refiner --- Phase K):} Trên nền kiến trúc sẵn có, thiết kế thực nghiệm của Phase K sử dụng xương sống \texttt{Qwen2.5-VL-3B-Instruct} (đầu vào ảnh RGB $392\times 392$), khởi động ấm (\textit{warm-start}) từ nhánh \texttt{v2\_392}, kết hợp 2 tầng \texttt{TemporalEncoder} (8 đầu chú ý) và tăng cường lật gương trực tuyến (\texttt{mirror\_prob = 0.5}) nhằm hợp nhất đồng thời ba nâng cấp kiến trúc: (i)~Vision LoRA trên 4 khối cuối của tháp thị giác ViT chạy song song với LLM LoRA ($r=16, \alpha=32$); (ii)~World-Model Auxiliary Head (\texttt{world\_head} + \texttt{length\_head}) dự đoán đặc trưng không gian của 4 khung hình tương lai ($168\times 168$, chỉ sử dụng trong pha huấn luyện nên không phát sinh chi phí khi suy luận) với trọng số mất mát $0.25$; và (iii)~\texttt{ResidualFlowRefiner} dạng mạng 1D U-Net điều kiện hóa thời gian theo FiLM với lớp chiếu cuối khởi tạo bằng $0$ để bảo đảm tính đồng nhất khởi điểm, huấn luyện bằng Flow Matching~\cite{lipman2023flow} (trọng số $0.5$) và lấy mẫu đối ngẫu bằng tích phân Euler ($4/8/10$ bước, mặc định $8$ bước, $8$ mẫu).
+    \item \textbf{Biến thể Đa phương thức RGB-D theo thời gian (Phase J: \texttt{3b\_rgbd}):} Nhằm kiểm chứng liệu thông tin hình học chiều sâu đơn ảnh có giúp giảm sai số góc khuất trong nhà hay không, nhóm mở rộng đầu vào thành cặp ảnh kép gồm ảnh RGB ($392\times 392$) và bản đồ độ sâu giả lập ($224\times 224$) trích xuất ngoại tuyến bằng mô hình \texttt{Depth-Anything-V2-Small}~\cite{yang2024depthanythingv2}, kết hợp kích hoạt 2 tầng \texttt{TemporalEncoder} phía trước \texttt{MLPResNet} trên xương sống \texttt{Qwen2.5-VL-3B}.
+    \item \textbf{Các nhánh mở rộng (Auxiliary Heads \& Flow Matching Refiner, Phase K):} Trên nền kiến trúc sẵn có, thiết kế thực nghiệm của Phase K sử dụng xương sống \texttt{Qwen2.5-VL-3B-Instruct} (đầu vào ảnh RGB $392\times 392$), khởi động ấm (\textit{warm-start}) từ nhánh \texttt{v2\_392}, kết hợp 2 tầng \texttt{TemporalEncoder} (8 đầu chú ý) và tăng cường lật gương trực tuyến (\texttt{mirror\_prob = 0.5}) nhằm hợp nhất đồng thời ba nâng cấp kiến trúc: (i)~Vision LoRA trên 4 khối cuối của tháp thị giác ViT chạy song song với LLM LoRA ($r=16, \alpha=32$); (ii)~World-Model Auxiliary Head (\texttt{world\_head} + \texttt{length\_head}) dự đoán đặc trưng không gian của 4 khung hình tương lai ($168\times 168$, chỉ sử dụng trong pha huấn luyện nên không phát sinh chi phí khi suy luận) với trọng số mất mát $0.25$; và (iii)~\texttt{ResidualFlowRefiner} dạng mạng 1D U-Net điều kiện hóa thời gian theo FiLM với lớp chiếu cuối khởi tạo bằng $0$ để bảo đảm tính đồng nhất khởi điểm, huấn luyện bằng Flow Matching~\cite{lipman2023flow} (trọng số $0.5$) và lấy mẫu đối ngẫu bằng tích phân Euler ($4/8/10$ bước, mặc định $8$ bước, $8$ mẫu).
 \end{enumerate}
 
-\subsection{Hàm mất mát khả vi và Quy trình Huấn luyện -- Đánh giá}
+\subsection{Hàm mất mát khả vi và Quy trình Huấn luyện - Đánh giá}
 \label{subsec:lcvn_v1_train_eval}
 
 Điểm khác biệt cốt lõi giúp \texttt{head\_b\_qwen7b\_frf} tối ưu sát thước đo WorldNav là tổ hợp hàm mất mát khả vi trong \texttt{worldnav/train/head\_b\_loss.py}, bao gồm bốn nhóm thành phần trên mặt nạ bước hợp lệ $m_t \in \{0, 1\}$ (với $N_v = \max(\sum_t m_t, 1)$):
@@ -213,7 +213,7 @@ trong đó $\hat{L} = \sum_t m_t \|\Delta\hat{\mathbf{p}}_{t,xy}\|_2$ là tổng
 \end{equation}
 nhằm giám sát chính xác thành phần tiến/ngang cục bộ ($\mathcal{L}_{\text{local}}$) kết hợp neo chặt vị trí đích cuối cùng ($\mathcal{L}_{\text{end}}$ với \texttt{endpoint\_weight} $= 1.0$).
 
-\noindent\textbf{4. Quy trình Huấn luyện và Đánh giá chuẩn hóa:} Quá trình huấn luyện (\texttt{train\_head\_b.py}) vận hành ở độ chính xác \texttt{bfloat16} với bộ tối ưu AdamW (\texttt{lr} $= 10^{-4}$, \texttt{warmup\_ratio} $= 0.03$, \texttt{seed} $= 42$), kích thước lô hiệu dụng $16$ (\texttt{batch\_size} $= 4$, \texttt{grad\_accum} $= 4$) và lưu checkpoint định kỳ mỗi 250--500 bước. Để đánh giá hoàn toàn trung thực theo chuẩn cuộc thi, quy trình đánh giá thực hiện theo chuỗi khép kín bốn bước: (i) suy luận và lưu đệm (\texttt{cache\_predictions.py}) cho từng mô hình đơn và bản lật gương Mirror TTA; (ii) giải mã và chuyển đổi pose về chuỗi action cục bộ qua \texttt{postprocess\_poses\_to\_actions}; (iii) chấm điểm song song 6 chỉ số ($\text{SR, ATE, RPE, FRF, HTF, Score}$) bằng \texttt{local\_scorer.py} trên từng nguồn robot (tách bạch chế độ đơn lẻ \texttt{no\_pool} và chế độ tổ hợp); và (iv) chỉ chấp nhận cấu hình tinh chỉnh hậu xử lý khi vượt qua kiểm định Out-of-Fold (OOF) theo nhóm quỹ đạo.
+\noindent\textbf{4. Quy trình Huấn luyện và Đánh giá chuẩn hóa:} Quá trình huấn luyện (\texttt{train\_head\_b.py}) vận hành ở độ chính xác \texttt{bfloat16} với bộ tối ưu AdamW (\texttt{lr} $= 10^{-4}$, \texttt{warmup\_ratio} $= 0.03$, \texttt{seed} $= 42$), kích thước lô hiệu dụng $16$ (\texttt{batch\_size} $= 4$, \texttt{grad\_accum} $= 4$) và lưu checkpoint định kỳ mỗi 250-500 bước. Để đánh giá hoàn toàn trung thực theo chuẩn cuộc thi, quy trình đánh giá thực hiện theo chuỗi khép kín bốn bước: (i) suy luận và lưu đệm (\texttt{cache\_predictions.py}) cho từng mô hình đơn và bản lật gương Mirror TTA; (ii) giải mã và chuyển đổi pose về chuỗi action cục bộ qua \texttt{postprocess\_poses\_to\_actions}; (iii) chấm điểm song song 6 chỉ số ($\text{SR, ATE, RPE, FRF, HTF, Score}$) bằng \texttt{local\_scorer.py} trên từng nguồn robot (tách bạch chế độ đơn lẻ \texttt{no\_pool} và chế độ tổ hợp); và (iv) chỉ chấp nhận cấu hình tinh chỉnh hậu xử lý khi vượt qua kiểm định Out-of-Fold (OOF) theo nhóm quỹ đạo.
 
 \subsection{Thuật toán Biểu diễn, Hậu xử lý và Giải mã Tổ hợp Đa mô hình}
 \label{subsec:lcvn_v1_math_algo}
@@ -234,27 +234,27 @@ Thay vì chuẩn hóa góc về $[-\pi, \pi]$ sau khi giải mã, góc hướng 
 Dựa trên hệ quả bất đối xứng của $\text{FRF}$ tại Bảng~\ref{tab:frf_asymmetry}, tọa độ dự đoán sau hợp nhất được co nhẹ theo hệ số $\alpha = \texttt{shrink\_factor} \in [0.90, 0.98]$: $(x_t^{\text{shrunk}}, y_t^{\text{shrunk}}) = (\alpha x_t, \alpha y_t)$. Phép co có kiểm soát này giảm mạnh xác suất bị phạt kép do đi quá đích mà gần như không làm suy giảm tỷ lệ hoàn thành $\text{SR}$.
 
 \noindent\textbf{(d) Mirror TTA, Giải mã Pooled MBR và Phạm vi của Style-Triplet Consensus Pooling:}
-Kỹ thuật Mirror TTA lật ngang ảnh đầu vào $I_0$, hoán đổi đối xứng các từ chỉ hướng (\textit{left} $\leftrightarrow$ \textit{right}) trong câu lệnh $L$, suy luận quỹ đạo rồi đảo dấu trục ngang $y$ và góc $\psi$ về hệ tọa độ gốc. Tổ hợp cốt lõi gồm 6 thành viên RGB: \texttt{merged24k}, \texttt{e2e}, \texttt{v2\_392}, \texttt{v2\_392\_mirror}, \texttt{qwen7b}, \texttt{qwen7b\_mirror} (và mở rộng lên 8 thành viên ở Phase J khi cộng thêm cặp \texttt{3b\_rgbd} $\pm$ mirror; trọng số các cặp gương luôn bị ép bằng nhau để bảo toàn tính đối xứng trái--phải). Ở tầng hợp nhất, hệ thống hỗ trợ hai chế độ: trung bình có trọng số (\texttt{pool}) và giải mã Pooled MBR~\cite{kumar2004mbr} chọn ứng viên $c^*$ tối đa hóa điểm kỳ vọng trực tiếp trên thước đo chính thức:
+Kỹ thuật Mirror TTA lật ngang ảnh đầu vào $I_0$, hoán đổi đối xứng các từ chỉ hướng (\textit{left} $\leftrightarrow$ \textit{right}) trong câu lệnh $L$, suy luận quỹ đạo rồi đảo dấu trục ngang $y$ và góc $\psi$ về hệ tọa độ gốc. Tổ hợp cốt lõi gồm 6 thành viên RGB: \texttt{merged24k}, \texttt{e2e}, \texttt{v2\_392}, \texttt{v2\_392\_mirror}, \texttt{qwen7b}, \texttt{qwen7b\_mirror} (và mở rộng lên 8 thành viên ở Phase J khi cộng thêm cặp \texttt{3b\_rgbd} $\pm$ mirror; trọng số các cặp gương luôn bị ép bằng nhau để bảo toàn tính đối xứng trái-phải). Ở tầng hợp nhất, hệ thống hỗ trợ hai chế độ: trung bình có trọng số (\texttt{pool}) và giải mã Pooled MBR~\cite{kumar2004mbr} chọn ứng viên $c^*$ tối đa hóa điểm kỳ vọng trực tiếp trên thước đo chính thức:
 \begin{equation}
 c^* = \arg\max_{c \in \mathcal{C}} \sum_{c' \in \mathcal{C}} w_{c'} \cdot \text{Score}(c, c').
 \label{eq:pooled_mbr}
 \end{equation}
 
-\noindent\textbf{Lưu ý minh bạch về cơ chế Style-Triplet Consensus Pooling:} Trong định dạng đóng gói chuẩn của benchmark \texttt{fly1113/LCVN}, mỗi quỹ đạo vật lý xuất hiện kèm 3 phong cách câu lệnh (ngắn gọn, chi tiết, mốc địa điểm) chia sẻ chung một ảnh $I_0$. Khi chạy đánh giá chuẩn trên benchmark, bộ hậu xử lý hỗ trợ chế độ transductive băm SHA-256 ảnh $I_0$ để gom cụm bộ ba phong cách và kéo dự đoán của câu lệnh mơ hồ về phía đồng thuận của cụm. Nhóm nhấn mạnh rõ đây là tùy chọn đặc thù cho đánh giá benchmark (transductive); khi triển khai thực tế trên robot thật (chỉ nhận duy nhất một câu lệnh cho mỗi lượt điều hướng), cơ chế gom cụm bộ ba bị tắt hoàn toàn. Vì vậy, Chương~5 sẽ báo cáo tách bạch hoàn toàn điểm đơn tình huống (\texttt{no\_pool}) làm cơ sở đánh giá cốt lõi trước khi phân tích mức cộng thêm của gom cụm bộ ba.
+\noindent\textbf{Lưu ý minh bạch về cơ chế Style-Triplet Consensus Pooling:} Trong định dạng đóng gói chuẩn của benchmark \texttt{fly1113/LCVN}, mỗi quỹ đạo vật lý xuất hiện kèm 3 phong cách câu lệnh (ngắn gọn, chi tiết, mốc địa điểm) chia sẻ chung một ảnh $I_0$. Khi chạy đánh giá chuẩn trên benchmark, bộ hậu xử lý hỗ trợ chế độ transductive băm SHA-256 ảnh $I_0$ để gom cụm bộ ba phong cách và kéo dự đoán của câu lệnh mơ hồ về phía đồng thuận của cụm. Nhóm nhấn mạnh rõ đây là tùy chọn đặc thù cho đánh giá benchmark (transductive); khi triển khai thực tế trên robot thật (chỉ nhận duy nhất một câu lệnh cho mỗi lượt điều hướng), cơ chế gom cụm bộ ba bị tắt hoàn toàn. Vì vậy, Chương~\ref{ch:thuc_nghiem} sẽ báo cáo tách bạch hoàn toàn điểm đơn tình huống (\texttt{no\_pool}) làm cơ sở đánh giá cốt lõi trước khi phân tích mức cộng thêm của gom cụm bộ ba.
 
 \subsection{Cơ chế \texttt{cross\_scale} thích nghi 5 nguồn robot và Cổng kiểm định OOF}
 \label{subsec:lcvn_v1_cross_scale_oof}
 
-Để trực tiếp giải quyết Thách thức C2, tầng \texttt{cross\_scale} không ép chung một bộ tham số hậu xử lý cho toàn bộ tập dữ liệu mà ánh xạ mỗi tình huống theo tỷ lệ bước đặc trưng $s_{\text{src}} \in \{s_{\text{tartan}}, s_{\text{scand}}, s_{\text{recon}}, s_{\text{sacson}}, s_{\text{stanford}}\}$ (chênh lệch thực tế tới $3.6$ lần, từ $0.523\text{ m/bước}$ ở \texttt{tartan\_drive} xuống $0.147\text{ m/bước}$ ở \texttt{stanford}). Cần làm rõ về mặt phương pháp luận: đối với bốn nguồn \texttt{val\_seen}, các hằng số $s_{\text{src}}$ được trích xuất thuần túy từ phân tập huấn luyện; riêng với miền chưa thấy \texttt{tartan\_drive} (không có trong \texttt{train}), giá trị $s_{\text{src}} = 0.523\text{ m/bước}$ phản ánh thống kê đặc trưng nền tảng từ \texttt{val\_unseen}/phần cứng và các siêu tham số hậu xử lý của nguồn này được hiệu chuẩn qua kiểm định chéo OOF. Do đó, các kết quả Phase G--I trên \texttt{tartan\_drive} được định danh chính xác là thích nghi miền đích có hiệu chuẩn OOF trên nền tảng robot chưa thấy (\textit{OOF-calibrated target-domain adaptation}), kèm ràng buộc thận trọng ($\texttt{shrink\_factor} \geq 0.96$, $\texttt{pool\_alpha} \geq 0.70$) nhằm tránh khuếch đại sai số quãng đường tuyệt đối.
+Để trực tiếp giải quyết Thách thức C2, tầng \texttt{cross\_scale} không ép chung một bộ tham số hậu xử lý cho toàn bộ tập dữ liệu mà ánh xạ mỗi tình huống theo tỷ lệ bước đặc trưng $s_{\text{src}} \in \{s_{\text{tartan}}, s_{\text{scand}}, s_{\text{recon}}, s_{\text{sacson}}, s_{\text{stanford}}\}$ (chênh lệch thực tế tới $3.6$ lần, từ $0.523\text{ m/bước}$ ở \texttt{tartan\_drive} xuống $0.147\text{ m/bước}$ ở \texttt{stanford}). Cần làm rõ về mặt phương pháp luận: đối với bốn nguồn \texttt{val\_seen}, các hằng số $s_{\text{src}}$ được trích xuất thuần túy từ phân tập huấn luyện; riêng với miền chưa thấy \texttt{tartan\_drive} (không có trong \texttt{train}), giá trị $s_{\text{src}} = 0.523\text{ m/bước}$ phản ánh thống kê đặc trưng nền tảng từ \texttt{val\_unseen}/phần cứng và các siêu tham số hậu xử lý của nguồn này được hiệu chuẩn qua kiểm định chéo OOF. Do đó, các kết quả Phase G-I trên \texttt{tartan\_drive} được định danh chính xác là thích nghi miền đích có hiệu chuẩn OOF trên nền tảng robot chưa thấy (\textit{OOF-calibrated target-domain adaptation}), kèm ràng buộc thận trọng ($\texttt{shrink\_factor} \geq 0.96$, $\texttt{pool\_alpha} \geq 0.70$) nhằm tránh khuếch đại sai số quãng đường tuyệt đối.
 
 Song song đó, mọi cấu hình tinh chỉnh trên tập validation đều phải đi qua Cổng kiểm định Out-of-Fold theo nhóm quỹ đạo (\textit{Grouped OOF Acceptance Gate}): tập đánh giá được chia thành các phân vùng kiểm định chéo sao cho cả 3 câu lệnh thuộc cùng một quỹ đạo vật lý luôn nằm trọn trong cùng một fold (triệt tiêu rò rỉ dữ liệu liên fold), siêu tham số tìm trên phần huấn luyện của fold được chấm điểm trên fold giữ lại, và cấu hình mới chỉ được phép thay thế cấu hình đương nhiệm khi độ chênh lệch ngoài tập thỏa mãn nghiêm ngặt:
 \begin{equation}
 \texttt{oof\_delta} = \text{Score}_{\text{OOF, mới}} - \text{Score}_{\text{OOF, cũ}} > 0.
 \label{eq:oof_acceptance_gate}
 \end{equation}
-Cơ chế này đảm bảo các mức cải thiện báo cáo ở Chương~5 là tín hiệu tổng quát hóa thật chứ không phải hiện tượng quá khớp hậu xử lý.
+Cơ chế này đảm bảo các mức cải thiện báo cáo ở Chương~\ref{ch:thuc_nghiem} là tín hiệu tổng quát hóa thật chứ không phải hiện tượng quá khớp hậu xử lý.
 
-\section{Thiết kế LCVN --- Phiên bản 2 (\texttt{RCMG-M})}
+\section{Thiết kế LCVN - Phiên bản 2 (\texttt{RCMG-M})}
 \label{sec:lcvn_v2_design}
 
 Song song với Phiên bản 1, thành viên Nguyễn Tấn Lộc phát triển độc lập LCVN Phiên bản 2 xoay quanh kiến trúc RCMG-M (\textit{Scale-Equivariant Robot-Anchor Factorization}). Thay vì dựa vào VLM quy mô lớn kèm hậu xử lý, Phiên bản 2 giải quyết bài toán điều hướng quỹ đạo mở bằng cách tách biến hình học và phân rã tỷ lệ theo từng nền tảng robot ngay trong thiết kế mô hình, nhắm trực tiếp vào Thách thức C1 và C2.
@@ -282,7 +282,7 @@ Trên nền biểu diễn đó, \texttt{RCMG-M} phân rã mục tiêu logarit đ
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{rcmg_m_arch.pdf}
+\includegraphics[width=0.86\textwidth]{rcmg_m_arch.pdf}
 \caption[Kiến trúc tổng quan của LCVN Phiên bản 2 (\texttt{RCMG-M}).]{Kiến trúc tổng quan của LCVN Phiên bản 2 (\texttt{RCMG-M}) gồm ba vùng chức năng: (1) mã hóa đa phương thức (\texttt{DINOv2-base} đóng băng và \texttt{DistilBERT} tinh chỉnh), (2) dự đoán phân cấp theo ngữ pháp 6 lớp động tác, và (3) thích nghi tỷ lệ bằng neo không tham số $\mu_r$ từ tập hỗ trợ tư thế $\mathcal{D}_r$ kết hợp giải mã hình học quỹ đạo.}
 \label{fig:rcmg_m_arch}
 \end{figure}
