@@ -19,17 +19,213 @@ Từ nền tảng nhân NaVILA đó, ở chặng thứ hai --- cũng là trọng
 
 Qua quá trình khảo sát thực nghiệm và rà soát kiến trúc (được nhóm chốt tại phiên họp ngày 04/12/2026), toàn bộ nội dung nghiên cứu và đánh giá trong Đồ án Chuyên ngành xoay quanh \textbf{ba vấn đề thách thức cốt lõi} sau đây:
 
-\begin{challengebox}{Thách thức 1 (C1): Nhận thức không gian và điểm dừng trong chế độ Open-loop}
-Trong điều kiện chỉ có \textbf{một khung hình RGB ban đầu} và \textbf{một câu lệnh mô tả tự nhiên} (không có ảnh phản hồi trung gian trong suốt quá trình di chuyển), mô hình điều hướng \textit{open-loop} có thể nhận diện chính xác toàn bộ quỹ đạo hay không --- cụ thể là có ước lượng được \textbf{quãng đường cần đi bao xa} và \textbf{điểm dừng chính xác ở đâu} mà không bị đi thừa, đi thiếu hoặc rung hướng quay?
-\end{challengebox}
+\subsection{Thách thức 1 (C1): Nhận thức không gian và điểm dừng trong chế độ Open-loop}
+\label{subsec:challenge_c1}
 
-\begin{challengebox}{Thách thức 2 (C2): Chuyển giao tỷ lệ bước đi đa robot (Cross-Embodiment Scale Calibration)}
-Khi một robot mới đã có khả năng di chuyển cơ bản (tiến, rẽ trái/phải), liệu có thể chỉ cần thu thập \textbf{một lượng nhỏ dữ liệu trong môi trường mô phỏng vật lý} để tự động ước lượng hệ số quy đổi (một bước đi hoặc một chu kỳ lệnh tương ứng với bao nhiêu mét dịch chuyển và bao nhiêu độ quay), từ đó chuyển giao quỹ đạo nhanh sang các robot có hình thái khác nhau thay vì phải đo đạc và hiệu chuẩn thủ công tốn thời gian?
-\end{challengebox}
+Câu hỏi nghiên cứu trung tâm thứ nhất đặt ra là: trong điều kiện chỉ có \textbf{một khung hình RGB ban đầu $I_0$} và \textbf{một câu lệnh mô tả tự nhiên $L$} --- hoàn toàn không có bất kỳ khung hình phản hồi trung gian nào trong suốt quá trình di chuyển --- liệu một mô hình điều hướng mở (\textit{open-loop}) có thể suy luận chính xác toàn bộ quỹ đạo tương lai hay không? Cụ thể, mô hình phải đồng thời ước lượng \textbf{quãng đường cần đi bao xa}, \textbf{hình dạng đường cong rẽ} và \textbf{điểm dừng chính xác ở đâu} mà không rơi vào tình trạng đi thừa, đi thiếu hoặc rung hướng quay.
 
-\begin{challengebox}{Thách thức 3 (C3): Khoảng cách góc nhìn, thiếu phản hồi khớp và động lực học trên Robot hình người cỡ nhỏ}
-Các tập dữ liệu điều hướng chuẩn như LCVN hay VLN-CE thường được thu thập từ camera đặt ở tầm cao ($\sim 1.0\text{--}1.5\text{ m}$) trên các nền tảng di chuyển phẳng ổn định. Khi chuyển quỹ đạo xuống thực thi trên robot hình người cỡ nhỏ \textbf{RX238} (chiều cao tổng thể chỉ $0.364\text{--}0.410\text{ m}$, thân dao động mạnh khi bước hai chân, không có cảm biến LiDAR, \textbf{17 động cơ servo RC không có tín hiệu phản hồi góc/tải thực}, và cảm biến IMU MPU6050 dễ bị trôi góc), sự chênh lệch góc nhìn và giới hạn phần cứng này gây ra sai lệch quỹ đạo như thế nào trong mô phỏng MuJoCo và khi vận hành ngoài đời thực? Dù nhóm đã khắc phục tạm về mặt phần mềm bằng một \textit{lớp giả lập tín hiệu phản hồi} để dễ thay thế phần cứng về sau, việc thiếu hồi tiếp khớp thật vẫn tạo ra hàng loạt hệ quả dây chuyền lên cân bằng động, chính sách học tăng cường Sim-to-Real và phát hiện quá tải/va chạm.
-\end{challengebox}
+Khó khăn cốt lõi của C1 nằm ở sự khuếch đại sai số tích lũy khi mất vòng phản hồi thị giác. Trong điều hướng vòng kín truyền thống (như VLN-CE hay NaVILA), một sai lệch nhỏ về góc hướng hoặc độ dài bước ở bước $t$ có thể được nhận diện và hiệu chỉnh ngay khi khung hình $I_{t+1}$ xuất hiện. Ngược lại, ở bài toán LCVN, toàn bộ chuỗi hành động (tối đa $26$ bước hành động, tương ứng $27$ tư thế) phải được chốt ngay tại thời điểm $t=0$. Điều này kéo theo ba hệ quả kỹ thuật nghiêm trọng: (i) ảnh đơn khung hình $I_0$ vốn thiếu thông tin chiều sâu tuyệt đối và thường bị che khuất sau các góc tường trong nhà (điển hình trên tập \texttt{sacson}); (ii) thước đo chính thức FRF phạt hành vi \textit{đi quá đích} nặng gần gấp đôi so với \textit{đi thiếu} cùng biên độ, khiến mọi hàm mất mát đối xứng truyền thống đều bị lệch so với mục tiêu đánh giá; và (iii) cách biểu diễn góc hướng không liên tục (ép \textit{wrap} về $[-\pi, \pi]$ quá sớm) dễ tạo ra các bước nhảy giả $\pm 2\pi$ và dao động trái--phải làm sụt giảm mạnh chỉ số HTF. Do đó, C1 không chỉ kiểm tra năng lực hiểu ngôn ngữ--thị giác của mô hình, mà còn đòi hỏi thiết kế chặt chẽ ở cả kiến trúc hồi quy, hàm mất mát nhận thức thước đo và cơ chế giải mã hậu xử lý. Hình~\ref{fig:c1_openloop_problem} minh họa trực quan ba cơ chế lỗi đặc trưng phát sinh khi chuyển từ điều hướng vòng kín sang chế độ open-loop một ảnh duy nhất.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.98\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\footnotesize,
+    arr/.style={-{Stealth[length=2.2mm]}, thick},
+    box/.style={rectangle, draw=bkblue, fill=bkgray, rounded corners=2pt, align=center, inner sep=4pt, minimum height=0.7cm}
+]
+    % Panel (a): Vong kin vs Vong ho (Closed-loop vs Open-loop)
+    \node[font=\footnotesize\bfseries, color=bkblue, text width=7.2cm, align=center] at (3.9, 3.85) {(a) Luồng điều khiển vòng kín vs.\ vòng hở (LCVN)};
+
+    % Closed-loop row
+    \node[anchor=east, font=\scriptsize\bfseries] at (1.5, 2.85) {Vòng kín:};
+    \node[box, minimum width=1.0cm] (ci0) at (2.25, 2.85) {$I_0, L$};
+    \node[box, fill=teal!10, draw=teal!80!black, minimum width=0.85cm] (ca1) at (3.65, 2.85) {$a_1$};
+    \node[box, minimum width=0.8cm] (ci1) at (5.15, 2.85) {$I_1$};
+    \node[box, fill=teal!10, draw=teal!80!black, minimum width=0.85cm] (ca2) at (6.50, 2.85) {$a_2$};
+    \node[font=\scriptsize] at (7.35, 2.85) {$\cdots$};
+    \draw[arr, bkblue] (ci0) -- (ca1);
+    \draw[arr, teal!80!black] (ca1) -- node[above=12pt, font=\tiny]{sửa sai} (ci1);
+
+    % Open-loop row
+    \draw[arr, bkblue] (ci1) -- (ca2);
+
+    % Open-loop row
+    \node[anchor=east, font=\scriptsize\bfseries] at (1.5, 1.65) {Vòng hở:};
+    \node[box, minimum width=1.0cm] (oi0) at (2.25, 1.65) {$I_0, L$};
+    \node[box, fill=warnbg, draw=warnframe, minimum width=4.1cm] (oa) at (5.35, 1.65) {$\{a_1, a_2, \dots, a_{26}\}$ (chốt 1 lần)};
+    \draw[arr, bkblue] (oi0) -- (oa);
+    \draw[arr, dashed, red!75!black] (5.35, 1.25) to[out=-155, in=-25] node[below=2pt, font=\tiny\bfseries, red!75!black]{Không có ảnh phản hồi trung gian ($\times$)} (2.25, 1.25);
+
+    % Note box (pushed cleanly below the red arrow using anchor=north)
+    \node[rectangle, draw=gray!50, fill=gray!5, rounded corners=2pt, text width=7.0cm, font=\scriptsize, align=left, inner sep=5pt, anchor=north] at (3.9, 0.10) {
+        \textbf{Hệ quả thực tế:} Mọi sai số ước lượng ban đầu tích lũy trực tiếp đến cuối tuyến (ví dụ trên \texttt{tartan\_drive}, $\text{ATE} \approx 1.84\text{ m}$ ngay cả khi $\text{RPE}$ đã giảm xuống $0.25\text{ m}$).
+    };
+
+    % Divider
+    \draw[dashed, gray!60] (8.0, -1.75) -- (8.0, 4.15);
+
+    % Panel (b): 3 che do loi tren mat phang 2D
+    \node[font=\footnotesize\bfseries, color=bkblue, text width=7.8cm, align=center] at (12.4, 3.85) {(b) Ba cơ chế lỗi cốt lõi trên mặt phẳng quỹ đạo 2D};
+
+    % Wall / occlusion (shifted well right of trajectories)
+    \fill[gray!35] (13.2, 1.55) rectangle (16.4, 3.15);
+    \draw[thick, gray!80!black] (13.2, 1.55) rectangle (16.4, 3.15);
+    \node[font=\tiny\bfseries, color=gray!20!black, align=center] at (14.8, 2.35) {Vùng khuất sau tường\\(không thấy trong $I_0$)};
+
+    % Start robot
+    \fill[bkblue] (10.0, -0.15) circle (3.2pt);
+    \node[below=2pt, font=\tiny\bfseries] at (10.0, -0.18) {Start $(I_0)$};
+
+    % Ground truth path
+    \draw[line width=1.4pt, black, -{Stealth[length=2.3mm]}] (10.0, -0.15) -- (10.0, 1.25) -- (10.75, 1.25) -- (11.15, 2.55);
+    \node[star, star points=5, fill=black, inner sep=1.4pt] at (11.15, 2.55) {};
+    \node[left=3pt, font=\tiny\bfseries] at (11.08, 2.55) {Đích (GT)};
+
+    % Undershoot
+    \draw[line width=1.0pt, teal!80!black, dashed] (10.12, -0.15) -- (10.12, 1.12) -- (10.85, 1.12) -- (11.05, 1.90);
+    \node[right=3pt, font=\tiny, teal!80!black, align=left] at (11.08, 1.85) {Đi thiếu ($-10\%$,\\FRF $= 0.90$)};
+
+    % Overshoot
+    \draw[line width=1.0pt, red!75!black, dashdotted, -{Stealth[length=2mm]}] (9.88, -0.15) -- (9.88, 1.38) -- (10.62, 1.38) -- (11.22, 3.18);
+    \node[left=3pt, font=\tiny\bfseries, red!75!black, align=right] at (11.15, 3.15) {Đi thừa ($+20\%$,\\FRF $= 0.67$)};
+
+    % Blind turn error (straight miss)
+    \draw[line width=1.0pt, warnframe, dotted, -{Stealth[length=2mm]}] (10.0, -0.15) -- (11.4, 0.25) -- (13.2, 0.55) -- (15.0, 0.42);
+    \node[below=2pt, font=\tiny, warnframe!90!black, align=center] at (13.3, 0.35) {Lệch góc khuất \& rung yaw\\(làm sụt HTF trên \texttt{sacson})};
+\end{tikzpicture}%
+}
+\caption{Minh họa Thách thức C1: (a) sự khác biệt giữa vòng kín có phản hồi sửa sai và vòng hở chốt toàn bộ quỹ đạo từ $(I_0, L)$; (b) ba cơ chế lỗi chính gồm che khuất góc khuất, bất đối xứng phạt đi thừa/đi thiếu của FRF và trôi/rung hướng quay.}
+\label{fig:c1_openloop_problem}
+\end{figure}
+
+\subsection{Thách thức 2 (C2): Chuyển giao tỷ lệ bước đi đa robot (Cross-Embodiment Scale Calibration)}
+\label{subsec:challenge_c2}
+
+Thách thức thứ hai xuất phát từ thực tế đa hình thái trong robot học: một mô hình điều hướng được huấn luyện trên dữ liệu từ nhiều nền tảng khác nhau phải đối mặt với sự chênh lệch rất lớn về kích thước thân, vận tốc và độ dài bước. Trong tập dữ liệu LCVN, sải bước trung vị chênh lệch tới \textbf{$3.6$ lần} giữa hai thái cực: nền tảng ngoài trời \texttt{tartan\_drive} đạt $0.523\text{ m/bước}$ (chỉ cần $1.91$ bước cho mỗi mét), trong khi nền tảng trong nhà \texttt{stanford} chỉ đạt $0.147\text{ m/bước}$ (cần tới $6.80$ bước/mét). Nếu áp dụng một chính sách tỷ lệ cố định duy nhất, quỹ đạo chuyển sang robot mới sẽ bị co hoặc giãn sai lệch hoàn toàn về mặt mét học (ví dụ: robot dừng sớm ở khoảng một phần tư quãng đường hoặc đi vọt xa khỏi mục tiêu).
+
+Câu hỏi đặt ra cho C2 là: khi một robot mới đã có khả năng di chuyển cơ bản (tiến thẳng, rẽ trái/phải), liệu có thể chỉ cần thu thập \textbf{một lượng nhỏ dữ liệu không nhãn hoặc dữ liệu trong môi trường mô phỏng vật lý} để tự động ước lượng hệ số quy đổi (một bước đi hoặc một chu kỳ lệnh tương ứng bao nhiêu mét dịch chuyển $(\Delta x, \Delta y)$ và bao nhiêu độ quay $\Delta\psi$), từ đó chuyển giao nhanh quỹ đạo sang các robot có hình thái khác nhau thay vì phải đo đạc, hiệu chuẩn thủ công tốn thời gian hay huấn luyện lại toàn bộ mô hình? Để trả lời C2 một cách toàn diện, nhóm khảo sát song song hai hướng tiếp cận bổ trợ: tầng chuẩn hóa theo nguồn \texttt{cross\_scale} có kiểm định OOF ở LCVN Phiên bản~1 (\texttt{worldnav/}), và cơ chế phân rã quỹ đạo $(U, L, T)$ thích nghi bằng neo trung vị không nhãn $\mu_r$ không cần cập nhật gradient ở LCVN Phiên bản~2 (\texttt{RCMG-M}), đồng thời kiểm chứng quy trình thu mẫu nhỏ trên Digital Twin MuJoCo của RX238. Như thể hiện ở Hình~\ref{fig:c2_scale_disparity}, nếu không hiệu chuẩn tỷ lệ bước theo từng nền tảng, cùng một chuỗi $10$ bước dự đoán có thể tạo ra sai lệch quãng đường lên tới $3.76\text{ m}$ giữa \texttt{tartan\_drive} và \texttt{stanford}.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}
+    % Left: horizontal bar chart of stride s_src
+    \begin{axis}[
+        xbar,
+        width=7.8cm, height=5.0cm,
+        bar width=9pt,
+        xmin=0, xmax=0.68,
+        xlabel={\scriptsize Tỷ lệ bước trung vị $s_{\text{src}}$ (m/bước)},
+        symbolic y coords={stanford, sacson, recon, scand, tartan\_drive},
+        ytick=data,
+        y tick label style={font=\scriptsize},
+        x tick label style={font=\scriptsize},
+        xmajorgrids=true, grid style=dashed,
+        nodes near coords,
+        nodes near coords style={font=\tiny, /pgf/number format/fixed, /pgf/number format/precision=3},
+        title={\footnotesize\bfseries\color{bkblue}(a) Chênh lệch sải bước $3.6\times$ giữa 5 nguồn},
+    ]
+    \addplot[fill=bkblue!70, draw=bkblue] coordinates {
+        (0.147,stanford) (0.248,sacson) (0.257,recon) (0.355,scand) (0.523,tartan\_drive)
+    };
+    \end{axis}
+
+    % Right: 10-step displacement ruler illustration
+    \begin{scope}[xshift=7.4cm, yshift=0.2cm]
+        \node[font=\footnotesize\bfseries, color=bkblue, anchor=west] at (0, 3.65) {(b) Hệ quả khi áp nhầm tỷ lệ cho 10 bước};
+
+        % Tartan 10 steps = 5.23m
+        \node[font=\scriptsize\bfseries, anchor=west] at (0, 2.85) {Chuẩn \texttt{tartan\_drive} ($10 \times 0.523\text{ m}$):};
+        \fill[teal!70] (0, 2.30) rectangle (5.23, 2.60);
+        \draw[teal!90!black, thick] (0, 2.30) rectangle (5.23, 2.60);
+        \node[right, font=\scriptsize\bfseries, teal!90!black] at (5.3, 2.45) {$5.23\text{ m}$};
+
+        % Stanford applied to tartan = 1.47m
+        \node[font=\scriptsize\bfseries, anchor=west] at (0, 1.75) {Áp nhầm \texttt{stanford} ($10 \times 0.147\text{ m}$):};
+        \fill[red!65] (0, 1.20) rectangle (1.47, 1.50);
+        \draw[red!85!black, thick] (0, 1.20) rectangle (1.47, 1.50);
+        \draw[dashed, red!75!black, <->, thick] (1.50, 1.35) -- node[below=4pt, font=\tiny\bfseries, red!75!black]{Thiếu $3.76\text{ m}$ (dừng ở $28\%$!)} (5.23, 1.35);
+
+        % RX238 note (anchor=north west safely below the red label)
+        \node[rectangle, draw=bkborder, fill=bkgray, rounded corners=2pt, text width=6.1cm, font=\scriptsize, align=left, inner sep=5pt, anchor=north west] at (0, 0.55) {
+            \textbf{Hướng giải quyết:} Thu mẫu nhỏ trong MuJoCo (\texttt{Rx238Sim}) hoặc dùng \texttt{cross\_scale} (Bản~1) / neo trung vị không nhãn $\mu_r$ (Bản~2) để quy đổi tự động thay vì đo tay từng tình huống.
+        };
+    \end{scope}
+\end{tikzpicture}%
+}
+\caption{Minh họa Thách thức C2: (a) sải bước trung vị $s_{\text{src}}$ của 5 nền tảng robot trong LCVN chênh nhau $3.6$ lần; (b) sai lệch quãng đường nghiêm trọng khi áp nhầm tỷ lệ bước của \texttt{stanford} sang \texttt{tartan\_drive} trên cùng chuỗi 10 bước.}
+\label{fig:c2_scale_disparity}
+\end{figure}
+
+\subsection{Thách thức 3 (C3): Khoảng cách góc nhìn, thiếu phản hồi khớp và động lực học trên Robot hình người cỡ nhỏ}
+\label{subsec:challenge_c3}
+
+Thách thức thứ ba gắn liền trực tiếp với việc đưa thuật toán điều hướng từ tập dữ liệu chuẩn xuống thực thi trên phần cứng robot hình người chi phí thấp \textbf{RX238}. Hầu hết các bộ dữ liệu điều hướng phổ biến như LCVN hay VLN-CE đều được thu thập từ camera đặt ở tầm cao khoảng $1.0\text{--}1.5\text{ m}$ trên các nền tảng bánh xe di chuyển phẳng, ổn định hoặc kèm cảm biến chiều sâu/LiDAR. Trái lại, RX238 là robot hình người 17 bậc tự do có chiều cao tổng thể chỉ \textbf{$0.364\text{--}0.410\text{ m}$} (khối lượng chuẩn in 3D $1.80\text{ kg}$), không có LiDAR và phải duy trì cân bằng động trên hai chân. Sự khác biệt về chiều cao camera khiến phối cảnh mặt sàn, độ dốc và tỷ lệ vật cản bị biến dạng mạnh so với phân phối huấn luyện; đồng thời dao động pitch/roll của thân trong từng chu kỳ chuyển trụ chân trực tiếp làm rung khung hình góc nhìn thứ nhất (\texttt{head\_cam}).
+
+Nghiêm trọng hơn, do sử dụng \textbf{17 động cơ servo RC điều khiển xung PWM một chiều (vòng hở --- 16 MG995 và 1 MG90)}, phần cứng RX238 \textbf{không có tín hiệu phản hồi góc quay, vận tốc hay dòng tải thực} từ các khớp, đi kèm cảm biến quán tính 6 trục MPU6050 dễ tích lũy sai số trôi góc hướng (\textit{yaw drift}) khi chỉ tích phân vận tốc góc gyro. Dù nhóm đã khắc phục tạm về mặt kiến trúc phần mềm bằng một \textit{lớp giả lập tín hiệu phản hồi} (\textit{virtual encoder} trong firmware và tầng trừu tượng hóa cảm biến) để dễ dàng thay thế lên servo thông minh ở giai đoạn sau, việc thiếu hồi tiếp khớp thật vẫn tạo ra hàng loạt hệ quả vật lý dây chuyền: sai số bám bị che khuất dưới tải trọng thân trên, lệch phân phối quan sát khi chuyển giao chính sách PPO từ mô phỏng sang đời thực, không thể phát hiện kẹt khớp hay tiếp xúc mặt sàn, và tích lũy sai số khi thực thi quỹ đạo mở của LCVN ngoài đời thực. Hình~\ref{fig:c3_rx238_hardware} tóm tắt trực quan hai rào cản vật lý cốt lõi này trên nền tảng RX238.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.98\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\footnotesize,
+    arr/.style={-{Stealth[length=2.2mm]}, thick},
+    hw/.style={rectangle, draw=bkblue, fill=bkgray, rounded corners=2pt, align=center, inner sep=4pt, minimum height=0.75cm, font=\scriptsize}
+]
+    % Panel (a): Camera height & pitch/roll oscillation
+    \node[font=\footnotesize\bfseries, color=bkblue, text width=7.0cm, align=center] at (3.6, 3.95) {(a) Độ cao camera \& rung thân hai chân};
+    % Ground line
+    \draw[thick, gray!70!black] (0.0, 0.2) -- (7.4, 0.2);
+    \node[font=\tiny, gray!60!black] at (3.7, -0.05) {Mặt sàn};
+
+    % Tall standard robot (1.2-1.5m)
+    \fill[gray!35] (0.6, 0.2) rectangle (1.15, 3.0);
+    \draw[gray!75!black, thick] (0.6, 0.2) rectangle (1.15, 3.0);
+    \fill[bkblue] (1.15, 2.75) circle (2.8pt);
+    \draw[bkblue, dashed, fill=bkblue!10, fill opacity=0.45] (1.15, 2.75) -- (6.9, 3.35) -- (6.9, 1.45) -- cycle;
+    \draw[<->, gray!70!black] (0.35, 0.2) -- node[left, font=\tiny, align=center]{$\sim 1.0\text{--}1.5\text{ m}$\\(LCVN chuẩn)} (0.35, 2.75);
+    \node[font=\tiny, bkblue, align=center] at (5.1, 2.65) {Góc nhìn cao,\\ổn định, ít rung};
+
+    % Small RX238 (0.364m) - moved cleanly right for label clearance
+    \fill[teal!40] (2.9, 0.2) rectangle (3.3, 1.15);
+    \draw[teal!90!black, thick] (2.9, 0.2) rectangle (3.3, 1.15);
+    \fill[teal!90!black] (3.3, 1.02) circle (2.5pt);
+    \draw[teal!80!black, dashed, fill=teal!15, fill opacity=0.55] (3.3, 1.02) -- (6.9, 1.65) -- (6.9, 0.25) -- cycle;
+    \draw[<->, teal!90!black] (2.65, 0.2) -- node[left=1pt, font=\tiny, align=center]{$0.364\text{ m}$\\(RX238)} (2.65, 1.02);
+    \node[font=\tiny, red!75!black, align=center] at (5.45, 0.72) {Phối cảnh thấp + rung\\pitch/roll $\pm\theta$ khi bước};
+    % Oscillation arc
+    \draw[<->, red!75!black, thick] (2.9, 1.32) arc (110:70:0.9);
+    \node[above, font=\tiny, red!75!black] at (3.2, 1.38) {$\pm\theta$};
+
+    % Divider
+    \draw[dashed, gray!60] (7.8, -1.1) -- (7.8, 4.25);
+
+    % Panel (b): Open-loop servo & Virtual Encoder
+    \node[font=\footnotesize\bfseries, color=bkblue, text width=7.6cm, align=center] at (12.2, 3.95) {(b) Vòng hở servo MG995 \& \textit{Virtual Encoder}};
+
+    \node[hw, fill=blue!10, text width=2.2cm] (ctrl) at (9.6, 2.75) {\textbf{ESP32-S3 / PPO}\\Lệnh góc $q_{\text{cmd}}$};
+    \node[hw, text width=1.8cm] (pwm) at (12.3, 2.75) {\textbf{PCA9685}\\Xung PWM};
+    \node[hw, fill=teal!10, draw=teal!80!black, text width=2.3cm] (servo) at (14.95, 2.75) {\textbf{17 Servo RC}\\16 MG995 + MG90\\Góc thật $q_{\text{actual}}$};
+
+    \draw[arr, bkblue] (ctrl) -- (pwm);
+    \draw[arr, bkblue] (pwm) -- (servo);
+
+    % Missing hardware feedback (ample vertical clearance above lower boxes)
+    \draw[arr, dashed, red!80!black] (servo.south) -- (14.95, 1.45) -- node[below=2pt, font=\tiny\bfseries, red!80!black]{Không có encoder thật ($q_{\text{actual}}, \dot{q}_{\text{actual}}, I_{\text{tải}}$) $\times$} (9.6, 1.45) -- (ctrl.south);
+
+    % Virtual encoder workaround (pushed cleanly down)
+    \node[hw, fill=warnbg, draw=warnframe, text width=2.9cm, font=\tiny] (virt) at (10.6, -0.35) {\textbf{Lớp giả lập (tạm thời)}\\Virtual Encoder ($\tau = 0.055\text{ s}$)\\Tách giao diện, dễ nâng cấp};
+    \draw[arr, warnframe] (virt.west) -| (8.2, 2.75) -- (ctrl.west);
+
+    % IMU drift (pushed cleanly down)
+    \node[hw, fill=gray!10, draw=gray!70!black, text width=2.6cm, font=\tiny] (imu) at (14.5, -0.35) {\textbf{MPU6050 IMU}\\Tích phân gyro\\$\Rightarrow$ Trôi góc yaw (\textit{drift})};
+    \draw[arr, gray!70!black] (imu.north) -- node[right=2pt, font=\tiny, gray!70!black]{roll/pitch} ++(0, 0.55);
+\end{tikzpicture}%
+}
+\caption{Minh họa Thách thức C3 trên robot RX238: (a) chênh lệch độ cao camera ($0.364\text{ m}$ so với $1.0\text{--}1.5\text{ m}$) và dao động thân pitch/roll khi bước hai chân; (b) hạn chế vòng hở của 17 servo không có encoder hồi tiếp thật, lớp giả lập \textit{Virtual Encoder} và hiện tượng trôi góc IMU MPU6050.}
+\label{fig:c3_rx238_hardware}
+\end{figure}
 
 Ba thách thức trên tạo thành một mạch liên kết khép kín từ \textit{tầng mô hình nhận thức} (C1), qua \textit{tầng ánh xạ tỷ lệ hành động giữa các nền tảng robot} (C2), tới \textit{tầng hiện thực hóa trên phần cứng robot hình người thực tế} (C3). Đồng thời, chính giới hạn tích lũy sai số của điều hướng mở (C1) kết hợp với nhiễu động lực học và góc nhìn thấp ngoài đời thực (C3) tạo ra động lực khoa học trực tiếp để ở Giai đoạn 2, nhóm kết hợp hai phiên bản LCVN và ghép nối với tầng phản hồi vòng kín.
 
@@ -53,7 +249,7 @@ Mô hình LCVN & Nghiên cứu bài báo gốc \texttt{LCVN-Uni}; phát triển 
 \midrule
 Mô phỏng \& Scale (C2) & Hoàn thiện Digital Twin MuJoCo 50 Hz (\texttt{Rx238Sim}); huấn luyện PPO đi bộ cơ bản; chứng minh hiệu chuẩn tỷ lệ bước đi từ tập dữ liệu mô phỏng nhỏ. & Mở rộng Goal-Conditioned PPO (1M--10M steps) loại bỏ hoàn toàn \texttt{root\_delta}; xây dựng tầng nội suy quỹ đạo (\textit{Trajectory Interpolator}). \\
 \midrule
-Robot thật RX238 (C3) & Hoàn thiện phần cứng 17-DOF, firmware ESP32-S3 (\texttt{Calib17}, \texttt{Humanoid17}), Web Hub, mô phỏng Digital Twin MuJoCo và kịch bản triển khai dáng đi trên robot thật (đang tổng hợp số liệu đo đạc thực nghiệm). & Tích hợp vòng kín bản LCVN hợp nhất + tầng phản hồi trên robot thật trong môi trường có vật cản; chưng cất policy tầng thấp xuống ESP32-S3. \\
+Robot thật RX238 (C3) & Hoàn thiện phần cứng 17-DOF ($1.80\text{ kg}$), firmware ESP32-S3 (\texttt{Calib17}, \texttt{Humanoid17}), nhúng trực tiếp Residual RL \texttt{v9} ($50\text{ Hz}$ cục bộ), kiểm chứng mô phỏng MuJoCo và bước đi ổn định trên sàn phẳng cho robot thật. & Tích hợp vòng kín bản LCVN hợp nhất + tầng phản hồi trên robot thật trong môi trường có vật cản; chưng cất policy tầng thấp xuống ESP32-S3. \\
 \bottomrule
 \end{tabularx}
 \end{table}

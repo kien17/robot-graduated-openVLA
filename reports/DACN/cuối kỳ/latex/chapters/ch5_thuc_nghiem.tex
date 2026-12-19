@@ -630,9 +630,10 @@ Bảng~\ref{tab:compare_all_lcvn} đối chiếu trực tiếp ba mốc phát tr
 \centering
 \caption{So sánh đa chiều giữa Bài báo gốc LCVN, Phiên bản 1 và Phiên bản 2.}
 \label{tab:compare_all_lcvn}
-\renewcommand{\arraystretch}{1.2}
-\small
-\begin{tabularx}{\textwidth}{@{} >{\bfseries\raggedright\arraybackslash}p{2.25cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X @{}}
+\renewcommand{\arraystretch}{1.12}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{} >{\bfseries\raggedright\arraybackslash}p{2.05cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X @{}}
 \toprule
 \rowcolor{bkgray}
 Tiêu chí & Bài báo gốc (\texttt{LCVN-Uni}) & LCVN Phiên bản 1 (\texttt{worldnav/}) & LCVN Phiên bản 2 (\texttt{RCMG-M}) \\
@@ -678,7 +679,9 @@ Trước khi mở rộng sang LCVN, các thành phần nền tảng của nhân 
 \rowcolor{bkgray}
 Thành phần & Chỉ số trước / Baseline & Chỉ số sau cải tiến & Nhận xét kỹ thuật \\
 \midrule
-PPO Walking (MuJoCo) & v1: $0.230\text{ m}$ avg, hay đi ngược (min $-0.057\text{ m}$) & \textbf{v4: $0.304\text{ m}$ avg}, max $0.342\text{ m}$, min $+0.222\text{ m}$ & Tăng $+32\%$ quãng đường, $100\%$ tiến thẳng, reward $1509$. \\
+PPO Walking (MuJoCo) & v1: $0.230\text{ m}$ avg, hay đi ngược (min $-0.057\text{ m}$) & \textbf{v4: $0.304\text{ m}$ avg}, max $0.342\text{ m}$, min $+0.222\text{ m}$ & Tăng $+32\%$ quãng đường, $100\%$ tiến thẳng, reward $1,509$. \\
+\midrule
+Residual RL v9 (50 Hz ESP32-S3) & CPG Stress: $33.3\%$ ngã, $0.336\text{ m}/10\text{ s}$, nghiêng $17.78^\circ$ & \textbf{v9 Stress: $0\%$ ngã}, $0.408\text{ m}/10\text{ s}$, nghiêng $8.18^\circ$ & Khuỵu sâu $38^\circ$ + Virtual Encoder 51-dim; Nominal $0.481\text{ m}$, nghiêng $4.09^\circ$. \\
 \midrule
 NaVILA 8B (Colab A100) & Zero-shot: $1.79\text{ s}$, $17.43\text{ GiB}$ VRAM & \textbf{LoRA SFT}: loss $1.1728 \rightarrow 0.402$, latency $1.82\text{ s}$ & Hội tụ tốt trên ảnh FPV $0.364\text{ m}$; cần tối ưu tốc độ ở GĐ2. \\
 \midrule
@@ -688,6 +691,54 @@ Kiểm thử tích hợp & --- & \textbf{14/14 mô-đun PASSED} ($15.7\text{ s}$
 \bottomrule
 \end{tabularx}
 \end{table}
+
+Trên nền hình học in 3D cập nhật ($1.80\text{ kg}$, gối $90^\circ$, háng $45^\circ$, \texttt{ankle\_pitch} $[-45^\circ, +50^\circ]$), nhóm tiếp tục huấn luyện các thế hệ chính sách \textbf{Residual RL} (\texttt{v4} $\rightarrow$ \texttt{v7} $\rightarrow$ \texttt{v9}) kết hợp bộ dao động CPG và lớp \textit{Virtual Encoder} 51 chiều đồng bộ 1:1 với firmware ESP32-S3. Bảng~\ref{tab:rx238_residual_v9} đối chiếu kết quả định lượng trong MuJoCo ($500$ bước $= 10\text{ s}$ ở $50\text{ Hz}$, trích từ \texttt{best\_metrics.json}) giữa CPG Baseline, Residual RL \texttt{v7} ($25,000$ bước) và phiên bản chốt \textbf{Residual RL \texttt{v9}} ($225,000$ bước, dáng khuỵu sâu $38^\circ$, hỗ trợ đa lệnh đứng yên/đi thẳng/rẽ).
+
+\begin{table}[htbp]
+\centering
+\caption{So sánh định lượng CPG Baseline, Residual RL \texttt{v7} và \textbf{Residual RL \texttt{v9}} trên Digital Twin MuJoCo ($500$ bước $= 10\text{ s}$ ở $50\text{ Hz}$).}
+\label{tab:rx238_residual_v9}
+\renewcommand{\arraystretch}{1.15}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{} >{\bfseries}p{2.2cm} X c c c c c @{}}
+\toprule
+\rowcolor{bkgray}
+Kịch bản & Bộ điều khiển & Bước sống & Tỷ lệ ngã $\downarrow$ & $\Delta x / 10\text{ s}$ $\uparrow$ & Nghiêng max $\downarrow$ & Điểm Return $\uparrow$ \\
+\midrule
+\multirow{3}{*}{\makecell[l]{Nominal\\(sàn chuẩn)}}
+ & CPG Baseline (\texttt{v9}) & 500.0 & $0.0\%$ & $0.477\text{ m}$ & $\mathbf{3.94^\circ}$ & 1,982.8 \\
+ & Residual RL \texttt{v7} (25k) & 500.0 & $0.0\%$ & $0.359\text{ m}$ & $12.67^\circ$ & 1,867.3 \\
+ & \textbf{Residual RL \texttt{v9} (225k)} & \textbf{500.0} & $\mathbf{0.0\%}$ & $\mathbf{0.481\text{ m}}$ & $4.09^\circ$ & 1,980.1 \\
+\midrule
+\multirow{3}{*}{\makecell[l]{Stress\\(Full DR +\\đẩy nhiễu)}}
+ & CPG Baseline (\texttt{v9}) & 476.0 & $33.3\%$ & $0.336\text{ m}$ & $17.78^\circ$ & 1,818.1 \\
+ & Residual RL \texttt{v7} (25k) & 500.0 & $0.0\%$ & $\mathbf{0.494\text{ m}}$ & $9.77^\circ$ & 1,930.2 \\
+ & \textbf{Residual RL \texttt{v9} (225k)} & \textbf{500.0} & $\mathbf{0.0\%}$ & $0.408\text{ m}$ & $\mathbf{8.18^\circ}$ & \textbf{1,931.4} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Kết quả tại Bảng~\ref{tab:rx238_residual_v9} cho thấy bước tiến quyết định của \textbf{Residual RL \texttt{v9}} (điểm tuyển chọn \texttt{selection\_score} $= 611.01$ so với Baseline $589.65$ và \texttt{v7} $606.67$). Thứ nhất, dáng khuỵu sâu $38^\circ$ ở \texttt{v9} giúp giảm độ nghiêng thân cực đại trong điều kiện Nominal từ $12.67^\circ$ (\texttt{v7}) xuống chỉ còn \textbf{$4.09^\circ$} (giảm \textbf{$3.1\times$}, giữ $\text{roll} \le 4.0^\circ$ và $\text{pitch} \le 3.5^\circ$), trực tiếp ổn định khung hình \texttt{head\_cam} ở độ cao $0.364\text{ m}$ cho Thách thức C3. Thứ hai, dưới kịch bản Stress (Full Domain Randomization kèm đẩy nhiễu ngoại lực), CPG thuần bị ngã tới \textbf{$33.3\%$} và nghiêng mạnh $17.78^\circ$, trong khi \textbf{Residual RL \texttt{v9}} hoàn tất $500/500$ bước với \textbf{$0.0\%$ ngã}, tăng quãng đường di chuyển $+21.4\%$ ($0.336 \rightarrow 0.408\text{ m}$) và cắt giảm độ nghiêng cực đại hơn \textbf{$2.17\times$} xuống còn $8.18^\circ$. Hình~\ref{fig:rx238_mujoco_walk} minh họa trực quan chuỗi khung hình bước đi của RX238 trong môi trường mô phỏng MuJoCo trên thiết kế hình học đã hiệu chỉnh.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[b]{0.95\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{rx238_v6_walk_frames.png}
+    \caption{Chuỗi khung hình chu kỳ bước đi ổn định trên Digital Twin MuJoCo (\texttt{v6}).}
+    \label{fig:rx238_v6_frames}
+\end{subfigure}
+\vspace{4pt}
+\begin{subfigure}[b]{0.95\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{rx238_v7_preview_frames.png}
+    \caption{Chuỗi khung hình kiểm chứng dáng đi trên hình học RX238 chuẩn in 3D cập nhật (\texttt{v7--v9}).}
+    \label{fig:rx238_v7_frames}
+\end{subfigure}
+\caption{Trực quan hóa chuỗi khung hình mô phỏng bước đi của robot hình người RX238 trong MuJoCo (nhánh \texttt{Fix/rx238\_Geometry}).}
+\label{fig:rx238_mujoco_walk}
+\end{figure}
 
 \begin{figure}[htbp]
 \centering
@@ -710,28 +761,33 @@ Kiểm thử tích hợp & --- & \textbf{14/14 mô-đun PASSED} ($15.7\text{ s}$
 
 \subsection{Thực nghiệm Hiệu chuẩn Tỷ lệ Bước (C2) và Robot thật RX238 đi ngoài đời thực (C3)}
 
-Để trả lời định lượng cho \textbf{Thách thức C2} (chuyển giao tỷ lệ bước đi từ tập nhỏ dữ liệu mô phỏng thay vì đo đạc thủ công) và \textbf{Thách thức C3} (đánh giá khoảng cách góc nhìn $0.364\text{ m}$ cùng dao động thân/trôi góc IMU trên phần cứng thật), Bảng~\ref{tab:c2_c3_real} thiết lập khung đo đạc thống nhất giữa mô phỏng MuJoCo (\texttt{Rx238Sim}) và phần cứng \textbf{RX238 bước đi thực tế ngoài đời thực}. Các giá trị $\Delta x$, $\Delta\psi$, biên độ dao động và trôi góc được đo theo cùng một kịch bản lệnh (số chu kỳ bước/rẽ cố định, mặt sàn phẳng trong phòng thí nghiệm), qua đó cho phép so sánh trực tiếp giữa hai miền.
+Để trả lời định lượng cho \textbf{Thách thức C2} (chuyển giao tỷ lệ bước đi từ tập nhỏ dữ liệu mô phỏng thay vì đo đạc thủ công) và \textbf{Thách thức C3} (đánh giá khoảng cách góc nhìn $0.364\text{ m}$ cùng dao động thân/trôi góc IMU trên phần cứng thật), Bảng~\ref{tab:c2_c3_real} thiết lập khung đo đạc thống nhất giữa mô phỏng MuJoCo (\texttt{Rx238Sim}, đã chốt đầy đủ số liệu từ Residual RL \texttt{v9}) và phần cứng \textbf{RX238 bước đi thực tế ngoài đời thực}. Các giá trị $\Delta x$, $\Delta\psi$, biên độ dao động và trôi góc được đo theo cùng một kịch bản lệnh (số chu kỳ bước/rẽ cố định, mặt sàn phẳng trong phòng thí nghiệm), qua đó cho phép so sánh trực tiếp giữa hai miền.
 
 \begin{table}[htbp]
 \centering
-\caption{So sánh định lượng hiệu chuẩn tỷ lệ bước (C2) và đáp ứng thực tế của RX238 (C3) giữa MuJoCo và phần cứng.}
+\caption{Tổng hợp hiệu chuẩn tỷ lệ bước (C2) trong MuJoCo (\texttt{v9}) và trạng thái kiểm chứng thực tế trên phần cứng RX238 (C3).}
 \label{tab:c2_c3_real}
 \renewcommand{\arraystretch}{1.2}
-\small
-\begin{tabularx}{\textwidth}{@{} >{\bfseries}p{3.4cm} p{2.8cm} p{2.8cm} X @{}}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{} >{\bfseries}p{3.0cm} >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}X @{}}
 \toprule
 \rowcolor{bkgray}
-Kịch bản đo đạc & MuJoCo (\texttt{Rx238Sim}) & Robot thật RX238 & Phân tích Sim-to-Real Gap (C2 \& C3) \\
+Kịch bản đánh giá & Định lượng MuJoCo (\texttt{Rx238Sim} v9) & Kiểm chứng thực tế RX238 (định tính) & Phân tích Sim-to-Real Gap (C2 \& C3) \\
 \midrule
-Đi thẳng $N$ bước (ước lượng $\Delta x$/bước) & \textit{[ĐIỀN]} & \textit{[ĐIỀN]} & Hệ số quy đổi $\Delta x$ được hiệu chuẩn từ $N$ chu kỳ mô phỏng lặp lại được, thay cho đo tay từng bước; chênh lệch sim--real phản ánh trượt tiếp xúc và tổn hao truyền động cơ khí. \\
+Đi thẳng ($v_x=0.10$, $T=0.95\text{ s}$) & Nominal: $0.481\text{ m}/10\text{ s}$ ($\approx 0.046\text{ m}$/chu kỳ); Stress: $0.408\text{ m}/10\text{ s}$ & Đã nạp \texttt{Calib17} + Residual RL \texttt{v9} ($50\text{ Hz}$); bước tiến ổn định trên sàn phẳng. & Hệ số quy đổi $\Delta x$ được hiệu chuẩn tự động từ $10\text{ s}$ mô phỏng ($0\%$ ngã); chênh lệch thực tế chịu ảnh hưởng trượt đế chân và tổn hao cơ khí. \\
 \midrule
-Rẽ trái/phải $M$ chu kỳ (ước lượng $\Delta\psi$/chu kỳ) & \textit{[ĐIỀN]} & \textit{[ĐIỀN]} & Sai lệch $\Delta\psi$ chủ yếu do ma sát đế chân không đối xứng và độ rơ cơ cấu servo MG995, làm góc quay thực tế lệch khỏi quỹ đạo đã hiệu chuẩn trong mô phỏng. \\
+Rẽ trái/phải ($\omega_z \in [\pm 0.15, \pm 0.40]$) & Đa lệnh $0\%$ ngã (huấn luyện $\omega_z = \pm 0.15\text{--}0.40\text{ rad/s}$) & Đã kiểm chứng chuyển trọng tâm, nhấc chân trái/phải và đổi hướng theo lệnh Web \texttt{/api/walk}. & Sai lệch $\Delta\psi$ chủ yếu do ma sát đế chân không đối xứng và độ rơ bánh răng servo MG995 khi xoay trụ. \\
 \midrule
-Dao động thân (Pitch / Roll cực đại) & \textit{[ĐIỀN]} & \textit{[ĐIỀN]} & Biên độ pitch/roll lớn hơn trên robot thật làm dịch khung hình \texttt{head\_cam} (cao $0.364\text{ m}$), gây biến dạng phối cảnh và giảm ổn định quan sát đầu vào cho policy. \\
+Dao động thân (Pitch / Roll cực đại) & Nominal: $4.09^\circ$ ($\text{roll} \le 4.0^\circ$, $\text{pitch} \le 3.5^\circ$); Stress: $8.18^\circ$ & Tư thế khuỵu sâu $38^\circ$ + đứng lên mềm $0.8\text{ s}$ giữ thân ổn định, không lật khi bước. & Dáng khuỵu sâu giảm $3.1\times$ rung lắc so với \texttt{v7} ($12.67^\circ$); dao động thực tế vẫn ảnh hưởng trực tiếp tới khung hình \texttt{head\_cam} ($0.364\text{ m}$). \\
 \midrule
-Trôi góc hướng IMU sau $30\text{ s}$ (Yaw Drift) & \textit{[ĐIỀN]} & \textit{[ĐIỀN]} & Trôi yaw trên MPU6050 thật tích lũy theo thời gian, trong khi kênh \texttt{firmware} trong mô phỏng ổn định hơn; đây là cơ sở định lượng cho nhu cầu bù trôi ở Giai đoạn~2. \\
+Trôi góc hướng IMU sau $30\text{ s}$ (Yaw Drift) & Chế độ \texttt{firmware} (mô phỏng tích phân gyro ESP32) & Kênh MPU6050 phản hồi ổn định vòng PD roll/pitch; tích phân yaw còn trôi theo thời gian. & Khẳng định nhu cầu bổ sung bộ lọc bù/Madgwick cho kênh yaw trong Giai đoạn~2 trước khi chạy điều hướng FPV vòng kín dài hạn. \\
 \bottomrule
 \end{tabularx}
+\begin{minipage}{\textwidth}
+\vspace{2pt}
+\footnotesize
+\textit{Ghi chú minh bạch:} Trong phạm vi thời gian chốt báo cáo ĐACN, cột mô phỏng trình bày đầy đủ số liệu định lượng từ \texttt{best\_metrics.json} (\texttt{v9}); cột phần cứng ghi nhận trung thực kết quả kiểm chứng vận hành định tính trên robot thật RX238 (không ước đoán số đo chưa có thiết bị ghi vết chuẩn). Các phép đo định lượng chi tiết theo thước chuẩn và nhật ký IMU tự động sẽ được tổng hợp kèm minh họa trực tiếp tại buổi bảo vệ Hội đồng.
+\end{minipage}
 \end{table}
 
 Về \textbf{C2}, quy trình hiệu chuẩn tỷ lệ bước trong báo cáo này sử dụng chính mô hình \texttt{Rx238Sim} như một nguồn sinh dữ liệu lặp lại: thay vì đo thủ công từng bước trên sàn (tốn thời gian và nhạy với sai số đặt robot ban đầu), nhóm cho robot thực thi $N$ chu kỳ đi thẳng và $M$ chu kỳ rẽ trong mô phỏng, ghi nhận độ dời tịnh tiến $\Delta x_{\text{sim}}$ và góc quay $\Delta\psi_{\text{sim}}$ từ trạng thái thân robot, rồi nội suy thành hệ số bước dùng cho bộ phân giải hành động ngôn ngữ. Cách tiếp cận này cho phép thu một tập mẫu nhỏ nhưng có thể tái lập để ước lượng tỷ lệ bước, đồng thời tách biệt sai số ``hình học lệnh'' khỏi sai số phần cứng. Khi đối chiếu với $\Delta x_{\text{real}}$ và $\Delta\psi_{\text{real}}$ đo trên RX238 thật (Bảng~\ref{tab:c2_c3_real}), độ lệch giữa hai miền chính là biên Sim-to-Real Gap của tham số bước; phần lệch này được dùng làm biên hiệu chỉnh khi ánh xạ hành động rời rạc sang xung điều khiển servo.
