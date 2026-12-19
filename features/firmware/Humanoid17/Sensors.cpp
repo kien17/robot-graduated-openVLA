@@ -14,14 +14,33 @@
 #define DEG2RAD (3.14159265f / 180.0f)
 #define GRAVITY 9.80665f
 
-// configs: battery.adc_pin = 34, voltage_divider = 2.0
-#define BATTERY_ADC_PIN 34
+// Luu y ESP32-S3: TUYET DOI KHONG dung GPIO 26..37 (chan Flash / Octal PSRAM)!
+// Khi chua dau mach chia ap pin, de battery_adc_pin = -1.
 #define BATTERY_DIVIDER 2.0f
 
-Sensors::Sensors() : roll_(0), pitch_(0), yaw_(0), last_imu_ms_(0), imu_ok_(false) {}
+static bool isValidAdcPin(int pin) {
+  if (pin < 0) return false;
+#if defined(CONFIG_IDF_TARGET_ESP32S3)
+  // Tren ESP32-S3, ADC chi nam o GPIO 1..20; GPIO 26..37 danh cho SPI Flash / OPI PSRAM.
+  if (pin < 1 || pin > 20) return false;
+#endif
+  return true;
+}
 
-void Sensors::begin() {
-  pinMode(BATTERY_ADC_PIN, INPUT);
+Sensors::Sensors()
+    : roll_(0), pitch_(0), yaw_(0), last_imu_ms_(0), battery_pin_(-1), imu_ok_(false) {}
+
+void Sensors::begin(int battery_adc_pin) {
+  if (isValidAdcPin(battery_adc_pin)) {
+    battery_pin_ = battery_adc_pin;
+    pinMode(battery_pin_, INPUT);
+  } else {
+    battery_pin_ = -1;
+    if (battery_adc_pin >= 0) {
+      Serial.printf("[Sensors] CANH BAO: GPIO %d khong hop le cho ADC tren ESP32-S3 -> tat doc pin\n",
+                    battery_adc_pin);
+    }
+  }
 
   uint8_t who = 0;
   imu_ok_ = readBytes(MPU6050_ADDR, MPU6050_REG_WHOAMI, &who, 1) && (who == 0x68);
@@ -118,8 +137,9 @@ void Sensors::updateOrientation(float ax, float ay, float az, float gx, float gy
 }
 
 float Sensors::readBatteryVolts() {
+  if (battery_pin_ < 0) return 0.0f;
   long raw = 0;
-  for (int i = 0; i < 8; i++) raw += analogRead(BATTERY_ADC_PIN);
+  for (int i = 0; i < 8; i++) raw += analogRead(battery_pin_);
   raw /= 8;
   float v = (raw / 4095.0f) * 3.3f * BATTERY_DIVIDER;
   return v;

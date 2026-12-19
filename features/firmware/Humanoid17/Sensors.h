@@ -13,7 +13,7 @@ struct ImuData {
 class Sensors {
  public:
   Sensors();
-  void begin();               // bat dau IMU + ADC pin; khong crash neu IMU loi
+  void begin(int battery_adc_pin = -1);  // bat dau IMU + ADC pin (-1 = tat); khong crash neu chua dau mach
   bool imuOk() const { return imu_ok_; }
   bool readImu(ImuData& out);
   float readBatteryVolts();
@@ -25,6 +25,7 @@ class Sensors {
   void updateOrientation(float ax, float ay, float az, float gx, float gy, float gz, float dt);
   float roll_, pitch_, yaw_;   // (rad)
   unsigned long last_imu_ms_;
+  int battery_pin_;
   bool imu_ok_;
 };
 

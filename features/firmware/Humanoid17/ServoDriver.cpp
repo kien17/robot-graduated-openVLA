@@ -7,27 +7,49 @@
 #define I2C_SCL 2  // theo WIRING_17DOF.md: GPIO2 = SCL
 
 
+static bool probeI2CDevice(uint8_t addr) {
+  Wire.beginTransmission(addr);
+  return Wire.endTransmission() == 0;
+}
+
 ServoDriver::ServoDriver()
-    : speed_scale_(1.0f), started_(false),
+    : speed_scale_(1.0f), started_(false), pca1_ok_(false), pca2_ok_(false),
       pca1_(PCA9685_ADDR_BOARD1), pca2_(PCA9685_ADDR_BOARD2) {
   for (int i = 0; i < ROBOT17_NUM_JOINTS; i++) {
     current_rad_[i] = 0.0f;
     target_rad_[i] = 0.0f;
+    last_pulse_[i] = 0xFFFF;
   }
 }
 
 void ServoDriver::begin() {
   Wire.begin(I2C_SDA, I2C_SCL);  // BAT BUOC truoc khi begin() PCA9685 (wiring doc)
+  Wire.setTimeOut(20);           // tranh treo bus khi chua dau mach I2C
 
-  pca1_.begin();
-  pca2_.begin();
-  pca1_.setPWMFreq(ROBOT17_PWM_FREQ);
-  pca2_.setPWMFreq(ROBOT17_PWM_FREQ);
+  pca1_ok_ = probeI2CDevice(PCA9685_ADDR_BOARD1);
+  pca2_ok_ = probeI2CDevice(PCA9685_ADDR_BOARD2);
+
+  if (pca1_ok_) {
+    pca1_.begin();
+    pca1_.setPWMFreq(ROBOT17_PWM_FREQ);
+    Serial.println("[Servo] PCA9685 #1 (0x40) OK");
+  } else {
+    Serial.println("[Servo] PCA9685 #1 (0x40) not found (bo qua ghi I2C board 1)");
+  }
+
+  if (pca2_ok_) {
+    pca2_.begin();
+    pca2_.setPWMFreq(ROBOT17_PWM_FREQ);
+    Serial.println("[Servo] PCA9685 #2 (0x41) OK");
+  } else {
+    Serial.println("[Servo] PCA9685 #2 (0x41) not found (bo qua ghi I2C board 2)");
+  }
 
   // Home tai boot: target = home, nen auto vi tri tu do
   for (int i = 0; i < ROBOT17_NUM_JOINTS; i++) {
     current_rad_[i] = kRobot17Joints[i].home_deg / RAD2DEG;
     target_rad_[i] = kRobot17Joints[i].home_deg / RAD2DEG;
+    last_pulse_[i] = 0xFFFF;
     writePWM(i, kRobot17Joints[i].home_deg);
   }
 
@@ -97,9 +119,12 @@ void ServoDriver::writePWM(int idx, float deg) {
   pulse = constrain(pulse, (float)ROBOT17_PULSE_MIN, (float)ROBOT17_PULSE_MAX);
   uint16_t p = (uint16_t)pulse;
 
+  if (last_pulse_[idx] == p) return;
+  last_pulse_[idx] = p;
+
   if (kRobot17Joints[idx].board == 1) {
-    pca1_.setPWM(kRobot17Joints[idx].channel, 0, p);
+    if (pca1_ok_) pca1_.setPWM(kRobot17Joints[idx].channel, 0, p);
   } else {
-    pca2_.setPWM(kRobot17Joints[idx].channel, 0, p);
+    if (pca2_ok_) pca2_.setPWM(kRobot17Joints[idx].channel, 0, p);
   }
 }

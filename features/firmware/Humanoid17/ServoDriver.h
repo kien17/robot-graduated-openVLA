@@ -36,8 +36,11 @@ class ServoDriver {
 
   float current_rad_[ROBOT17_NUM_JOINTS];
   float target_rad_[ROBOT17_NUM_JOINTS];
+  uint16_t last_pulse_[ROBOT17_NUM_JOINTS];
   float speed_scale_;
   bool started_;
+  bool pca1_ok_;
+  bool pca2_ok_;
 
   Adafruit_PWMServoDriver pca1_;  // board 1 -> 0x40
   Adafruit_PWMServoDriver pca2_;  // board 2 -> 0x41

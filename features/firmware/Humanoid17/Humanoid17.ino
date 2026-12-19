@@ -1,10 +1,14 @@
 /*
- * Humanoid17 — Firmware ESP32-S3 cho robot 17DOF (bridge-only)
+ * Humanoid17 — Firmware ESP32-S3 cho robot 17DOF
  *
- * Kien truc: ESP32 = WebSocket CLIENT -> hub tren PC (features/server/hub.py).
+ * Kien truc:
+ *   - Che do mac dinh (WIFI_AP_MODE = 1): ESP32 tu phat WiFi "OttoAI" (IP 192.168.4.1)
+ *       + Web UI dieu khien truc tiep: http://192.168.4.1/
+ *       + WebSocket Server truc tiep:  ws://192.168.4.1:81/
+ *       + Tuy chon ket noi PC Hub:     ws://192.168.4.2:8080/ws/robot
  *   - Servo task (50Hz): noi suy 17 servo qua 2x PCA9685
- *   - Net task: WiFi + WebSocket, nhan lenh, gui telemetry
- *   - Sensor task (10Hz): MPU6050 + pin
+ *   - Net task: WiFi AP/STA + HTTP + WebSocket, nhan lenh, gui telemetry
+ *   - Sensor task (10Hz): MPU6050 + pin (tu bo qua neu chua dau mach)
  *   - Safety task: kill switch + watchdog -> home
  *
  * Cau hinh joint sinh tu features/configs/robot_config.yaml qua features/firmware/tools/gen_config.py.
@@ -25,14 +29,18 @@
 #include "Safety.h"
 #include "Comms.h"
 
-// ==== Cau hinh mang (dong bo voi features/configs/robot_config.yaml: hardware.esp32) ====
+// ==== Cau hinh mang ====
+#define WIFI_AP_MODE    1                 // 1 = ESP32 tu phat WiFi (AP), 0 = bat WiFi co san (STA)
 #define WIFI_SSID       "OttoAI"
-#define WIFI_PASSWORD   "otto1234"
-#define HUB_HOST        "192.168.1.100"   // IP cua PC chay features/server/hub.py
+#define WIFI_PASSWORD   "otto1234"        // >= 8 ky tu cho WPA2
+#define HUB_HOST        "192.168.4.2"     // IP PC khi bat WiFi ESP32 (de "" neu khong dung hub.py)
 #define HUB_PORT        8080
+#define WS_SERVER_PORT  81                // WebSocket server tren ESP32: ws://192.168.4.1:81
 
-// ==== An toan (configs: hardware.safety) ====
-#define KILL_SWITCH_PIN 4                 // -1 = disable
+// ==== Cau hinh phan cung / an toan (-1 = disable khi chua dau mach vao ESP32) ====
+// LUU Y ESP32-S3: TUYET DOI KHONG dung GPIO 26..37 (chan SPI Flash / Octal PSRAM)!
+#define BATTERY_ADC_PIN -1                // -1 = chua dau mach chia ap pin (chi dung GPIO 1..20 tren S3)
+#define KILL_SWITCH_PIN -1                // -1 = chua dau nut dung khan cap
 #define WATCHDOG_S      (float)3.0
 
 // ==== Chu ky task ====
@@ -98,7 +106,7 @@ static void taskSensor(void* arg) {
 }
 
 // ---------------------------------------------------------------------------
-// Task: Net — WiFi + WebSocket (toan bo I/O mang o day)
+// Task: Net — WiFi AP/STA + HTTP + WebSocket (toan bo I/O mang o day)
 // ---------------------------------------------------------------------------
 static void taskNet(void* arg) {
   for (;;) {
@@ -130,13 +138,15 @@ static void taskSafety(void* arg) {
         motion.stop();
         servo.freeze();
         comms.setState("error");
-      } else {
+        comms.requestStatus();
+      } else if (strcmp(comms.getState(), "running") == 0 && !motion.active()) {
+        // Chi dua ve home khi robot dang o trang thai nhan lenh lien tuc ma bi dut ket noi
         Serial.println("[Safety] watchdog -> home");
         motion.stop();
         servo.homeAll();
         comms.setState("homing");
+        comms.requestStatus();
       }
-      comms.requestStatus();
     }
     vTaskDelay(period);
   }
@@ -154,27 +164,28 @@ void setup() {
     while (true) delay(1000);
   }
 
-  // 1. Servo: Wire.begin(1,2) + 2x PCA9685 + home
+  // 1. Servo: Wire.begin(1,2) + do tim 2x PCA9685 + home
   servo.begin();
   motion.begin(&servo);
   Serial.println("[main] servo + motion ready");
 
-  // 2. Cam bien (dung chung bus I2C)
-  sensors.begin();
+  // 2. Cam bien (dung chung bus I2C; tat ADC pin khi BATTERY_ADC_PIN = -1)
+  sensors.begin(BATTERY_ADC_PIN);
 
   // 3. An toan
   safety.begin(KILL_SWITCH_PIN, WATCHDOG_S);
   comms.setState("ready");
 
-  // 4. Mang
-  comms.begin(WIFI_SSID, WIFI_PASSWORD, HUB_HOST, HUB_PORT, &servo, &motion, &safety);
+  // 4. Mang (WIFI_AP_MODE = 1 -> ESP32 tu phat WiFi "OttoAI")
+  comms.begin(WIFI_SSID, WIFI_PASSWORD, HUB_HOST, HUB_PORT,
+              &servo, &motion, &safety, WIFI_AP_MODE != 0, WS_SERVER_PORT);
   Serial.println("[main] comms started");
 
-  // 5. Tasks
-  xTaskCreatePinnedToCore(taskNet,    "net",    8192, nullptr, 2, nullptr, 0);
-  xTaskCreatePinnedToCore(taskSensor, "sensor", 4096, nullptr, 3, nullptr, 0);
-  xTaskCreatePinnedToCore(taskServo,  "servo",  4096, nullptr, 10, nullptr, 1);
-  xTaskCreatePinnedToCore(taskSafety, "safety", 2048, nullptr, 5, nullptr, 1);
+  // 5. Tasks (cap du stack cho ESP-IDF v5 / Arduino-ESP32 4.x)
+  xTaskCreatePinnedToCore(taskNet,    "net",    16384, nullptr, 2,  nullptr, 0);
+  xTaskCreatePinnedToCore(taskSensor, "sensor",  6144, nullptr, 3,  nullptr, 0);
+  xTaskCreatePinnedToCore(taskServo,  "servo",   6144, nullptr, 10, nullptr, 1);
+  xTaskCreatePinnedToCore(taskSafety, "safety",  4096, nullptr, 5,  nullptr, 1);
 
   Serial.println("[main] tasks started");
 }
