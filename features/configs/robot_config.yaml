@@ -51,7 +51,7 @@ hardware:
 
   # Servo Controller (PCA9685)
   servos:
-    pwm_frequency: 60         # Hz (MG995 tieu chuan 50-60Hz)
+    pwm_frequency: 50         # Hz (MG995 tieu chuan 50-60Hz)
     pulse_min: 125            # pulse cho 0 do (tu PWMServo.cpp: SERVOMIN)
     pulse_max: 625            # pulse cho 180 do (tu PWMServo.cpp: SERVOMAX)
     max_speed: 2.0            # rad/s (gioi han toc do noi suy)

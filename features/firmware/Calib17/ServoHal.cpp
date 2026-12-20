@@ -19,11 +19,11 @@ static const uint16_t kSafeMax[NUM_CH] = {
 };
 
 static const float kTickPerDeg[NUM_CH] = {
-  1.3f, 200.0f / 90.0f, 200.0f / 90.0f, 200.0f / 90.0f,
   200.0f / 90.0f, 200.0f / 90.0f, 200.0f / 90.0f, 200.0f / 90.0f,
   200.0f / 90.0f, 200.0f / 90.0f, 200.0f / 90.0f, 200.0f / 90.0f,
   200.0f / 90.0f, 200.0f / 90.0f, 200.0f / 90.0f, 200.0f / 90.0f,
-  1.3f
+  200.0f / 90.0f, 200.0f / 90.0f, 200.0f / 90.0f, 200.0f / 90.0f,
+  200.0f / 90.0f
 };
 
 static const int8_t kSimSign[NUM_CH] = {

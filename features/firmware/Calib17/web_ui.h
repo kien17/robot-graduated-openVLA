@@ -69,7 +69,8 @@ static const char PAGE_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
  <div class="card box"><h2>Động tác (giữ robot trên giá đỡ)</h2>
   Tham số <input inputmode="decimal" id="mo-param" value="" placeholder="mặc định"> · Nghỉ (ms) <input inputmode="numeric" id="mo-rest" value="1500">
   <div class="kv">Wave/Bow/Squat: thời gian (s) · Walk: quãng đường (m) · Turn: góc (độ). Mỗi động tác tự về HOME trước/sau và nghỉ giữa các lệnh.</div>
-  <span class="btn" onclick="doMotion('wave')">Vẫy tay</span>
+  <span class="btn" onclick="doMotion('wave')">Vẫy tay phải</span>
+  <span class="btn" onclick="doMotion('wave_left')">Vẫy tay trái</span>
   <span class="btn" onclick="doMotion('bow')">Cúi chào</span>
   <span class="btn" onclick="doMotion('squat')">Squat</span>
   <span class="btn" onclick="doMotion('walk')">Đi bộ</span>
@@ -106,15 +107,28 @@ static const char PAGE_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
   <span class="btn" onclick="applyBal()">Áp dụng PID</span>
  </div>
 
- <div class="card box"><h2>Walk / Pose Test (an toàn, ramp 0.8s)</h2>
+ <div class="card box"><h2>Walk / Pose Test / Residual RL v9 (50Hz)</h2>
   <div id="walk-st" class="kv">walk: idle</div>
+  <div style="margin:6px 0">
+   vx <input inputmode="decimal" id="w-vx" value="0.10" style="width:58px">
+   vy <input inputmode="decimal" id="w-vy" value="0.00" style="width:58px">
+   wz <input inputmode="decimal" id="w-wz" value="0.00" style="width:58px">
+   <span class="btn" style="background:#1d6f42;color:#fff" onclick="walkStart(true)">CHẠY RL WALK (v9)</span>
+   <span class="btn" onclick="walkStart(false)">CHẠY CPG WALK</span>
+   <span class="btn danger" onclick="walkStop()">STOP WALK/POSE</span>
+  </div>
+  <div style="margin:6px 0">
+   <span class="btn" onclick="rlQuick(0.00,0.00,0.00)">RL Đứng (0)</span>
+   <span class="btn" onclick="rlQuick(0.10,0.00,0.00)">RL Tiến (0.10)</span>
+   <span class="btn" onclick="rlQuick(0.05,0.00,0.25)">RL Rẽ Trái</span>
+   <span class="btn" onclick="rlQuick(0.05,0.00,-0.25)">RL Rẽ Phải</span>
+  </div>
   <div style="margin:6px 0">
    <span class="btn warn" onclick="poseTest('crouch')">1. Test Khuỵu</span>
    <span class="btn" onclick="poseTest('lean_left')">2. Nghiêng Trái</span>
    <span class="btn" onclick="poseTest('lift_right')">3. Nhấc Phải</span>
    <span class="btn" onclick="poseTest('lean_right')">4. Nghiêng Phải</span>
    <span class="btn" onclick="poseTest('lift_left')">5. Nhấc Trái</span>
-   <span class="btn danger" onclick="walkStop()">STOP WALK/POSE</span>
   </div>
   <div style="margin:6px 0">
    crouch_trim (rad) <input inputmode="decimal" id="w-trim" value="0.0" style="width:70px">
@@ -127,12 +141,14 @@ static const char PAGE_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
   <div id="joint-dir-row" style="line-height:2">
    <span class="btn" onclick="flipJoint(0)">0 ankle_roll_l <b id="jd0">+1</b></span>
    <span class="btn" onclick="flipJoint(1)">1 ankle_roll_r <b id="jd1">+1</b></span>
-   <span class="btn" onclick="flipJoint(2)">2 ankle_pitch_l <b id="jd2">+1</b></span>
+   <span class="btn" onclick="flipJoint(2)">2 ankle_pitch_l <b id="jd2">-1</b></span>
    <span class="btn" onclick="flipJoint(3)">3 ankle_pitch_r <b id="jd3">+1</b></span>
    <span class="btn" onclick="flipJoint(4)">4 knee_l <b id="jd4">+1</b></span>
    <span class="btn" onclick="flipJoint(5)">5 knee_r <b id="jd5">+1</b></span>
    <span class="btn" onclick="flipJoint(6)">6 hip_pitch_l <b id="jd6">+1</b></span>
    <span class="btn" onclick="flipJoint(7)">7 hip_pitch_r <b id="jd7">+1</b></span>
+   <span class="btn" onclick="flipJoint(8)">8 shoulder_l <b id="jd8">+1</b></span>
+   <span class="btn" onclick="flipJoint(9)">9 shoulder_r <b id="jd9">+1</b></span>
    <span class="btn" onclick="flipJoint(14)">14 hip_yaw_l <b id="jd14">+1</b></span>
    <span class="btn" onclick="flipJoint(15)">15 hip_yaw_r <b id="jd15">+1</b></span>
   </div>
@@ -240,6 +256,19 @@ function setBal(en){post('/api/balance',balPayload(en)).then(()=>toast(en?'BẬT
 function applyBal(){post('/api/balance',balPayload()).then(()=>toast('đã cập nhật PID'))}
 function zeroPitch(){post('/api/balance',{zero_pitch:true}).then(()=>toast('đã đặt Target = Pitch hiện tại'))}
 
+async function walkStart(useRl){
+ const vx=parseFloat($('w-vx').value||0);
+ const vy=parseFloat($('w-vy').value||0);
+ const wz=parseFloat($('w-wz').value||0);
+ const r=await post('/api/walk',{action:'start',vx:vx,vy:vy,wz:wz,use_rl:!!useRl});
+ toast(r.ok?(useRl?'Đang chạy RL WALK (v9)':'Đang chạy CPG WALK'):('Lỗi walk: '+(r.err||'lỗi')));
+}
+async function rlQuick(vx,vy,wz){
+ $('w-vx').value=vx.toFixed(2);
+ $('w-vy').value=vy.toFixed(2);
+ $('w-wz').value=wz.toFixed(2);
+ await walkStart(true);
+}
 async function poseTest(pose){
  const r=await post('/api/walk',{action:'pose_test',pose:pose});
  toast(r.ok?('Pose test: '+pose):('Pose lỗi: '+(r.err||'lỗi')));
@@ -294,7 +323,7 @@ async function refresh(){
    $('w-imu-r').textContent=(w.imu_roll_dir>=0?'+1':'-1');
    $('w-imu-p').textContent=(w.imu_pitch_dir>=0?'+1':'-1');
    if(w.joint_dir){
-    const ids=[0,1,2,3,4,5,6,7,14,15];
+    const ids=[0,1,2,3,4,5,6,7,8,9,14,15];
     for(const id of ids){
      const el=$('jd'+id);
      if(el && w.joint_dir[id]!==undefined) el.textContent=(w.joint_dir[id]>=0?'+1':'-1');

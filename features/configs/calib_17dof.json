@@ -44,10 +44,10 @@
       "vn": "Cổ chân trên (trái)",
       "driver": "pca9685",
       "channel": 2,
-      "pulse_home": 335,
+      "pulse_home": 365,
       "pulse_min": 155,
       "pulse_max": 515,
-      "direction": 1
+      "direction": -1
     },
     {
       "index": 3,
@@ -121,7 +121,7 @@
       "vn": "Bắp tay (phải)",
       "driver": "pca9685",
       "channel": 9,
-      "pulse_home": 360,
+      "pulse_home": 370,
       "pulse_min": 150,
       "pulse_max": 600,
       "direction": 1
@@ -199,7 +199,7 @@
       "driver": "ledc_gpio18",
       "channel": 16,
       "pin": 18,
-      "pulse_home": 305,
+      "pulse_home": 310,
       "pulse_min": 150,
       "pulse_max": 600,
       "direction": 1

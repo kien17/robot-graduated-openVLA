@@ -32,6 +32,7 @@ bool MotionEngine::parseName(const char* name, MotionKind& out_kind) {
   if (!name) return false;
   if (!strcmp(name, "home")) out_kind = MK_HOME;
   else if (!strcmp(name, "wave")) out_kind = MK_WAVE;
+  else if (!strcmp(name, "wave_left")) out_kind = MK_WAVE_LEFT;
   else if (!strcmp(name, "bow")) out_kind = MK_BOW;
   else if (!strcmp(name, "squat")) out_kind = MK_SQUAT;
   else if (!strcmp(name, "walk")) out_kind = MK_WALK;
@@ -60,6 +61,23 @@ void MotionEngine::computePose(MotionKind kind, float t, float dur, float param,
       } else {
         a[J_FY_R] = -0.5f * prog;
         a[J_NECK] = 0.2f * prog;
+      }
+      break;
+    }
+    case MK_WAVE_LEFT: {
+      float wp = (ph - 0.25f) / 0.50f;
+      float prog;
+      if (ph < 0.25f) prog = ph / 0.25f;
+      else if (ph < 0.75f) prog = 1.0f;
+      else prog = (1.0f - ph) / 0.25f;
+      a[J_SP_L] = -1.2f * prog;
+      a[J_EY_L] = 0.8f * prog;
+      if (ph >= 0.25f && ph < 0.75f) {
+        a[J_FY_L] = 0.5f + 0.25f * sinf(wp * 6 * PI);
+        a[J_NECK] = -0.2f * cosf(wp * 4 * PI);
+      } else {
+        a[J_FY_L] = 0.5f * prog;
+        a[J_NECK] = -0.2f * prog;
       }
       break;
     }
@@ -114,6 +132,7 @@ const char* MotionEngine::start(const char* name, float param, uint32_t rest_ms,
   switch (k) {
     case MK_HOME: dur = 0.05f; break;
     case MK_WAVE:
+    case MK_WAVE_LEFT:
     case MK_BOW:
     case MK_SQUAT:
       dur = clampf(param > 0 ? param : 3.0f, 2.0f, 6.0f);
