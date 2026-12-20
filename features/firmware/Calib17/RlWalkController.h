@@ -121,6 +121,8 @@ class RlWalkController {
   float virt_q_[RX238_RESIDUAL_ACT_DIM];
   float virt_dq_[RX238_RESIDUAL_ACT_DIM];
 
+  // Last commanded pose (used to smoothly stand up to HOME on stop())
+  float last_out_rad_[NUM_CH];
   // diagnostic pose-test state
   bool pose_test_active_;
   TestPose pose_test_pose_;

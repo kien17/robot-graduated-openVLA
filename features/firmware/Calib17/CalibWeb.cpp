@@ -302,9 +302,9 @@ void CalibWeb::handleApiWalk() {
 
   const char* action = doc["action"] | "";
   if (strcmp(action, "stop") == 0) {
+    // Smooth stand-up back to HOME (0.8s) instead of freezing in crouch.
     walk_->stop();
-    if (servo_) servo_->stopAll();
-    return respondJson("{\"ok\":true,\"active\":false}");
+    return respondJson("{\"ok\":true,\"active\":true,\"stopping\":true}");
   }
 
   if (strcmp(action, "config") == 0) {

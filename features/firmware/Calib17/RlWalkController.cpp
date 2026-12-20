@@ -28,11 +28,11 @@ RlWalkController::RlWalkController()
       crouch_trim_rad_(0.0f),
       imu_roll_dir_(1),
       imu_pitch_dir_(1) {
-  // Defaults mirror Residual RL v9 (38 deg deep crouch, 3D-printed 1.80kg geometry)
-  p_.crouch_knee_rad = 0.66f;
-  p_.crouch_hip_rad = 0.297f;
-  p_.crouch_ankle_rad = 0.363f;
-  p_.step_period_s = 0.95f;
+  // Defaults mirror features/configs/gait_params.json (v6 3D-printed 1.80kg geometry)
+  p_.crouch_knee_rad = 0.36f;
+  p_.crouch_hip_rad = 0.17f;
+  p_.crouch_ankle_rad = 0.198f;
+  p_.step_period_s = 0.90f;
   p_.sway_roll_rad = 0.066f;
   p_.lift_knee_rad = 0.86f;
   p_.stride_hip_rad = 0.40f;
@@ -56,6 +56,7 @@ RlWalkController::RlWalkController()
   memset(virt_buf_, 0, sizeof(virt_buf_));
   memset(virt_q_, 0, sizeof(virt_q_));
   memset(virt_dq_, 0, sizeof(virt_dq_));
+  memset(last_out_rad_, 0, sizeof(last_out_rad_));
   for (int i = 0; i < NUM_CH; ++i) joint_dir_[i] = 1;
   joint_dir_[2] = -1;  // ankle_pitch_left dao chieu phan cung
 }
@@ -85,6 +86,7 @@ void RlWalkController::resetLocked() {
   memset(virt_buf_, 0, sizeof(virt_buf_));
   memset(virt_q_, 0, sizeof(virt_q_));
   memset(virt_dq_, 0, sizeof(virt_dq_));
+  memset(last_out_rad_, 0, sizeof(last_out_rad_));
 }
 
 void RlWalkController::start(float vx, float vy, float wz, bool use_rl) {
@@ -104,15 +106,10 @@ void RlWalkController::start(float vx, float vy, float wz, bool use_rl) {
   pose_test_t_ = 0.0f;
   memset(action_hist_, 0, sizeof(action_hist_));
   memset(last_action_, 0, sizeof(last_action_));
-  float crouch[NUM_CH];
-  buildCrouchPose(crouch);
-  for (int j = 0; j < RX238_RESIDUAL_ACT_DIM; ++j) {
-    const float q0 = crouch[RL_LEG_IDX[j]];
-    virt_buf_[0][j] = q0;
-    virt_buf_[1][j] = q0;
-    virt_q_[j] = q0;
-    virt_dq_[j] = 0.0f;
-  }
+  memset(virt_buf_, 0, sizeof(virt_buf_));
+  memset(virt_q_, 0, sizeof(virt_q_));
+  memset(virt_dq_, 0, sizeof(virt_dq_));
+  memset(last_out_rad_, 0, sizeof(last_out_rad_));
   portEXIT_CRITICAL(&mux_);
 }
 
@@ -144,18 +141,17 @@ bool RlWalkController::startPoseTest(const char* pose_name) {
 
 void RlWalkController::stop() {
   portENTER_CRITICAL(&mux_);
-  // Request a soft stop: ramp down by freezing gait progression and letting
-  // caller see active false after one settle window. For simplicity/safety
-  // we stop immediately but controller only outputs crouch/home blend targets.
-  stop_pending_ = true;
-  stop_timer_s_ = 0.0f;
-  cmd_vx_ = 0.0f;
-  cmd_vy_ = 0.0f;
-  cmd_wz_ = 0.0f;
-  active_ = false;
-  use_rl_ = false;
-  pose_test_active_ = false;
-  pose_test_pose_ = TestPose::kNone;
+  if (active_) {
+    // Smooth stand-up from last_out_rad_ -> HOME (0 rad) over 0.8s so knee/ankle servos rest cool.
+    stop_pending_ = true;
+    stop_timer_s_ = 0.0f;
+    cmd_vx_ = 0.0f;
+    cmd_vy_ = 0.0f;
+    cmd_wz_ = 0.0f;
+    use_rl_ = false;
+    pose_test_active_ = false;
+    pose_test_pose_ = TestPose::kNone;
+  }
   portEXIT_CRITICAL(&mux_);
 }
 
@@ -578,6 +574,7 @@ bool RlWalkController::update(const ImuSample& imu, float dt_s, float* out_rad) 
   bool active;
   bool use_rl;
   bool pose_test;
+  bool stopping;
   TestPose pose_kind;
   float cmd_vx, cmd_vy, cmd_wz;
   int8_t roll_dir, pitch_dir;
@@ -585,6 +582,7 @@ bool RlWalkController::update(const ImuSample& imu, float dt_s, float* out_rad) 
   active = active_;
   use_rl = use_rl_;
   pose_test = pose_test_active_;
+  stopping = stop_pending_;
   pose_kind = pose_test_pose_;
   cmd_vx = cmd_vx_;
   cmd_vy = cmd_vy_;
@@ -593,6 +591,24 @@ bool RlWalkController::update(const ImuSample& imu, float dt_s, float* out_rad) 
   pitch_dir = imu_pitch_dir_;
   portEXIT_CRITICAL(&mux_);
   if (!active) return false;
+
+  // Smooth stand-up back to HOME (0 rad) over 0.8s after stop()
+  if (stopping) {
+    const float kStandUpS = 0.80f;
+    float t_stop;
+    float start_q[NUM_CH];
+    portENTER_CRITICAL(&mux_);
+    stop_timer_s_ += (dt_s < 0.0f ? 0.0f : dt_s);
+    t_stop = stop_timer_s_;
+    memcpy(start_q, last_out_rad_, sizeof(start_q));
+    if (t_stop >= kStandUpS) {
+      resetLocked();
+    }
+    portEXIT_CRITICAL(&mux_);
+    const float blend = 1.0f - smoothstep(t_stop / kStandUpS);
+    for (int i = 0; i < NUM_CH; ++i) out_rad[i] = start_q[i] * blend;
+    return true;
+  }
 
   // Diagnostic pose test: static ramped pose, no IMU dependency / no gait.
   if (pose_test) {
@@ -607,10 +623,8 @@ bool RlWalkController::update(const ImuSample& imu, float dt_s, float* out_rad) 
     portEXIT_CRITICAL(&mux_);
     const float alpha = smoothstep((ramp_s < 0.001f) ? 1.0f : (t_local / ramp_s));
     for (int i = 0; i < NUM_CH; ++i) out_rad[i] = target[i] * alpha;
-    // No RL residual during pose test.
-    // Safety clamp below still applies.
     static const float kAbsLimitPose[NUM_CH] = {
-      0.50f, 0.50f, 0.80f, 0.80f, 1.40f, 1.40f, 1.00f, 1.00f,
+      0.50f, 0.50f, 0.90f, 0.90f, 1.65f, 1.65f, 1.05f, 1.05f,
       1.20f, 1.20f, 1.20f, 1.20f, 1.20f, 1.20f, 0.80f, 0.80f,
       0.80f
     };
@@ -618,6 +632,9 @@ bool RlWalkController::update(const ImuSample& imu, float dt_s, float* out_rad) 
       if (isnan(out_rad[i]) || isinf(out_rad[i])) out_rad[i] = 0.0f;
       out_rad[i] = clampf(out_rad[i], -kAbsLimitPose[i], kAbsLimitPose[i]);
     }
+    portENTER_CRITICAL(&mux_);
+    memcpy(last_out_rad_, out_rad, sizeof(last_out_rad_));
+    portEXIT_CRITICAL(&mux_);
     return true;
   }
 
@@ -641,26 +658,27 @@ bool RlWalkController::update(const ImuSample& imu, float dt_s, float* out_rad) 
 
   // Compute base CPG pose (updates internal t_/phase_). Keep state mutation under mux.
   float base[NUM_CH];
-  portENTER_CRITICAL(&mux_);
-  // Re-read command atomically with gait update.
-  computeCpg(dt_s, cmd_vx_, cmd_vy_, cmd_wz_, roll_rad, pitch_rad, gyro_x, gyro_y, base);
-  // Snapshot state needed for RL observation
-  const float phase_now = phase_;
   float hist_copy[2 * RX238_RESIDUAL_ACT_DIM];
-  float virt_q_copy[RX238_RESIDUAL_ACT_DIM];
-  float virt_dq_copy[RX238_RESIDUAL_ACT_DIM];
+  float vq_copy[RX238_RESIDUAL_ACT_DIM];
+  float vdq_copy[RX238_RESIDUAL_ACT_DIM];
+  portENTER_CRITICAL(&mux_);
+  computeCpg(dt_s, cmd_vx_, cmd_vy_, cmd_wz_, roll_rad, pitch_rad, gyro_x, gyro_y, base);
+  const float phase_now = phase_;
   memcpy(hist_copy, action_hist_, sizeof(hist_copy));
-  memcpy(virt_q_copy, virt_q_, sizeof(virt_q_copy));
-  memcpy(virt_dq_copy, virt_dq_, sizeof(virt_dq_copy));
+  memcpy(vq_copy, virt_q_, sizeof(vq_copy));
+  memcpy(vdq_copy, virt_dq_, sizeof(vdq_copy));
   const bool do_rl = use_rl_;
   portEXIT_CRITICAL(&mux_);
 
   for (int i = 0; i < NUM_CH; ++i) out_rad[i] = base[i];
 
+  float action[RX238_RESIDUAL_ACT_DIM];
+  for (int j = 0; j < RX238_RESIDUAL_ACT_DIM; ++j) action[j] = 0.0f;
+
   if (do_rl) {
     // Observation 51 dims (must match v9 rx238_residual_env.py):
     // projected_gravity(3), gyro(3), cmd(3), phase sin/cos(2),
-    // virt_q(10), virt_dq(10), action_history(20)
+    // virt_q(10), virt_dq_norm(10), action_history(2*10=20)
     float obs[RX238_RESIDUAL_OBS_DIM];
     float gproj[3];
     quatGravityFromRollPitch(roll_rad, pitch_rad, gproj);
@@ -675,35 +693,26 @@ bool RlWalkController::update(const ImuSample& imu, float dt_s, float* out_rad) 
     obs[8] = cmd_wz;
     obs[9] = sinf(RX238_TWO_PI_F * phase_now);
     obs[10] = cosf(RX238_TWO_PI_F * phase_now);
-    for (int i = 0; i < RX238_RESIDUAL_ACT_DIM; ++i) obs[11 + i] = virt_q_copy[i];
-    for (int i = 0; i < RX238_RESIDUAL_ACT_DIM; ++i) obs[21 + i] = virt_dq_copy[i];
-    for (int i = 0; i < 2 * RX238_RESIDUAL_ACT_DIM; ++i) obs[31 + i] = hist_copy[i];
+    for (int j = 0; j < RX238_RESIDUAL_ACT_DIM; ++j) {
+      obs[11 + j] = vq_copy[j];
+      obs[21 + j] = clampf(vdq_copy[j] / 3.5f, -1.5f, 1.5f);
+    }
+    for (int i = 0; i < 2 * RX238_RESIDUAL_ACT_DIM; ++i) {
+      obs[31 + i] = hist_copy[i];
+    }
 
     float action[RX238_RESIDUAL_ACT_DIM];
     mlpResidual(obs, action);
 
-    // Apply residual to 10 leg joints and update history.
     for (int j = 0; j < RX238_RESIDUAL_ACT_DIM; ++j) {
       const uint8_t idx = RL_LEG_IDX[j];
       out_rad[idx] += action[j] * RX238_RESIDUAL_SCALE_RAD;
     }
-
-    portENTER_CRITICAL(&mux_);
-    // shift history left (drop oldest) and append newest action (2 x 10 = 20)
-    for (int k = 0; k < RX238_RESIDUAL_ACT_DIM; ++k) {
-      action_hist_[k] = action_hist_[k + RX238_RESIDUAL_ACT_DIM];
-    }
-    for (int j = 0; j < RX238_RESIDUAL_ACT_DIM; ++j) {
-      action_hist_[RX238_RESIDUAL_ACT_DIM + j] = action[j];
-      last_action_[j] = action[j];
-    }
-    portEXIT_CRITICAL(&mux_);
   }
 
-  // Final safety clamp: keep outputs within conservative physical bounds.
-  // (ServoHal also clamps to per-joint min/max/home calibration.)
+  // Final safety clamp: keep outputs within physical bounds (ankle_pitch up to ~51 deg, knee ~95 deg).
   static const float kAbsLimit[NUM_CH] = {
-    0.50f, 0.50f, 0.85f, 0.85f, 1.55f, 1.55f, 1.00f, 1.00f,
+    0.50f, 0.50f, 0.90f, 0.90f, 1.65f, 1.65f, 1.05f, 1.05f,
     1.20f, 1.20f, 1.20f, 1.20f, 1.20f, 1.20f, 0.80f, 0.80f,
     0.80f
   };
@@ -712,18 +721,27 @@ bool RlWalkController::update(const ImuSample& imu, float dt_s, float* out_rad) 
     out_rad[i] = clampf(out_rad[i], -kAbsLimit[i], kAbsLimit[i]);
   }
 
-  // Update Virtual Encoder state (delay=2, tau=0.055s, max_speed=3.5 rad/s)
-  const float safe_dt = (dt_s > 1e-4f) ? dt_s : 0.02f;
+  // Step Virtual Encoder (delay=2, tau=0.055s, max_speed=3.5 rad/s) & action history
+  const float dt_safe = (dt_s > 1e-4f) ? dt_s : 0.02f;
+  const float v_alpha = clampf(dt_safe / 0.055f, 0.0f, 1.0f);
+  const float v_max_d = 3.5f * dt_safe;
   portENTER_CRITICAL(&mux_);
+  memcpy(last_out_rad_, out_rad, sizeof(last_out_rad_));
   for (int j = 0; j < RX238_RESIDUAL_ACT_DIM; ++j) {
     const float cmd_j = out_rad[RL_LEG_IDX[j]];
-    const float q_delayed = virt_buf_[0][j];
+    const float delayed = virt_buf_[0][j];
     virt_buf_[0][j] = virt_buf_[1][j];
     virt_buf_[1][j] = cmd_j;
-    float dq = (q_delayed - virt_q_[j]) / 0.055f;
-    dq = clampf(dq, -3.5f, 3.5f);
-    virt_q_[j] += dq * safe_dt;
-    virt_dq_[j] = dq;
+    const float delta = clampf(v_alpha * (delayed - virt_q_[j]), -v_max_d, v_max_d);
+    virt_q_[j] += delta;
+    virt_dq_[j] = delta / dt_safe;
+  }
+  if (do_rl) {
+    for (int k = 0; k < RX238_RESIDUAL_ACT_DIM; ++k) {
+      action_hist_[k] = action_hist_[k + RX238_RESIDUAL_ACT_DIM];
+      action_hist_[RX238_RESIDUAL_ACT_DIM + k] = action[k];
+      last_action_[k] = action[k];
+    }
   }
   portEXIT_CRITICAL(&mux_);
 

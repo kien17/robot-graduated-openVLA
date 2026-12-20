@@ -32,7 +32,7 @@
       "vn": "Cổ trên chân trái",
       "channel": 2,
       "driver": "pca9685",
-      "pulse_home": 335,
+      "pulse_home": 365,
       "pulse_min": 150,
       "pulse_max": 600,
       "direction": 1

@@ -107,7 +107,7 @@ static const char PAGE_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
   <span class="btn" onclick="applyBal()">Áp dụng PID</span>
  </div>
 
- <div class="card box"><h2>Walk / Pose Test / Residual RL v9 (50Hz)</h2>
+ <div class="card box"><h2>Walk CPG / Residual RL v9 (Deep-Crouch + Virtual Encoder, 50Hz)</h2>
   <div id="walk-st" class="kv">walk: idle</div>
   <div style="margin:6px 0">
    vx <input inputmode="decimal" id="w-vx" value="0.10" style="width:58px">
@@ -115,7 +115,7 @@ static const char PAGE_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
    wz <input inputmode="decimal" id="w-wz" value="0.00" style="width:58px">
    <span class="btn" style="background:#1d6f42;color:#fff" onclick="walkStart(true)">CHẠY RL WALK (v9)</span>
    <span class="btn" onclick="walkStart(false)">CHẠY CPG WALK</span>
-   <span class="btn danger" onclick="walkStop()">STOP WALK/POSE</span>
+   <span class="btn danger" onclick="walkStop()">STOP &amp; Đứng lên HOME</span>
   </div>
   <div style="margin:6px 0">
    <span class="btn" onclick="rlQuick(0.00,0.00,0.00)">RL Đứng (0)</span>

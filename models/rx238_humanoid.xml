@@ -103,7 +103,7 @@
                       <body name="ankle_left" pos="0 0 -0.06">
               <inertial pos="0 0 0" mass="0.014" diaginertia="1.0976e-06 1.0976e-06 1.0976e-06"/>
                           <geom name="ankle_left_geom" type="sphere" size="0.014" material="mat_foot"/>
-              <joint name="ankle_pitch_left" type="hinge" axis="0 -1 0" range="-0.523599 0.523599"/>
+              <joint name="ankle_pitch_left" type="hinge" axis="0 -1 0" range="-0.872665 0.785398"/>
                           <body name="sole_left" pos="0 0 -0.044">
                 <inertial pos="0.014 0.006 -0.0075" mass="0.07" diaginertia="3.15525e-05 9.68858e-05 0.000125813"/>
                               <geom name="sole_left_geom" type="box" pos="0.014 0.006 -0.0075" size="0.064 0.036 0.0075" material="mat_foot" friction="2.2 0.02 0.002"/>
@@ -131,7 +131,7 @@
                       <body name="ankle_right" pos="0 0 -0.06">
               <inertial pos="0 0 0" mass="0.014" diaginertia="1.0976e-06 1.0976e-06 1.0976e-06"/>
                           <geom name="ankle_right_geom" type="sphere" size="0.014" material="mat_foot"/>
-              <joint name="ankle_pitch_right" type="hinge" axis="0 -1 0" range="-0.523599 0.523599"/>
+              <joint name="ankle_pitch_right" type="hinge" axis="0 -1 0" range="-0.872665 0.785398"/>
                           <body name="sole_right" pos="0 0 -0.044">
                 <inertial pos="0.014 -0.006 -0.0075" mass="0.07" diaginertia="3.15525e-05 9.68858e-05 0.000125813"/>
                               <geom name="sole_right_geom" type="box" pos="0.014 -0.006 -0.0075" size="0.064 0.036 0.0075" material="mat_foot" friction="2.2 0.02 0.002"/>
@@ -149,8 +149,8 @@
   <actuator>
     <position name="ankle_roll_left" joint="ankle_roll_left" kp="12" ctrlrange="-0.349066 0.349066" forcerange="-0.8 0.8"/>
     <position name="ankle_roll_right" joint="ankle_roll_right" kp="12" ctrlrange="-0.349066 0.349066" forcerange="-0.8 0.8"/>
-    <position name="ankle_pitch_left" joint="ankle_pitch_left" kp="12" ctrlrange="-0.523599 0.523599" forcerange="-0.8 0.8"/>
-    <position name="ankle_pitch_right" joint="ankle_pitch_right" kp="12" ctrlrange="-0.523599 0.523599" forcerange="-0.8 0.8"/>
+    <position name="ankle_pitch_left" joint="ankle_pitch_left" kp="12" ctrlrange="-0.872665 0.785398" forcerange="-0.8 0.8"/>
+    <position name="ankle_pitch_right" joint="ankle_pitch_right" kp="12" ctrlrange="-0.872665 0.785398" forcerange="-0.8 0.8"/>
     <position name="knee_pitch_left" joint="knee_pitch_left" kp="12" ctrlrange="-0.0872665 1.74533" forcerange="-0.8 0.8"/>
     <position name="knee_pitch_right" joint="knee_pitch_right" kp="12" ctrlrange="-1.74533 0.0872665" forcerange="-0.8 0.8"/>
     <position name="hip_pitch_left" joint="hip_pitch_left" kp="12" ctrlrange="-0.698132 1.22173" forcerange="-0.8 0.8"/>

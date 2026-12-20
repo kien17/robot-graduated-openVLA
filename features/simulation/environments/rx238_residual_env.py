@@ -47,9 +47,15 @@ RESIDUAL_SCALE = 0.12  # rad
 # Cap the servo-dynamics realism at 20%: enough lag/slew limiting to stay
 # sim-to-real relevant while leaving the CPG + residual policy control margin.
 MAX_ACTUATOR_DYNAMICS_SCALE = 0.20
-HISTORY_LEN = 3
+HISTORY_LEN = 2
 N_LEG = len(LEG_JOINT_INDICES)
-ACTOR_OBS_DIM = 3 + 3 + 3 + 2 + (HISTORY_LEN * N_LEG)  # 41
+VIRT_ENC_DELAY = 2
+VIRT_ENC_TAU = 0.055
+VIRT_ENC_MAX_SPEED = 3.5
+# Actor obs (51 dims, 100% deployable on ESP32-S3):
+#   projected_gravity(3) + imu_gyro(3) + cmd(3) + phase_sin_cos(2)
+#   + virt_q(10) + virt_dq_norm(10) + action_history(2*10=20)
+ACTOR_OBS_DIM = 3 + 3 + 3 + 2 + (2 * N_LEG) + (HISTORY_LEN * N_LEG)  # 51
 PRIVILEGED_VELOCITY_DIM = 3
 CRITIC_OBS_DIM = ACTOR_OBS_DIM + PRIVILEGED_VELOCITY_DIM
 OBS_DIM = CRITIC_OBS_DIM
@@ -329,6 +335,10 @@ class Rx238ResidualWalkEnv(gym.Env):
         self.current_cmd = self.base_command.copy()
         self.prev_action = np.zeros(N_LEG, dtype=np.float32)
         self.action_history = deque([np.zeros(N_LEG, dtype=np.float32) for _ in range(HISTORY_LEN)], maxlen=HISTORY_LEN)
+        # Virtual Encoder state for 10 leg joints (identical equation runs on ESP32-S3)
+        self._virt_buf = deque([np.zeros(N_LEG, dtype=np.float64) for _ in range(VIRT_ENC_DELAY)], maxlen=VIRT_ENC_DELAY)
+        self._virt_q = np.zeros(N_LEG, dtype=np.float64)
+        self._virt_dq = np.zeros(N_LEG, dtype=np.float64)
         self.step_count = 0
         self._episode_steps = 0
 
@@ -376,21 +386,38 @@ class Rx238ResidualWalkEnv(gym.Env):
     def _sample_command(self) -> np.ndarray:
         if not self.randomize_command:
             return self.base_command.copy()
-        # Mostly forward walk near the tuned nominal speed, with occasional
-        # stand/turn. vx is deliberately kept close to nominal_vx (=0.10) so the
-        # CPG stride stays inside the stable range; the generator clamps
-        # vx/nominal_vx to [0.4, 1.8], and strides above ~1.3x were observed to fall.
+        # Multi-command NaVILA distribution:
+        #   15% stand & stabilize (vx=0, wz=0)
+        #   30% turn left / right while walking (vx in [0.05, 0.10], |wz| in [0.15, 0.40])
+        #   55% forward walk (vx in [0.075, 0.115], small wz)
         r = float(self._rng.uniform())
-        if r < 0.10:
+        if r < 0.15:
             return np.array([0.0, 0.0, 0.0], dtype=np.float32)
-        if r < 0.20:
-            return np.array(
-                [0.10, 0.0, self._rng.uniform(-0.20, 0.20)], dtype=np.float32
-            )
-        vx = float(self._rng.uniform(0.085, 0.115))
+        if r < 0.45:
+            sign = -1.0 if self._rng.uniform() < 0.5 else 1.0
+            vx = float(self._rng.uniform(0.05, 0.10))
+            wz = float(sign * self._rng.uniform(0.15, 0.40))
+            return np.array([vx, 0.0, wz], dtype=np.float32)
+        vx = float(self._rng.uniform(0.075, 0.115))
         vy = float(self._rng.uniform(-0.01, 0.01))
-        wz = float(self._rng.uniform(-0.15, 0.15))
+        wz = float(self._rng.uniform(-0.12, 0.12))
         return np.array([vx, vy, wz], dtype=np.float32)
+
+    def _reset_virtual_encoder(self) -> None:
+        self._virt_buf.clear()
+        for _ in range(VIRT_ENC_DELAY):
+            self._virt_buf.append(np.zeros(N_LEG, dtype=np.float64))
+        self._virt_q[:] = 0.0
+        self._virt_dq[:] = 0.0
+
+    def _step_virtual_encoder(self, cmd_leg_rad: np.ndarray) -> None:
+        self._virt_buf.append(np.asarray(cmd_leg_rad, dtype=np.float64).copy())
+        delayed = self._virt_buf[0]
+        alpha = min(1.0, max(0.0, self.dt / VIRT_ENC_TAU))
+        max_delta = VIRT_ENC_MAX_SPEED * self.dt
+        delta = np.clip(alpha * (delayed - self._virt_q), -max_delta, max_delta)
+        self._virt_q = self._virt_q + delta
+        self._virt_dq = delta / max(self.dt, 1e-6)
 
     def reset(self, *, seed: Optional[int] = None, options: Optional[Dict[str, Any]] = None):
         super().reset(seed=seed)
@@ -459,6 +486,7 @@ class Rx238ResidualWalkEnv(gym.Env):
         self.action_history.clear()
         for _ in range(HISTORY_LEN):
             self.action_history.append(np.zeros(N_LEG, dtype=np.float32))
+        self._reset_virtual_encoder()
         self.step_count = 0
         self._episode_steps = 0
         self._feet_air_time[:] = 0.0
@@ -507,6 +535,7 @@ class Rx238ResidualWalkEnv(gym.Env):
         )
 
         self._apply_random_push()
+        self._step_virtual_encoder(target[LEG_JOINT_INDICES])
         self.sim.set_target(target, radians=True)
         state = self.sim.step()
 
@@ -561,12 +590,16 @@ class Rx238ResidualWalkEnv(gym.Env):
         phase_sin_cos = np.array([math.sin(2.0 * math.pi * phase), math.cos(2.0 * math.pi * phase)], dtype=np.float32)
 
         hist = np.concatenate(list(self.action_history), dtype=np.float32)
+        virt_q = self._virt_q.astype(np.float32)
+        virt_dq_norm = np.clip(self._virt_dq / VIRT_ENC_MAX_SPEED, -1.5, 1.5).astype(np.float32)
         policy_obs = np.concatenate(
             [
                 projected_gravity.astype(np.float32),
                 gyro.astype(np.float32),
                 self.current_cmd.astype(np.float32),
                 phase_sin_cos,
+                virt_q,
+                virt_dq_norm,
                 hist,
             ],
             dtype=np.float32,
