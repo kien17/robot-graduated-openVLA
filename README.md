@@ -68,6 +68,13 @@ python features/runner/run_robot.py --test
 
 # 5. Test phần cứng thật
 python features/hardware/scripts/test_hw.py
+
+# 6. Test view Mujoco RL WALK
+python features/simulation/demo_residual_v7.py --viewer --no-rl
+
+#or
+
+ python features/simulation/demo_residual_v9.py --viewer --steps 2000 --speed 0.25
 ```
 
 Chạy mọi lệnh từ **thư mục gốc** repo.
@@ -77,7 +84,7 @@ Chạy mọi lệnh từ **thư mục gốc** repo.
 - ESP32-S3 DevKit (có camera)
 - 17x Servo MG995 + 2x PCA9685 driver board
 - MPU6050 IMU (I2C 0x68)
-- Pin 2S LiPo (giám sát qua GPIO ADC)
+- Pin 6S Ls18650 (giám sát qua GPIO ADC)
 - PC / Raspberry Pi chạy hub + AI server
 
 ## Tài liệu liên quan

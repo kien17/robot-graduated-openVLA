@@ -1,6 +1,6 @@
 {
   "dof": 17,
-  "pwm_frequency": 60,
+  "pwm_frequency": 50,
   "pulse_min": 125,
   "pulse_max": 625,
   "joints": [
